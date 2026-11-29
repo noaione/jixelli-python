@@ -70,6 +70,15 @@ def test_distance_heuristic_uses_420() -> None:
     assert sampling[0] == (2, 2)
 
 
+def test_quality_100_keeps_full_resolution() -> None:
+    # The quality-100 heuristic switches the output to RGB, which has no chroma
+    # planes: every component must stay at 1x1 even in auto subsampling mode.
+    data = jixelli.encode_jpeg(rgb_image(), 16, 16, quality=100)
+    _, _, _, components, sampling = frame_info(data)
+    assert components == 3
+    assert sampling == [(1, 1), (1, 1), (1, 1)]
+
+
 def test_grayscale() -> None:
     data = jixelli.encode_jpeg(gray_image(), 16, 16, format="gray", quality=90)
     _, _, _, components, sampling = frame_info(data)

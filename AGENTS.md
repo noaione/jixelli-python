@@ -138,8 +138,12 @@ these are direct instructions from the maintainer. follow them literally.
   always fill `result.error_message` on failure.
 - the automatic subsampling in `apply_auto_subsampling` is a workaround, not a
   mistake: jpegli-redux allocates its master struct without a constructor, so
-  `chroma_subsampling_set_by_cli` is uninitialised and the upstream 4:2:0 heuristic
-  becomes random. do not remove it without checking upstream.
+  `chroma_subsampling_set_by_cli` is uninitialised and the upstream 4:2:0
+  heuristic becomes random. the bridge now writes that flag through
+  `encode_internal.h` before `jpegli_set_distance` and still sets the factors
+  itself; do not remove either, and keep the 1x1 reset for RGB output (the
+  quality-100 heuristic switches the colours space after the factors are
+  chosen).
 
 ## testing
 

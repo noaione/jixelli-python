@@ -12,6 +12,9 @@
 #include <jpeglib.h>
 #include <lib/jpegli/decode.h>
 #include <lib/jpegli/encode.h>
+/* Internal header: jpegli-redux allocates the master struct without a
+ * constructor, so we initialise the flag ApplyDistanceHeuristics reads. */
+#include <lib/jpegli/encode_internal.h>
 
 #define JIXELLI_SUCCESS 1
 #define JIXELLI_ERROR 0
@@ -313,7 +316,14 @@ void apply_auto_subsampling(j_compress_ptr cinfo, float distance)
     if (cinfo->num_components < 3) {
         return;
     }
-    if (cinfo->jpeg_color_space == JCS_RGB || cinfo->jpeg_color_space == JCS_GRAYSCALE) {
+    if (cinfo->jpeg_color_space == JCS_RGB) {
+        /* RGB output has no chroma planes: the quality-100 heuristic may have
+         * switched the colours space after the factors were chosen. */
+        reset_sampling_factors(cinfo);
+        recompute_max_sampling(cinfo);
+        return;
+    }
+    if (cinfo->jpeg_color_space == JCS_GRAYSCALE) {
         return;
     }
     /* Always set the factors ourselves: relying on jpegli's distance
@@ -1149,6 +1159,12 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
         jpegli_set_cicp_transfer_function(&cinfo, transfer);
     }
     jpegli_set_defaults(&cinfo);
+    /* jpegli-redux's jpeg_comp_master is malloc'ed without running the
+     * constructor, so chroma_subsampling_set_by_cli keeps allocator garbage
+     * and ApplyDistanceHeuristics reads it as a bool (undefined behaviour and
+     * a random 4:2:0 choice). We set the factors explicitly below, so tell
+     * jpegli the subsampling was chosen by us. */
+    cinfo.master->chroma_subsampling_set_by_cli = true;
     if (config->rgb_colorspace) {
         jpegli_set_colorspace(&cinfo, JCS_RGB);
     }

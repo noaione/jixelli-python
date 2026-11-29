@@ -56,6 +56,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
     scan-script search over the quantized DCT coefficients in the C++ bridge
     and keeps the smallest output, preserving identical pixels.
 
+- **The JPEG encoder no longer reads uninitialised jpegli state.**
+  jpegli-redux allocates its master struct without a constructor, so
+  `chroma_subsampling_set_by_cli` held allocator garbage and
+  `jpegli_set_distance` read it as a `bool` (undefined behaviour, caught by
+  UBSan). The bridge now initialises the flag, and the quality-100 RGB switch
+  resets the sampling factors to 1x1 instead of depending on that garbage
+  value.
+
 ### Fixed
 
 - **Automatic JPEG chroma subsampling is deterministic again.** jpegli-redux
