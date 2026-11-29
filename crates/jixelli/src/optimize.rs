@@ -176,7 +176,7 @@ fn build_options(options_dict: &Bound<'_, PyDict>) -> PyResult<oxipng::Options> 
     }
 
     if let Some(seconds) = options::f32_opt(options_dict, "timeout")? {
-        if !(seconds > 0.0) {
+        if seconds <= 0.0 || !seconds.is_finite() {
             return Err(PyValueError::new_err("option 'timeout' must be positive"));
         }
         opts.timeout = Some(Duration::from_secs_f32(seconds));
