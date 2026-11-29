@@ -230,6 +230,8 @@ jobs:
         run: ls -la dist
 
       - name: publish the wheels
+        # The action's skip-existing only works on pypi.org; this index replaces
+        # files on its own, so re-running the publish is fine.
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           repository-url: ${{ vars.PYPI_REPOSITORY_URL || 'https://pypi.serik.at/legacy' }}
@@ -237,7 +239,6 @@ jobs:
           user: __token__
           password: ${{ secrets.PYPI_PASSWORD }}
           attestations: false
-          skip-existing: true
 
   release:
     name: create the GitHub release
