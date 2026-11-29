@@ -12,6 +12,9 @@ description = "Safe Python bindings to jixel and jpegli-redux project"
 
 [dependencies]
 pyo3.workspace = true
+jixel.workspace = true
+
+jpegli-bridge = { path = "../jpegli-bridge" }
 
 [lib]
 name = "_jixelli"

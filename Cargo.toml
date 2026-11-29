@@ -20,6 +20,15 @@ categories = ["multimedia::images"]
 # Python bridge
 pyo3 = { version = "0.30.1", features = ["abi3-py312", "abi3t-py315"] }
 
+# Images
+jixel = { version = "0.5.14", default-features = false, features = [
+    "avx",
+    "extraslow",
+    "neon",
+    "splines",
+    "sse"
+] }
+
 # Error handling
 thiserror = "2.0.21"
 
