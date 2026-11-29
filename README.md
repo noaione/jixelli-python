@@ -1,5 +1,11 @@
 # jixelli
 
+![rust powered](https://img.shields.io/badge/_-rust_powered-%23F74C00?logo=rust&labelColor=%23000)
+![python minimum](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2Fnoaione%2Fjixelli-python%2Frefs%2Fheads%2Fmaster%2Fcrates%2Fjixelli%2Fpyproject.toml)
+![version](https://img.shields.io/endpoint?url=https%3A%2F%2Fpypi.serik.at%2Fapi%2Fbadges%2Fversion%2Fjixelli)
+[![License](https://img.shields.io/github/license/noaione/jixelli-python)](https://github.com/noaione/jixelli-python/blob/master/LICENSE)
+[![CI](https://github.com/noaione/jixelli-python/actions/workflows/ci.yml/badge.svg)](https://github.com/noaione/jixelli-python/actions/workflows/ci.yml)
+
 Encode **JPEG XL** and **JPEG** images directly from Python pixel buffers — fast,
 deterministic, and self-contained.
 
