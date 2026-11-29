@@ -30,8 +30,10 @@
         "unordered_map": "cpp",
         "unordered_set": "cpp"
     },
+    "editor.insertSpaces": true,
     "[rust]": {
-        "editor.formatOnSave": true
+        "editor.formatOnSave": true,
+        "editor.tabSize": 4
     },
     "python.analysis.ignore": [
         "**/site-packages/**",
@@ -39,6 +41,7 @@
     ],
     "[cpp]": {
         "editor.defaultFormatter": "xaver.clang-format",
-        "editor.formatOnSave": true
+        "editor.formatOnSave": true,
+        "editor.tabSize": 4
     },
 }
