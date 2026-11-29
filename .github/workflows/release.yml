@@ -201,7 +201,9 @@ jobs:
           uv pip install --python .venv pytest numpy pillow
           uv run --no-project --python .venv python -c "import jixelli; print(jixelli.__version__)"
           cd crates/jixelli
-          uv run --no-project --python .venv python -m pytest -q
+          # the venv lives at the repository root; a bare .venv is read as an
+          # executable name once it is not in the current directory.
+          uv run --no-project --python ../../.venv python -m pytest -q
 
   publish:
     name: publish to the private index
