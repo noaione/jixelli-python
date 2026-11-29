@@ -35,6 +35,11 @@ pub(crate) fn encode_jpeg(
     if width == 0 || height == 0 {
         return Err(PyValueError::new_err("width and height must be non-zero"));
     }
+    if width > 65500 || height > 65500 {
+        return Err(PyValueError::new_err(
+            "image dimensions must not exceed 65500",
+        ));
+    }
     let expected = width
         .checked_mul(height)
         .and_then(|samples| samples.checked_mul(settings.format.channels()))

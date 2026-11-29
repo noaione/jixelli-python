@@ -300,13 +300,42 @@ void recompute_max_sampling(j_compress_ptr cinfo)
 }
 
 /*
+ * jpegli-redux allocates jpeg_comp_master without running a constructor, so
+ * chroma_subsampling_set_by_cli holds whatever the allocator left behind and
+ * jpegli's own distance heuristic silently skips 4:2:0 whenever that byte is
+ * non-zero. Reapply the documented rule here so the automatic choice is
+ * deterministic: medium distances and up use 4:2:0.
+ */
+void apply_auto_subsampling(j_compress_ptr cinfo, float distance)
+{
+    if (!std::isfinite(distance) || distance < 1.9f) {
+        return;
+    }
+    if (cinfo->num_components < 3) {
+        return;
+    }
+    if (cinfo->jpeg_color_space == JCS_RGB || cinfo->jpeg_color_space == JCS_GRAYSCALE) {
+        return;
+    }
+    reset_sampling_factors(cinfo);
+    cinfo->comp_info[0].h_samp_factor = 2;
+    cinfo->comp_info[0].v_samp_factor = 2;
+    if (cinfo->jpeg_color_space == JCS_YCCK && cinfo->num_components == 4) {
+        cinfo->comp_info[3].h_samp_factor = 2;
+        cinfo->comp_info[3].v_samp_factor = 2;
+    }
+    recompute_max_sampling(cinfo);
+}
+
+/*
  * Applies an explicit chroma subsampling choice after jpegli's own distance
  * heuristics have run, so an explicit value always wins. RGB output has no
  * chroma planes and must stay at 1x1.
  */
-void apply_explicit_subsampling(j_compress_ptr cinfo, int subsampling)
+void apply_explicit_subsampling(j_compress_ptr cinfo, int subsampling, float distance)
 {
     if (subsampling == JIXELLI_SS_AUTO) {
+        apply_auto_subsampling(cinfo, distance);
         return;
     }
     reset_sampling_factors(cinfo);
@@ -521,7 +550,8 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
         jpegli_set_distance(&cinfo, distance, TRUE);
     }
 
-    apply_explicit_subsampling(&cinfo, config->subsampling);
+    const float heuristic_distance = quality > 0 ? jpegli_quality_to_distance(quality) : distance;
+    apply_explicit_subsampling(&cinfo, config->subsampling, heuristic_distance);
 
     jpegli_set_progressive_level(&cinfo, progressive_level);
     cinfo.optimize_coding = config->optimize_coding ? TRUE : FALSE;

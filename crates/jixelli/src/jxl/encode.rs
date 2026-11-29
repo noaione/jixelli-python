@@ -26,6 +26,11 @@ pub(crate) fn encode_jxl(
     if width == 0 || height == 0 {
         return Err(PyValueError::new_err("width and height must be non-zero"));
     }
+    if width > (1 << 30) - 1 || height > (1 << 30) - 1 {
+        return Err(PyValueError::new_err(
+            "image dimensions must not exceed 1073741823",
+        ));
+    }
     let expected = width
         .checked_mul(height)
         .and_then(|samples| samples.checked_mul(settings.format.channels()))
