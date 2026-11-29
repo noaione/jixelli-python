@@ -16,6 +16,8 @@ pillow, anything else).
 - python distribution: `jixelli`, sources in `crates/jixelli/src-maturin/jixelli`.
 - vendored encoder: `third_party/jpegli-redux` as a git submodule with its own
   submodules (highway, lcms, libjpeg-turbo).
+- python 3.12 or newer. the module is stable-ABI (`abi3-py312`) plus a
+  free-threaded `abi3t-py315` build, so a wheel is version independent.
 
 ## rules i was given
 
@@ -39,6 +41,9 @@ these are direct instructions from the maintainer. follow them literally.
   PIL or NumPy. import them inside functions, through the cached getters.
 - **deliberate defaults.** the `jfif=True` default, the missing JPEG XYB mode and
   the absence of an sdist are on purpose; ask before changing them.
+- **licences.** this project is MPL-2.0. the bridge approach mirrors the
+  `simple-jpegli-enc` crate in `../npdf`, but that crate is GPL-3.0: reuse the
+  idea, never the code, and keep the bundled encoders' own licences intact.
 
 ## source layout
 
