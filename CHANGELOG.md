@@ -24,6 +24,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   - `encode_jhm17(...)` and `Jhm17Options` with measured defaults: quality 90,
     the optimized progressive script, the improved detection model tables
     and RDO on.
+  - `jixelli.pillow.encode_jhm17(image, ...)` derives the 8-bit layout from the
+    image mode, and `format_from_image(image, jhm17=True)` reports it.
   - Documentation in `docs/options.md`, `docs/formats.md` and
     `docs/how-it-works.md`.
 - **JPEG progressive scripts (`jpegli`):**

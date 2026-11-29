@@ -157,14 +157,20 @@ image = Image.open("photo.png").convert("RGB")
 # the pixel format is derived from the image mode (RGB -> rgb8)
 jxl = jixelli.pillow.encode_jxl(image, distance=1.0)
 jpeg = jixelli.pillow.encode_jpeg(image, quality=90)
+jhm17 = jixelli.pillow.encode_jhm17(image, quality=90)
 
 print(jixelli.pillow.format_from_image(image))  # rgb8
 print(jixelli.pillow.format_from_image(image, jpeg=True))  # rgb
+print(jixelli.pillow.format_from_image(image, jhm17=True))  # rgb
 ```
 
 `L`, `LA`, `RGB`, `RGBA`, `CMYK`, `I;16` and `F` map directly; palette, `1`,
 `LAB`, `HSV` and `YCbCr` images are converted first. Passing a mismatched
 `format=` explicitly raises `ValueError`.
+
+jhm17 reads 8-bit layouts only: `L`, `RGB`, `RGBA`, `CMYK` and `YCbCr` map
+directly (alpha is dropped), `LA` is converted to `L`, and `I;16`/`F` raise
+`ValueError`. Asking for both `jpeg=True` and `jhm17=True` raises `TypeError`.
 
 ## HDR gain map in ten lines
 

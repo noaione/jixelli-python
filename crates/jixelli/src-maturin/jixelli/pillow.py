@@ -11,14 +11,16 @@ from __future__ import annotations
 
 import functools
 from array import array
+from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
-from jixelli import jpeg, jxl
+from jixelli import jhm17, jpeg, jxl
 
 if TYPE_CHECKING:
     from PIL import Image
 
 __all__ = [
+    "encode_jhm17",
     "encode_jpeg",
     "encode_jxl",
     "format_from_image",
@@ -53,8 +55,31 @@ _JPEG_MODES: dict[str, str] = {
     "F": "gray_f32",
 }
 
+_JHM17_MODES: dict[str, str] = {
+    "L": "gray",
+    "RGB": "rgb",
+    "RGBA": "rgba",
+    "CMYK": "cmyk",
+    "YCbCr": "ycbcr",
+}
+
 _PALETTE_MODES = frozenset({"1", "P", "PA"})
 _COLOUR_MODES = frozenset({"LAB", "HSV", "YCbCr"})
+
+
+class _Target(StrEnum):
+    """Encoder whose input layout is being resolved."""
+
+    JXL = "jxl"
+    JPEG = "jpeg"
+    JHM17 = "jhm17"
+
+
+_MODE_TABLES: dict[_Target, dict[str, str]] = {
+    _Target.JXL: _JXL_MODES,
+    _Target.JPEG: _JPEG_MODES,
+    _Target.JHM17: _JHM17_MODES,
+}
 
 
 @functools.lru_cache(maxsize=1)
@@ -88,25 +113,29 @@ def _typed_buffer(typecode: str, samples: Any) -> array:
     return buffer
 
 
-def _normalize(image: "Image.Image", *, jpeg_output: bool) -> "Image.Image":
+def _normalize(image: "Image.Image", target: _Target) -> "Image.Image":
     """Converts modes that have no direct pixel format into a supported one."""
     mode = image.mode
-    if jpeg_output:
-        if mode == "LA":
-            return image.convert("L")
+    if target is _Target.JXL:
         if mode in _PALETTE_MODES:
             opaque = mode == "1" or "transparency" not in image.info
             return image.convert("RGB" if opaque else "RGBA")
-        if mode in _COLOUR_MODES or mode == "RGBa":
-            return image.convert("RGB")
+        if mode in _COLOUR_MODES or mode in {"RGBX", "RGBa"}:
+            return image.convert("RGBA" if "A" in mode else "RGB")
         if mode == "I":
             return image.convert("I;16")
         return image
+    # JPEG and jhm17 both drop alpha from grayscale and have no palette mode.
+    if mode == "LA":
+        return image.convert("L")
     if mode in _PALETTE_MODES:
         opaque = mode == "1" or "transparency" not in image.info
         return image.convert("RGB" if opaque else "RGBA")
-    if mode in _COLOUR_MODES or mode in {"RGBX", "RGBa"}:
-        return image.convert("RGBA" if "A" in mode else "RGB")
+    # jhm17 reads YCbCr directly, while jpegli expects RGB.
+    if mode in _COLOUR_MODES and (target is _Target.JPEG or mode != "YCbCr"):
+        return image.convert("RGB")
+    if mode == "RGBa" or (target is _Target.JHM17 and mode == "RGBX"):
+        return image.convert("RGB")
     if mode == "I":
         return image.convert("I;16")
     return image
@@ -127,15 +156,14 @@ def _buffer_from_image(image: "Image.Image") -> Any:
     raise TypeError(f"unsupported Pillow mode {image.mode!r}")
 
 
-def _prepare(image: "Image.Image", *, jpeg_output: bool) -> tuple[Any, int, int, str]:
+def _prepare(image: "Image.Image", target: _Target) -> tuple[Any, int, int, str]:
     Image = get_pillow()
     if not isinstance(image, Image.Image):
         raise TypeError("expected a PIL.Image.Image instance")
-    prepared = _normalize(image, jpeg_output=jpeg_output)
-    table = _JPEG_MODES if jpeg_output else _JXL_MODES
-    pixel_format = table.get(prepared.mode)
+    prepared = _normalize(image, target)
+    pixel_format = _MODE_TABLES[target].get(prepared.mode)
     if pixel_format is None:
-        raise ValueError(f"unsupported Pillow mode {image.mode!r}")
+        raise ValueError(f"unsupported Pillow mode {prepared.mode!r} for {target}")
     return (
         _buffer_from_image(prepared),
         prepared.width,
@@ -144,13 +172,26 @@ def _prepare(image: "Image.Image", *, jpeg_output: bool) -> tuple[Any, int, int,
     )
 
 
-def format_from_image(image: "Image.Image", *, jpeg: bool = False) -> str:
+def format_from_image(
+    image: "Image.Image",
+    *,
+    jpeg: bool = False,
+    jhm17: bool = False,
+) -> str:
     """Returns the jixelli pixel format that matches a PIL image.
 
     Modes without a direct layout are converted first, so the result always
-    describes the samples the encoder will receive.
+    describes the samples the encoder will receive. Pass `jpeg=True` or
+    `jhm17=True` to describe that encoder's input instead of JPEG XL's.
     """
-    _, _, _, pixel_format = _prepare(image, jpeg_output=jpeg)
+    if jpeg and jhm17:
+        raise TypeError("pass either jpeg=True or jhm17=True, not both")
+    target = _Target.JXL
+    if jhm17:
+        target = _Target.JHM17
+    elif jpeg:
+        target = _Target.JPEG
+    _, _, _, pixel_format = _prepare(image, target)
     return pixel_format
 
 
@@ -171,7 +212,7 @@ def encode_jxl(image: "Image.Image", **options: Any) -> bytes:
 
     Extra keyword arguments are forwarded to jixelli.jxl.encode.
     """
-    buffer, width, height, pixel_format = _prepare(image, jpeg_output=False)
+    buffer, width, height, pixel_format = _prepare(image, _Target.JXL)
     options = dict(options)
     _resolve_format(options, pixel_format)
     return jxl.encode(buffer, width, height, **options)
@@ -183,7 +224,20 @@ def encode_jpeg(image: "Image.Image", **options: Any) -> bytes:
     Extra keyword arguments are forwarded to jixelli.jpeg.encode. Alpha
     channels are encoded as an ignored fourth channel.
     """
-    buffer, width, height, pixel_format = _prepare(image, jpeg_output=True)
+    buffer, width, height, pixel_format = _prepare(image, _Target.JPEG)
     options = dict(options)
     _resolve_format(options, pixel_format)
     return jpeg.encode(buffer, width, height, **options)
+
+
+def encode_jhm17(image: "Image.Image", **options: Any) -> bytes:
+    """Encodes a PIL image into JPEG with jhm17.
+
+    Extra keyword arguments are forwarded to jixelli.jhm17.encode. Alpha
+    channels are encoded as an ignored fourth channel, and 16-bit or float
+    images are rejected because jhm17 reads 8-bit samples only.
+    """
+    buffer, width, height, pixel_format = _prepare(image, _Target.JHM17)
+    options = dict(options)
+    _resolve_format(options, pixel_format)
+    return jhm17.encode(buffer, width, height, **options)

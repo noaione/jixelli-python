@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import subprocess
 import sys
 
@@ -70,11 +71,39 @@ def test_jpeg_format_detection() -> None:
     assert pillow_integration.format_from_image(Image.new("RGBA", (4, 4)), jpeg=True) == "ext_rgba"
 
 
+def test_jhm17_format_detection() -> None:
+    assert pillow_integration.format_from_image(Image.new("RGB", (4, 4)), jhm17=True) == "rgb"
+    assert pillow_integration.format_from_image(Image.new("L", (4, 4)), jhm17=True) == "gray"
+    assert pillow_integration.format_from_image(Image.new("LA", (4, 4)), jhm17=True) == "gray"
+    assert pillow_integration.format_from_image(Image.new("CMYK", (4, 4)), jhm17=True) == "cmyk"
+    assert pillow_integration.format_from_image(Image.new("RGBA", (4, 4)), jhm17=True) == "rgba"
+    assert pillow_integration.format_from_image(Image.new("YCbCr", (4, 4)), jhm17=True) == "ycbcr"
+
+
+def test_pillow_encoder_flags_are_exclusive() -> None:
+    with pytest.raises(TypeError, match="not both"):
+        pillow_integration.format_from_image(Image.new("RGB", (4, 4)), jpeg=True, jhm17=True)
+
+
 def test_encode_jpeg_from_image() -> None:
     image = Image.frombytes("RGB", (16, 16), rgb_image())
     data = pillow_integration.encode_jpeg(image, quality=90)
     assert data.startswith(b"\xff\xd8")
-    assert Image.open(__import__("io").BytesIO(data)).size == (16, 16)
+    assert Image.open(io.BytesIO(data)).size == (16, 16)
+
+
+def test_encode_jhm17_from_image() -> None:
+    image = Image.frombytes("RGB", (16, 16), rgb_image())
+    data = pillow_integration.encode_jhm17(image, quality=90)
+    assert data.startswith(b"\xff\xd8")
+    assert Image.open(io.BytesIO(data)).size == (16, 16)
+
+
+def test_jhm17_rejects_wide_images() -> None:
+    with pytest.raises(ValueError, match="jhm17"):
+        pillow_integration.encode_jhm17(Image.new("I;16", (8, 8), 40000))
+    with pytest.raises(ValueError, match="jhm17"):
+        pillow_integration.encode_jhm17(Image.new("F", (8, 8), 0.5))
 
 
 def test_encode_jxl_from_gray_image() -> None:

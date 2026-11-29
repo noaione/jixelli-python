@@ -50,6 +50,7 @@ image = Image.open("photo.png").convert("RGB")
 
 Path("photo.jxl").write_bytes(jixelli.pillow.encode_jxl(image, distance=1.0))
 Path("photo.jpg").write_bytes(jixelli.pillow.encode_jpeg(image, quality=90))
+Path("photo-jhm17.jpg").write_bytes(jixelli.pillow.encode_jhm17(image, quality=90))
 ```
 
 Importing `jixelli` never imports Pillow or NumPy until you touch
