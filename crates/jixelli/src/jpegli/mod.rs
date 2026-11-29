@@ -3,6 +3,7 @@
 mod config;
 mod encode;
 mod formats;
+mod optimize;
 
 use pyo3::prelude::*;
 
@@ -26,6 +27,7 @@ fn quality_to_distance(quality: u8) -> f32 {
 /// Registers the JPEG entry points on the native module.
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(encode::encode_jpeg, module)?)?;
+    module.add_function(wrap_pyfunction!(optimize::optimize_jpeg, module)?)?;
     module.add_function(wrap_pyfunction!(jpegli_version, module)?)?;
     module.add_function(wrap_pyfunction!(quality_to_distance, module)?)?;
     Ok(())

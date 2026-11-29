@@ -134,6 +134,12 @@ typedef struct jixelli_jpeg_version {
  */
 jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels, const jixelli_jpeg_config *config);
 
+/*
+ * Losslessly re-encodes a JPEG: the quantized coefficients and markers are
+ * copied, the Huffman tables are optimized and the smallest progressive
+ * script found by the scan search is used. Decoded pixels are unchanged.
+ */
+jixelli_jpeg_result jixelli_jpeg_optimize(const unsigned char *data, size_t size);
 /* Frees the buffer owned by a successful result. Safe on failed results. */
 void jixelli_jpeg_free_result(jixelli_jpeg_result result);
 

@@ -6,6 +6,17 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Lossless optimizers:**
+  - `optimize_png(data, level=2)` re-compresses an existing PNG with oxipng,
+    keeps ancillary chunks and returns the original when it cannot shrink.
+  - `optimize_jpeg(data)` is the `jpegtran -optimize` equivalent: the
+    quantized coefficients and markers of an existing JPEG are rewritten with
+    optimized Huffman tables and the smallest progressive script, so the
+    decoded pixels do not change. Arithmetic-coded, 12-bit and CMYK files are
+    rejected.
+
 ## [0.0.2] - 2026-11-29
 
 ### Added

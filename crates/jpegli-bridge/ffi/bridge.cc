@@ -464,6 +464,52 @@ struct CoeffBackup {
     std::vector<JDIMENSION> heights;
 };
 
+/* Markers captured from a source file and copied verbatim by the optimizer. */
+struct MarkerBlob {
+    MarkerBlob *next;
+    int marker;
+    unsigned int size;
+    unsigned char *data;
+};
+
+void free_markers(MarkerBlob *markers)
+{
+    while (markers != nullptr) {
+        MarkerBlob *next = markers->next;
+        std::free(markers->data);
+        std::free(markers);
+        markers = next;
+    }
+}
+
+MarkerBlob *capture_markers(j_decompress_ptr dinfo)
+{
+    MarkerBlob *head = nullptr;
+    MarkerBlob **tail = &head;
+    for (jpeg_saved_marker_ptr saved = dinfo->marker_list; saved != nullptr;
+         saved = saved->next)
+    {
+        MarkerBlob *blob = static_cast<MarkerBlob *>(std::calloc(1, sizeof(MarkerBlob)));
+        if (blob == nullptr) {
+            free_markers(head);
+            return nullptr;
+        }
+        blob->marker = saved->marker;
+        blob->size = saved->data_length;
+        blob->data = static_cast<unsigned char *>(
+            std::malloc(saved->data_length > 0 ? saved->data_length : 1));
+        if (blob->data == nullptr) {
+            std::free(blob);
+            free_markers(head);
+            return nullptr;
+        }
+        std::memcpy(blob->data, saved->data, saved->data_length);
+        *tail = blob;
+        tail = &blob->next;
+    }
+    return head;
+}
+
 jpeg_scan_info make_scan_single(int comp, int ss, int se, int ah, int al)
 {
     jpeg_scan_info scan;
@@ -572,7 +618,7 @@ int build_mozjpeg_script(int ncomps, const SearchKey &key, jpeg_scan_info *out)
 
 bool decode_coefficients(const unsigned char *jpeg_data, unsigned long jpeg_size,
                          DecompressState *state, jvirt_barray_ptr **out_coeffs,
-                         jixelli_jpeg_result *err_result)
+                         int save_markers, jixelli_jpeg_result *err_result)
 {
     std::memset(&state->dinfo, 0, sizeof(state->dinfo));
     std::memset(&state->jerr, 0, sizeof(state->jerr));
@@ -591,6 +637,12 @@ bool decode_coefficients(const unsigned char *jpeg_data, unsigned long jpeg_size
     jpegli_create_decompress(&state->dinfo);
     state->active = true;
     jpegli_mem_src(&state->dinfo, jpeg_data, jpeg_size);
+    if (save_markers) {
+        for (int marker = 0; marker < 16; ++marker) {
+            jpegli_save_markers(&state->dinfo, JPEG_APP0 + marker, 0xFFFF);
+        }
+        jpegli_save_markers(&state->dinfo, JPEG_COM, 0xFFFF);
+    }
     jpegli_read_header(&state->dinfo, TRUE);
     jvirt_barray_ptr *coeffs = jpegli_read_coefficients(&state->dinfo);
     if (coeffs == nullptr) {
@@ -650,6 +702,7 @@ void restore_coeffs(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
  */
 bool repack_coefficients(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
                          const jixelli_jpeg_config *config, int smoothing_factor,
+                         const MarkerBlob *markers,
                          const jpeg_scan_info *scans, int num_scans, unsigned char **out_buf,
                          unsigned long *out_size, jixelli_jpeg_result *err_result)
 {
@@ -679,6 +732,11 @@ bool repack_coefficients(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
                     const_cast<unsigned long *>(&trial_size));
     jpegli_copy_critical_parameters(dinfo, &dstinfo);
     apply_marker_params(&dstinfo, config, smoothing_factor);
+    if (markers != nullptr) {
+        /* The optimizer copies the source markers verbatim. */
+        dstinfo.write_JFIF_header = FALSE;
+        dstinfo.write_Adobe_marker = FALSE;
+    }
 
     for (int i = 0; i < num_scans; ++i) {
         scan_infos[i] = scans[i];
@@ -688,6 +746,12 @@ bool repack_coefficients(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
     jpegli_set_progressive_level(&dstinfo, 2);
 
     jpegli_write_coefficients(&dstinfo, coef_arrays);
+    if (markers != nullptr) {
+        for (const MarkerBlob *marker = markers; marker != nullptr; marker = marker->next) {
+            jpegli_write_marker(&dstinfo, marker->marker, marker->data, marker->size);
+        }
+    }
+    else
     if (!write_extra_markers(&dstinfo, config)) {
         jpegli_destroy_compress(&dstinfo);
         if (trial_buf != nullptr) {
@@ -704,29 +768,13 @@ bool repack_coefficients(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
     return true;
 }
 
-bool run_mozjpeg_search(const jixelli_jpeg_config *config, int smoothing_factor,
-                        J_COLOR_SPACE encoded_colorspace, unsigned char **best_buf,
+bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
+                        const jixelli_jpeg_config *config, int smoothing_factor,
+                        const MarkerBlob *markers, unsigned char **best_buf,
                         unsigned long *best_size, jixelli_jpeg_result *err_result)
 {
-    DecompressState state;
-    jvirt_barray_ptr *coef_arrays = nullptr;
-    if (!decode_coefficients(*best_buf, *best_size, &state, &coef_arrays, err_result)) {
-        return false;
-    }
-    /*
-     * When both APP0 (JFIF) and APP14 (Adobe) are present, jpegli's decoder
-     * prefers JFIF and sets jpeg_color_space to JCS_YCbCr. Restore the actual
-     * encoded colorspace so copy_critical_parameters keeps component/marker
-     * semantics intact.
-     */
-    state.dinfo.jpeg_color_space = encoded_colorspace;
-
-    const int ncomps = state.dinfo.num_components;
-    if (!(ncomps == 1 || (ncomps == 3 && encoded_colorspace == JCS_YCbCr))) {
-        return true;
-    }
-
-    const CoeffBackup backup = snapshot_coeffs(&state.dinfo, coef_arrays);
+    const int ncomps = dinfo->num_components;
+    const CoeffBackup backup = snapshot_coeffs(dinfo, coef_arrays);
     std::vector<std::pair<SearchKey, unsigned long>> cache;
     cache.reserve(24);
 
@@ -740,11 +788,11 @@ bool run_mozjpeg_search(const jixelli_jpeg_config *config, int smoothing_factor,
 
         jpeg_scan_info scans[JIXELLI_JPEG_MAX_SCANS];
         const int num_scans = build_mozjpeg_script(ncomps, key, scans);
-        restore_coeffs(&state.dinfo, coef_arrays, backup);
+        restore_coeffs(dinfo, coef_arrays, backup);
 
         unsigned char *trial_buf = nullptr;
         unsigned long trial_size = 0;
-        if (!repack_coefficients(&state.dinfo, coef_arrays, config, smoothing_factor, scans,
+        if (!repack_coefficients(dinfo, coef_arrays, config, smoothing_factor, markers, scans,
                                  num_scans, &trial_buf, &trial_size, err_result))
         {
             return false;
@@ -1172,18 +1220,108 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
 
     unsigned char *best_buf = const_cast<unsigned char *>(outbuffer);
     unsigned long best_size = outsize;
+    DecompressState search_state;
+    jvirt_barray_ptr *search_coeffs = nullptr;
     if (config->progressive_search &&
         (encoded_components == 1 ||
          (encoded_components == 3 && encoded_colorspace == JCS_YCbCr)))
     {
-        if (!run_mozjpeg_search(config, smoothing_factor, encoded_colorspace, &best_buf,
-                                &best_size, &result))
+        if (!decode_coefficients(best_buf, best_size, &search_state, &search_coeffs, 0,
+                                 &result))
         {
             if (best_buf != nullptr) {
                 std::free(best_buf);
             }
             return result;
         }
+        search_state.dinfo.jpeg_color_space = encoded_colorspace;
+        if (!run_mozjpeg_search(&search_state.dinfo, search_coeffs, config, smoothing_factor,
+                                nullptr, &best_buf, &best_size, &result))
+        {
+            if (best_buf != nullptr) {
+                std::free(best_buf);
+            }
+            return result;
+        }
+    }
+
+    result.success = JIXELLI_SUCCESS;
+    result.data = best_buf;
+    result.size = static_cast<size_t>(best_size);
+    result.error_code = 0;
+    return result;
+}
+
+/*
+ * Losslessly re-encodes a JPEG. Reads the quantized coefficients and markers
+ * of the source, then writes them back with optimized Huffman tables and the
+ * smallest progressive script found by the mozjpeg-style search. Decoded
+ * pixels are unchanged, and markers (ICC, Exif, XMP, comments) are copied
+ * verbatim.
+ */
+extern "C" jixelli_jpeg_result jixelli_jpeg_optimize(const unsigned char *data,
+                                                     size_t size)
+{
+    jixelli_jpeg_result result;
+    result.data = nullptr;
+    result.size = 0;
+    result.success = JIXELLI_ERROR;
+    result.error_code = 0;
+    std::memset(result.error_message, 0, JIXELLI_JPEG_ERR_MSG_LEN);
+
+    if (data == nullptr || size < 4) {
+        fail(&result, JIXELLI_ERR_BAD_INPUT, "Invalid input, empty or missing JPEG data");
+        return result;
+    }
+    if (data[0] != 0xff || data[1] != 0xd8) {
+        fail(&result, JIXELLI_ERR_BAD_INPUT, "Input is not a JPEG file");
+        return result;
+    }
+
+    DecompressState state;
+    jvirt_barray_ptr *coef_arrays = nullptr;
+    if (!decode_coefficients(data, static_cast<unsigned long>(size), &state, &coef_arrays,
+                             1, &result))
+    {
+        return result;
+    }
+
+    const int ncomps = state.dinfo.num_components;
+    if (ncomps != 1 && ncomps != 3) {
+        fail(&result, JIXELLI_ERR_BAD_INPUT,
+             "Only grayscale and three-component JPEGs can be optimized");
+        return result;
+    }
+    if (ncomps == 3 && state.dinfo.jpeg_color_space != JCS_YCbCr) {
+        fail(&result, JIXELLI_ERR_BAD_INPUT,
+             "Only YCbCr JPEGs can be optimized");
+        return result;
+    }
+
+    MarkerBlob *markers = capture_markers(&state.dinfo);
+    if (state.dinfo.marker_list != nullptr && markers == nullptr) {
+        fail(&result, JIXELLI_ERR_BAD_INPUT, "Out of memory while copying markers");
+        return result;
+    }
+
+    jixelli_jpeg_config config;
+    std::memset(&config, 0, sizeof(config));
+    config.width = static_cast<int>(state.dinfo.image_width);
+    config.height = static_cast<int>(state.dinfo.image_height);
+    config.optimize_coding = 1;
+    config.write_jfif = -1;
+    config.density_unit = -1;
+
+    unsigned char *best_buf = nullptr;
+    unsigned long best_size = static_cast<unsigned long>(-1);
+    const bool ok = run_mozjpeg_search(&state.dinfo, coef_arrays, &config, 0, markers,
+                                       &best_buf, &best_size, &result);
+    free_markers(markers);
+    if (!ok) {
+        if (best_buf != nullptr) {
+            std::free(best_buf);
+        }
+        return result;
     }
 
     result.success = JIXELLI_SUCCESS;

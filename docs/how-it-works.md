@@ -114,6 +114,20 @@ keeps the C boundary to plain data and makes the option surface table-driven.
   importing it.
 - `_jixelli.pyi` and `py.typed` ship type information.
 
+## Optimizers
+
+Two lossless post-processors live next to the encoders:
+
+- `src/optimize.rs` wraps oxipng with `default-features = false` and the
+  `parallel`/`zopfli` features, so PNGs are re-compressed without the CLI
+  dependency and without touching the pixel data.
+- `jpegli/optimize.rs` calls `jpegli_bridge::optimize_jpeg`, which reads the
+  quantized coefficients and markers of an existing file, copies them into a
+  fresh jpegli compressor with optimized Huffman tables and the smallest
+  progressive script from the scan search, and returns the smaller of the two
+  files. Arithmetic-coded and 12-bit JPEGs are rejected because jpegli's
+  decoder does not read them.
+
 ## Buffers, GIL and threads
 
 The buffer protocol is used with two paths:

@@ -22,7 +22,8 @@ mod error;
 mod ffi;
 
 pub use config::{
-    ColorSpace, DataType, EncodeOutput, JpegConfig, Scan, Subsampling, quality_to_distance,
+    ColorSpace, DataType, EncodeOutput, JpegConfig, Scan, Subsampling, optimize_jpeg,
+    quality_to_distance,
 };
 pub use error::JpegError;
 

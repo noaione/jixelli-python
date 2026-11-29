@@ -160,6 +160,19 @@ transcoded = jixelli.transcode_jpeg_lossless(jpeg_bytes, jpeg_reconstruction=Tru
 - **Typed API:** Frozen dataclasses, `StrEnum` choices, structured exceptions
   (`EncodeError`, `JxlEncodeError`, `JpegliError`), and complete `.pyi` stubs.
 
+### Optimizers
+
+- **`optimize_png(data, level=2)`:** re-compresses an existing PNG with
+  [oxipng](https://github.com/oxipng/oxipng), losslessly. Never returns a
+  larger file.
+- **`optimize_jpeg(data)`:** the `jpegtran -optimize` equivalent, built on
+  the jpegli coefficient transcoder: optimized Huffman tables plus the
+  smallest progressive script, with every marker copied verbatim.
+  jixelli's own output usually comes back unchanged because it is already
+  optimal.
+
+See [docs/optimize.md](docs/optimize.md).
+
 ## Metrics
 
 `jixelli.ssimulacra2` scores two decoded RGB images with

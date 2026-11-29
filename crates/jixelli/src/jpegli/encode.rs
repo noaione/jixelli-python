@@ -12,7 +12,7 @@ use crate::jpegli::config::JpegSettings;
 use crate::options;
 use crate::sample::SampleType;
 
-fn map_error(py: Python<'_>, error: JpegError) -> PyErr {
+pub(crate) fn map_error(py: Python<'_>, error: JpegError) -> PyErr {
     match error {
         JpegError::Jpegli { code, message } => errors::jpegli(py, code, message),
         other => PyValueError::new_err(other.to_string()),

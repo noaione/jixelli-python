@@ -747,3 +747,12 @@ fn validate_app_markers(markers: &[u8]) -> Result<(), JpegError> {
 pub fn quality_to_distance(quality: u8) -> f32 {
     ffi::quality_to_distance(quality)
 }
+
+/// Losslessly re-encodes a JPEG with optimized Huffman tables and the
+/// smallest progressive script the scan search finds.
+///
+/// The quantized coefficients and every marker (ICC, Exif, XMP, comments)
+/// are copied verbatim, so decoding the result yields the same pixels.
+pub fn optimize_jpeg(data: &[u8]) -> Result<Vec<u8>, JpegError> {
+    ffi::optimize(data)
+}

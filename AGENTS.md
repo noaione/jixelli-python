@@ -65,6 +65,11 @@ these are direct instructions from the maintainer. follow them literally.
   metrics, errors and version items.
 - `crates/jixelli/src/metrics.rs`: `ssimulacra2` over decoded RGB via
   `ssimu2-lite`; encoder agnostic, shares the paired-buffer helpers.
+- `crates/jixelli/src/optimize.rs`: `optimize_png` through oxipng (workspace
+  dependency, no CLI features); returns the original bytes when it cannot
+  shrink the file.
+- `crates/jixelli/src/jpegli/optimize.rs`: `optimize_jpeg` through
+  `jpegli_bridge::optimize_jpeg` (coefficient transcode + scan search).
 - `.cargo/config.toml`: per-target `rustflags`. x86-64 builds use the AVX2
   baseline (see the pitfalls).
 - `crates/jixelli/src/buffer.rs`: `with_u8`/`with_u16`/`with_f32`. checks length,
@@ -159,7 +164,7 @@ cd crates/jixelli
 - `README.md` is for users: what the package is, install, quickstart, limits,
   building from source.
 - `docs/` holds the guides: `quickstart.md`, `options.md`, `formats.md`,
-  `metadata.md`, `metrics.md`, `how-it-works.md`, `releasing.md`.
+  `metadata.md`, `metrics.md`, `optimize.md`, `how-it-works.md`, `releasing.md`.
 - `docs/options.md` must list every key in `JXL_KEYS` and `JPEG_KEYS`. when you add
   an option, add the row, the dataclass field and, if it changes output, a changelog line.
 - verify code from the docs by running it. the examples are part of the contract.
@@ -217,6 +222,10 @@ cd crates/jixelli
   a different scale from jpegli's (q90 sits near jpegli q92). arithmetic JPEG
   is opt-in because Pillow's bundled decoder fails on larger arithmetic images,
   and `polish` costs 6-9 seconds per megapixel.
+- the JPEG optimizer copies quantized coefficients and markers, so it is
+  lossless by construction; never re-encode from pixels there. arithmetic
+  (SOF9/SOF10) and 12-bit JPEGs cannot be read by jpegli's decoder and must
+  stay unsupported; the optimizer never returns a larger file than it got.
 - jhm17 defaults were measured on the sandbox photograph with `ssimulacra2`
   and `butteraugli_main`: quality 90, optimized progressive script, improved
   detection model tables, RDO on. re-measure before changing them.

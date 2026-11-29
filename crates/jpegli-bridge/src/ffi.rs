@@ -127,6 +127,7 @@ pub struct RawVersion {
 
 unsafe extern "C" {
     fn jixelli_jpeg_encode(pixels: *const c_void, config: *const Config) -> RawResult;
+    fn jixelli_jpeg_optimize(data: *const u8, size: usize) -> RawResult;
     fn jixelli_jpeg_free_result(result: RawResult);
     fn jixelli_jpeg_get_version(out_version: *mut RawVersion);
     fn jixelli_jpeg_quality_to_distance(quality: c_int) -> f32;
@@ -168,6 +169,46 @@ pub(crate) fn encode(pixels: *const u8, config: &Config) -> Result<Vec<u8>, Jpeg
 
     // SAFETY: on success the bridge returns an owned malloc'ed buffer of size
     // bytes, freed immediately after copying it out.
+    let bytes = unsafe { std::slice::from_raw_parts(result.data, result.size) }.to_vec();
+    unsafe { jixelli_jpeg_free_result(result) };
+    Ok(bytes)
+}
+
+/// Losslessly re-encodes a JPEG with optimized Huffman tables and the
+/// smallest progressive script the scan search finds.
+pub(crate) fn optimize(data: &[u8]) -> Result<Vec<u8>, JpegError> {
+    // SAFETY: data points at a valid slice for the duration of the call;
+    // the bridge copies everything it needs and returns an owned buffer.
+    let result = unsafe { jixelli_jpeg_optimize(data.as_ptr(), data.len()) };
+    let success = result.success != 0;
+    let error_code = result.error_code;
+    let message = if success {
+        String::new()
+    } else {
+        // SAFETY: the bridge always NUL-terminates the message buffer.
+        unsafe { std::ffi::CStr::from_ptr(result.error_message.as_ptr()) }
+            .to_string_lossy()
+            .into_owned()
+    };
+
+    if !success {
+        // SAFETY: freeing a failed result is a no-op on the data pointer.
+        unsafe { jixelli_jpeg_free_result(result) };
+        return Err(JpegError::Jpegli {
+            code: error_code,
+            message,
+        });
+    }
+
+    if result.data.is_null() {
+        unsafe { jixelli_jpeg_free_result(result) };
+        return Err(JpegError::InvalidInput(
+            "jpegli returned an empty optimized buffer".to_string(),
+        ));
+    }
+
+    // SAFETY: on success the bridge returns an owned buffer of `size` bytes
+    // that is freed immediately after copying it out.
     let bytes = unsafe { std::slice::from_raw_parts(result.data, result.size) }.to_vec();
     unsafe { jixelli_jpeg_free_result(result) };
     Ok(bytes)

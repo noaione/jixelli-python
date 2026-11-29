@@ -39,6 +39,12 @@ jhm17 = { version = "0.1.1", default-features = false, features = [
     "polish"
 ] }
 
+# Optimization
+oxipng = { version = "10.2.1", default-features = false, features = [
+    "parallel",
+    "zopfli",
+] }
+
 # Error handling
 thiserror = "2.0.21"
 

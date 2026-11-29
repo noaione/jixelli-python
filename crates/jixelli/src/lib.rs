@@ -10,6 +10,7 @@ mod jhm17;
 mod jpegli;
 mod jxl;
 mod metrics;
+mod optimize;
 mod options;
 mod sample;
 
@@ -35,6 +36,7 @@ fn _jixelli(module: &Bound<'_, PyModule>) -> PyResult<()> {
     jxl::register(module)?;
     jpegli::register(module)?;
     metrics::register(module)?;
+    module.add_function(wrap_pyfunction!(optimize::optimize_png, module)?)?;
     jhm17::register(module)?;
     errors::register(module)?;
     Ok(())

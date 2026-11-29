@@ -21,6 +21,7 @@ jpegli-bridge = { path = "../jpegli-bridge" }
 # metrics and meta
 ssimu2-lite.workspace = true
 brotli.workspace = true
+oxipng.workspace = true
 
 [lib]
 name = "_jixelli"
