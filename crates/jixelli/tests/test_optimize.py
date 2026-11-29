@@ -114,7 +114,7 @@ def test_png_strip_all_drops_ancillary_chunks() -> None:
     info = PngInfo()
     info.add_text("Comment", "jixelli")
     buffer = io.BytesIO()
-    image.save(buffer, "PNG", pnginfo=info)
+    image.save(buffer, "PNG", pnginfo=info, compress_level=0)
     source = buffer.getvalue()
     assert any(kind == b"tEXt" for kind, _ in png_chunks(source))
     stripped = jixelli.optimize_png(source, strip="all")
@@ -136,8 +136,14 @@ def test_png_filters_and_deflate_options() -> None:
 
 
 def test_png_interlace_option_sets_adam7() -> None:
-    source = png_bytes(Image.frombytes("RGB", (256, 256), smooth_rgb_image(256, 256)))
+    # Store without compression: any optimized rewrite is smaller, so the
+    # never-grow rule cannot return the input and swallow the interlace request.
+    image = Image.frombytes("RGB", (256, 256), smooth_rgb_image(256, 256))
+    buffer = io.BytesIO()
+    image.save(buffer, "PNG", compress_level=0)
+    source = buffer.getvalue()
     optimized = jixelli.optimize_png(source, interlace=True)
+    assert len(optimized) < len(source)
     ihdr = next(payload for kind, payload in png_chunks(optimized) if kind == b"IHDR")
     assert ihdr[12] == 1
 
@@ -181,8 +187,10 @@ def test_jpeg_fixed_progressive_level() -> None:
 
 
 def test_jpeg_custom_scan_script() -> None:
-    pixels = smooth_rgb_image(48, 48)
-    source = jixelli.encode_jpeg(pixels, 48, 48, quality=90)
+    # A Pillow baseline leaves the Huffman tables unoptimised, so the
+    # sequential rewrite is guaranteed to be smaller and therefore kept.
+    image = Image.frombytes("RGB", (48, 48), smooth_rgb_image(48, 48))
+    source = jpeg_bytes(image, quality=90)
     optimized = jixelli.optimize_jpeg(source, scan_script=(((0, 1, 2), 0, 63, 0, 0),))
     marker, *_ = frame_info(optimized)
     assert marker == 0xC0
