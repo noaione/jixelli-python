@@ -67,6 +67,8 @@ docs/_build/
 
 .uv-*
 .pytest*
+.ruff*
+.pyrefly*
 
 # Generated release notes
 CHANGELOG-GENERATED.md

@@ -272,7 +272,12 @@ Code formatting and checks use `cargo fmt` and `cargo clippy` for Rust,
 
 ## License
 
-`jixelli` is licensed under **MPL-2.0**. The bundled encoders keep their own
-licenses: `jixel` is **Apache-2.0 / MIT**, `jpegli-redux` is
-**BSD-3-Clause** (see `third_party/jpegli-redux/LICENSE`), and
-`jhm17` is **BSD-3-Clause OR Apache-2.0**.
+`jixelli` is licensed under **MPL-2.0** (see `LICENSE`). Third-party licenses
+for the bundled libraries are collected in `licenses/` (and inside every
+wheel's `.dist-info/licenses/` directory):
+
+- `jixel`, `jhm17`, `ssimu2-lite`, `cvvdp-lite`, `msssim-lite`: **BSD-3-Clause OR Apache-2.0**
+- `jpegli-redux`: **BSD-3-Clause** (see `third_party/jpegli-redux/LICENSE`)
+- `highway`: **Apache-2.0 OR BSD-3-Clause**
+- `libjpeg-turbo`: **IJG / Modified BSD-3-Clause** (this software is based in part on the work of the Independent JPEG Group)
+- `brotli`: **BSD-3-Clause OR MIT**
