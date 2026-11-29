@@ -14,7 +14,8 @@ The release workflow publishes to a private index, so the repository needs:
 
 | Kind | Name | Purpose |
 | --- | --- | --- |
-| Variable | PYPI_REPOSITORY_URL | Index URL; defaults to https://pypi.serik.at/legacy when unset |
+| Variable | PYPI_REPOSITORY_URL | Upload endpoint (the legacy API); defaults to https://pypi.serik.at/legacy |
+| Variable | PYPI_INDEX_URL | Install index used in the release notes; defaults to https://pypi.serik.at/simple/ |
 | Secret | PYPI_PASSWORD | Upload token for the fixed __token__ user |
 | Environment | pypi | Holds the secret and can carry protection rules |
 

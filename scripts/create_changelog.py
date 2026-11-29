@@ -17,7 +17,7 @@ ROOT_DIR = Path(__file__).parent.parent.absolute()
 CHANGELOG_FILE = ROOT_DIR / "CHANGELOG.md"
 GENERATED_FILE = ROOT_DIR / "CHANGELOG-GENERATED.md"
 
-DEFAULT_INDEX_URL = "https://pypi.serik.at/legacy"
+DEFAULT_INDEX_URL = "https://pypi.serik.at/simple/"
 
 INNER_DESC = """Automatically generated from the project changelog.
 
@@ -93,7 +93,7 @@ def build_body(version: str) -> str:
     section = extract_changelog(version)
     if not section:
         section = f"No changelog entry was written for version {version}."
-    index_url = os.getenv("PYPI_REPOSITORY_URL", DEFAULT_INDEX_URL)
+    index_url = os.getenv("PYPI_INDEX_URL", DEFAULT_INDEX_URL)
     parts = [
         INNER_DESC.strip(),
         section,

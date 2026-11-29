@@ -16,9 +16,11 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  # The private index, unless the PYPI_REPOSITORY_URL repository variable
-  # overrides it. Publishing also needs the PYPI_PASSWORD secret (an upload
-  # token for the __token__ user) and the pypi environment.
+  # Upload endpoint for the private index (the legacy API), unless the
+  # PYPI_REPOSITORY_URL repository variable overrides it. Publishing also
+  # needs the PYPI_PASSWORD secret (an upload token for the __token__ user)
+  # and the pypi environment. Installs use the simple index instead, see
+  # PYPI_INDEX_URL in the release job.
 
 concurrency:
   group: release-${{ github.workflow }}-${{ github.ref }}
@@ -202,7 +204,7 @@ jobs:
     runs-on: ubuntu-26.04
     environment:
       name: pypi
-      url: https://pypi.serik.at/legacy
+      url: https://pypi.serik.at/simple/jixelli/
 
     steps:
       - name: download every wheel
@@ -256,7 +258,7 @@ jobs:
           echo "version_subject=$subject" >> "$GITHUB_OUTPUT"
         env:
           VERSION: ${{ github.ref }}
-          PYPI_REPOSITORY_URL: ${{ vars.PYPI_REPOSITORY_URL || 'https://pypi.serik.at/legacy' }}
+          PYPI_INDEX_URL: ${{ vars.PYPI_INDEX_URL || 'https://pypi.serik.at/simple/' }}
 
       - name: create the release
         uses: softprops/action-gh-release@v3
