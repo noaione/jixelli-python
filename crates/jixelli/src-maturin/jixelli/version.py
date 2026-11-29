@@ -13,12 +13,12 @@ __all__ = ["JpegliVersion", "jpegli_version"]
 class JpegliVersion:
     """Version information for the bundled jpegli encoder."""
 
-    #: jpegli base version, as major.minor.patch.
     version: str
-    #: libjpeg ABI version the encoder headers were generated for.
+    """Base jpegli version, as major.minor.patch."""
     libjpeg_version: int
-    #: Commit SHA of the vendored jpegli-redux checkout, when available.
+    """libjpeg ABI version the encoder headers were generated for."""
     git_sha: str | None
+    """Commit SHA of the vendored jpegli-redux checkout, when available."""
 
 
 def jpegli_version() -> JpegliVersion:

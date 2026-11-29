@@ -51,8 +51,8 @@ __all__ = [
     "transcode_jpeg_lossless",
 ]
 
-#: Anything exposing the buffer protocol (bytes, bytearray, memoryview, NumPy).
 PixelBuffer = Any
+"""Anything exposing the buffer protocol: bytes, bytearray, memoryview or NumPy."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -64,26 +64,26 @@ class GainMapMetadata:
     log2 of each rendition's headroom, offsets are normalised 0..1.
     """
 
-    #: log2 of the minimum gain per channel.
     min: tuple[float, float, float] = (0.0, 0.0, 0.0)
-    #: log2 of the maximum gain per channel.
+    """Smallest gain per channel, stored as log2."""
     max: tuple[float, float, float] = (0.0, 0.0, 0.0)
-    #: Gamma applied to the stored gain map samples per channel.
+    """Largest gain per channel, stored as log2."""
     gamma: tuple[float, float, float] = (1.0, 1.0, 1.0)
-    #: Offset added to the base rendition before applying the gain.
+    """Gamma applied to the stored gain map samples per channel."""
     base_offset: tuple[float, float, float] = (1 / 64, 1 / 64, 1 / 64)
-    #: Offset added to the alternate rendition.
+    """Offset added to the base rendition before applying the gain."""
     alternate_offset: tuple[float, float, float] = (1 / 64, 1 / 64, 1 / 64)
-    #: log2 of the base rendition's HDR headroom.
+    """Offset added to the alternate rendition."""
     base_hdr_headroom: float = 0.0
-    #: log2 of the alternate rendition's HDR headroom.
+    """Base rendition's HDR headroom, stored as log2."""
     alternate_hdr_headroom: float = 0.0
-    #: Whether the map is applied base-to-alternate instead of the reverse.
+    """Alternate rendition's HDR headroom, stored as log2."""
     backward_direction: bool = False
-    #: Whether the gain map samples use the base rendition's colour space.
+    """Apply the map base-to-alternate instead of the reverse."""
     use_base_color_space: bool = True
-    #: Complete ISO 21496-1 metadata blob; overrides the float fields above.
+    """Store the gain map samples in the base rendition's colour space."""
     raw: bytes | None = None
+    """Complete ISO 21496-1 metadata blob; overrides the float fields above."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -95,142 +95,142 @@ class GainMap:
     form.
     """
 
-    #: Gain map samples (width * height, or width * height * 3 for RGB).
     pixels: PixelBuffer
-    #: Gain map width in pixels.
+    """Gain map samples: width * height, or width * height * 3 for RGB."""
     width: int
-    #: Gain map height in pixels.
+    """Gain map width in pixels."""
     height: int
-    #: Sample layout: gray8, rgb8, gray10/12/16 or rgb10/12/16.
+    """Gain map height in pixels."""
     format: str = "gray8"
-    #: ISO 21496-1 metadata; None writes the identity map metadata.
+    """Sample layout: gray8, rgb8, gray10/12/16 or rgb10/12/16."""
     metadata: GainMapMetadata | None = None
-    #: Butteraugli distance for the map; None inherits the primary image's.
+    """ISO 21496-1 metadata; None writes the identity map metadata."""
     distance: float | None = None
-    #: Encode the gain map losslessly.
+    """Butteraugli distance for the map; None inherits the primary image's."""
     lossless: bool = False
-    #: Colour encoding of the gain map samples.
+    """Encode the gain map losslessly."""
     color_space: ColorSpacePreset | str | None = None
-    #: Colour encoding of the alternate (usually HDR) rendition.
+    """Colour encoding of the gain map samples."""
     alternate_color_space: ColorSpacePreset | str | None = None
-    #: ICC profile of the alternate rendition.
+    """Colour encoding of the alternate (usually HDR) rendition."""
     alternate_icc_profile: bytes | None = None
+    """ICC profile of the alternate rendition."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class JxlOptions:
     """Every option accepted by the JPEG XL encoder."""
 
-    #: Interleaved pixel layout of the input buffer.
     format: PixelFormat | str = PixelFormat.RGB8
-    #: Butteraugli distance (lower is better). Mutually exclusive with quality.
+    """Interleaved pixel layout of the input buffer."""
     distance: float | None = None
-    #: libjpeg-style quality mapped onto a distance. Mutually exclusive with distance.
+    """Butteraugli distance, lower is better; mutually exclusive with quality."""
     quality: float | None = None
-    #: Encode losslessly (the modular path); distance is then ignored.
+    """libjpeg-style quality mapped onto a distance; mutually exclusive with distance."""
     lossless: bool = False
-    #: Near-lossless bound for lossless encodes, in code values.
+    """Encode losslessly through the modular path; distance is then ignored."""
     near_lossless: int = 0
-    #: Encoder effort tier.
+    """Near-lossless bound for lossless encodes, in code values."""
     speed: Speed | str | None = None
-    #: Progressive encoding (2-pass VarDCT for lossy, Squeeze for lossless).
+    """Encoder effort tier."""
     progressive: bool | None = None
-    #: Number of lossy VarDCT passes (1..=4).
+    """Progressive encoding: two-pass VarDCT for lossy, Squeeze for lossless."""
     progressive_passes: int | None = None
-    #: Explicit per-pass coefficient shift schedule (1..=4 values in 0..=3).
+    """Number of lossy VarDCT passes, 1 to 4."""
     progressive_shifts: list[int] | None = None
-    #: Code the lossy DC image as its own squeezed modular frame.
+    """Explicit per-pass coefficient shift schedule: 1 to 4 values in 0 to 3."""
     progressive_dc: bool | None = None
-    #: Cap the progressive DC frame to its N finest squeeze levels.
+    """Code the lossy DC image as its own squeezed modular frame."""
     progressive_dc_levels: int | None = None
-    #: Repeated-content patch dictionary.
+    """Cap the progressive DC frame to its N finest squeeze levels."""
     patches: bool | None = None
-    #: Fit the edge-preserving filter together with glyph patches.
+    """Repeated-content patch dictionary."""
     patch_epf: bool | None = None
-    #: Glyph templates for text screenshots.
+    """Fit the edge-preserving filter together with glyph patches."""
     glyph_templates: bool | None = None
-    #: Thin-curvilinear-structure spline coding (experimental).
+    """Glyph templates for text screenshots."""
     splines: bool | None = None
-    #: Coherent edge spline coding (experimental).
+    """Thin-curvilinear-structure spline coding (experimental)."""
     edge_splines: bool | None = None
-    #: Isolated bright/dark dot coding (experimental).
+    """Coherent edge spline coding (experimental)."""
     dots: bool | None = None
-    #: Palette-plus-coverage ink layer for line art (experimental).
+    """Isolated bright/dark dot coding (experimental)."""
     ink_layer: bool | None = None
-    #: Flat-colour vector layers (experimental).
+    """Palette-plus-coverage ink layer for line art (experimental)."""
     vector_layers: bool | None = None
-    #: Crop frames over a VarDCT base (experimental).
+    """Flat-colour vector layers (experimental)."""
     crop_frames: bool | None = None
-    #: Nearest-neighbour decoder upsampling of integer-upscaled content.
+    """Crop frames over a VarDCT base (experimental)."""
     upsampling: bool | None = None
-    #: Function-like extra-channel coding.
+    """Nearest-neighbour decoder upsampling of integer-upscaled content."""
     function_fields: bool | None = None
-    #: Restrict function fields to syntax older decoders read.
+    """Function-like extra-channel coding."""
     function_fields_portable: bool | None = None
-    #: Price transform candidates from the image's own coefficient statistics.
+    """Restrict function fields to the syntax older decoders read."""
     learned_rate: bool | None = None
-    #: Lossy encoding arm: off, auto (race both) or force (modular).
+    """Price transform candidates from the image's own coefficient statistics."""
     lossy_modular: LossyModular | str | None = None
-    #: Start the shared Squeeze pyramid vertically in forced modular frames.
+    """Lossy encoding arm: off, auto (race both) or force (modular)."""
     modular_vertical_first: bool | None = None
-    #: Order in which lossy groups are stored.
+    """Start the shared Squeeze pyramid vertically in forced modular frames."""
     group_order: GroupOrder | str | None = None
-    #: Distance of the alpha channel (0 keeps alpha lossless).
+    """Order in which lossy groups are stored."""
     alpha_distance: float | None = None
-    #: Smooth colours underneath fully transparent pixels before lossy coding.
+    """Distance of the alpha channel; 0 keeps alpha lossless."""
     fill_invisible: bool | None = None
-    #: Worker thread count.
+    """Smooth colours underneath fully transparent pixels before lossy coding."""
     num_threads: int | None = None
-    #: Perceptual metric the lossy encoder tunes for.
+    """Worker thread count."""
     arbiter: Arbiter | str | None = None
-    #: Decode-speed/density tradeoff for lossless encodes.
+    """Perceptual metric the lossy encoder tunes for."""
     decoding_speed: DecodingSpeed | str | None = None
-    #: EXIF orientation signalled in the codestream.
+    """Decode-speed/density tradeoff for lossless encodes."""
     orientation: Orientation | str | None = None
-    #: Named colour encoding preset.
+    """EXIF orientation signalled in the codestream."""
     color_space: ColorSpacePreset | str | None = None
-    #: Granular colour encoding override.
+    """Named colour encoding preset."""
     white_point: WhitePoint | str | None = None
-    #: Granular colour encoding override.
+    """White point override for the granular colour encoding."""
     primaries: Primaries | str | None = None
-    #: Granular colour encoding override.
+    """Colour primaries override for the granular colour encoding."""
     transfer_function: TransferFunction | str | None = None
-    #: Granular colour encoding override.
+    """Transfer function override for the granular colour encoding."""
     rendering_intent: RenderingIntent | str | None = None
-    #: Source ICC profile embedded in the codestream.
+    """Rendering intent override for the granular colour encoding."""
     icc_profile: bytes | None = None
-    #: Raw TIFF metadata (without the Exif prefix).
+    """Source ICC profile embedded in the codestream."""
     exif: bytes | None = None
-    #: XMP packet.
+    """Raw TIFF metadata, without the Exif prefix."""
     xmp: bytes | None = None
-    #: Compress EXIF/XMP with Brotli (brob boxes).
+    """XMP packet."""
     brotli_metadata: bool = False
-    #: Brotli quality (0..=11).
+    """Compress EXIF/XMP with Brotli (brob boxes)."""
     brotli_quality: int = 9
-    #: Brotli window size (10..=24).
+    """Brotli quality, 0 to 11."""
     brotli_lgwin: int = 22
-    #: HDR peak display luminance in nits.
+    """Brotli window size, 10 to 24."""
     intensity_target: float | None = None
-    #: HDR mastering black level in nits.
+    """HDR peak display luminance in nits."""
     min_nits: float | None = None
-    #: ToneMapping relative_to_max_display flag.
+    """HDR mastering black level in nits."""
     relative_to_max_display: bool | None = None
-    #: ToneMapping linear_below value.
+    """ToneMapping `relative_to_max_display` flag."""
     linear_below: float | None = None
-    #: Colour transform of lossy frames.
+    """ToneMapping `linear_below` value."""
     coding_transform: CodingTransform | str | None = None
-    #: Grain synthesis mode.
+    """Colour transform of lossy frames."""
     grain: Grain | str | None = "off"
-    #: Grain multiplier used with the measured mode.
+    """Grain synthesis mode."""
     grain_multiplier: float = 1.0
-    #: Explicit 8-point grain strength LUT (values in 0..=1).
+    """Grain multiplier used with the measured mode."""
     grain_lut: list[float] | None = None
-    #: Photon-noise ISO; overrides grain when set.
+    """Explicit 8-point grain strength LUT with values in 0 to 1."""
     photon_noise_iso: float | None = None
-    #: How CMYK samples encode ink amount.
+    """Photon-noise ISO; overrides grain when set."""
     ink_convention: InkConvention | str | None = None
-    #: HDR gain map to attach.
+    """How CMYK samples encode ink amount."""
     gain_map: GainMap | None = None
+    """HDR gain map to attach."""
 
     def to_native(self) -> dict[str, Any]:
         """Converts the options into the dictionary the native module expects."""
@@ -245,30 +245,30 @@ class JxlOptions:
 class FastLosslessOptions:
     """Options for jixel's fast-lossless encoder."""
 
-    #: Pixel layout: rgb8, rgba8, gray8, graya8 and the 10/12/16-bit variants.
     format: str = "rgb8"
-    #: Whether the colour channels are premultiplied by alpha.
+    """Pixel layout: rgb8, rgba8, gray8, graya8 or a 10/12/16-bit variant."""
     alpha_premultiplied: bool = False
-    #: EXIF orientation signalled in the codestream.
+    """Whether the colour channels are premultiplied by alpha."""
     orientation: Orientation | str | None = None
-    #: Named colour encoding preset.
+    """EXIF orientation signalled in the codestream."""
     color_space: ColorSpacePreset | str | None = None
-    #: Granular colour encoding override.
+    """Named colour encoding preset."""
     white_point: WhitePoint | str | None = None
-    #: Granular colour encoding override.
+    """White point override for the granular colour encoding."""
     primaries: Primaries | str | None = None
-    #: Granular colour encoding override.
+    """Colour primaries override for the granular colour encoding."""
     transfer_function: TransferFunction | str | None = None
-    #: Granular colour encoding override.
+    """Transfer function override for the granular colour encoding."""
     rendering_intent: RenderingIntent | str | None = None
-    #: Intrinsic (display) size hint.
+    """Rendering intent override for the granular colour encoding."""
     intrinsic_size: tuple[int, int] | None = None
-    #: Embedded ICC profile.
+    """Intrinsic (display) size hint, as width and height."""
     icc_profile: bytes | None = None
-    #: Raw TIFF metadata.
+    """Embedded ICC profile."""
     exif: bytes | None = None
-    #: XMP packet.
+    """Raw TIFF metadata, without the Exif prefix."""
     xmp: bytes | None = None
+    """XMP packet."""
 
     def to_native(self) -> dict[str, Any]:
         """Converts the options into the dictionary the native module expects."""
@@ -283,18 +283,18 @@ class FastLosslessOptions:
 class TranscodeOptions:
     """Options for lossless JPEG to JPEG XL transcoding."""
 
-    #: Embed the data needed to rebuild the original JPEG bytes.
     jpeg_reconstruction: bool = True
-    #: Worker threads used while building the codestream.
+    """Embed the data needed to rebuild the original JPEG bytes."""
     num_threads: int = 1
-    #: Entropy-coding effort.
+    """Worker threads used while building the codestream."""
     speed: Speed | str | None = None
-    #: Compress the reconstruction data and metadata with Brotli.
+    """Entropy-coding effort."""
     brotli_metadata: bool = False
-    #: Brotli quality (0..=11).
+    """Compress the reconstruction data and metadata with Brotli."""
     brotli_quality: int = 9
-    #: Brotli window size (10..=24).
+    """Brotli quality, 0 to 11."""
     brotli_lgwin: int = 22
+    """Brotli window size, 10 to 24."""
 
     def to_native(self) -> dict[str, Any]:
         """Converts the options into the dictionary the native module expects."""

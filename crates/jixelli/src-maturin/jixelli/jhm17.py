@@ -24,8 +24,8 @@ from jixelli.enums import (
 
 __all__ = ["Jhm17Options", "encode"]
 
-#: Anything exposing the buffer protocol (bytes, bytearray, memoryview, NumPy).
 PixelBuffer = Any
+"""Anything exposing the buffer protocol: bytes, bytearray, memoryview or NumPy."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -37,47 +37,49 @@ class Jhm17Options:
     model tables and rate-distortion optimized quantization left on.
     """
 
-    #: Interleaved pixel layout of the input buffer (all 8-bit).
     format: Jhm17PixelFormat | str = Jhm17PixelFormat.RGB
-    #: libjpeg-style quality (1..=100).
+    """Interleaved pixel layout of the input buffer (all 8-bit)."""
     quality: int = 90
-    #: Chroma subsampling; "auto" picks 4:2:0 up to quality 98 and 4:4:4 above.
+    """libjpeg-style quality, 1 to 100."""
     chroma_subsampling: Jhm17ChromaSubsampling | str = Jhm17ChromaSubsampling.AUTO
-    #: How a chroma block becomes one sample: "average" (libjpeg) or "nearest".
+    """Chroma subsampling; "auto" picks 4:2:0 up to quality 98 and 4:4:4 above."""
     chroma_subsampling_method: str | None = None
-    #: Precision of the RGB to YCbCr conversion: "integer", "luma" or "all".
+    """How a chroma block becomes one sample: "average" (libjpeg) or "nearest"."""
     sample_precision: str | None = None
-    #: Quantization table for both components; None uses improved detection
-    #: tables up to q97 and psnr_hvs from q98 upwards.
+    """Precision of the RGB to YCbCr conversion: "integer", "luma" or "all"."""
     quantization_table: Jhm17QuantizationTable | str | None = None
-    #: Quantization table for chroma; None reuses the luma table.
+    """Quantization table for both components.
+
+    None uses the improved detection tables up to q97 and psnr_hvs from q98 upwards.
+    """
     quantization_table_chroma: Jhm17QuantizationTable | str | None = None
-    #: Progressive layout: "off", "standard", "optimized" or "spectral".
+    """Quantization table for chroma; None reuses the luma table."""
     progressive: Jhm17Progressive | str = Jhm17Progressive.OPTIMIZED
-    #: Scans per component for the "spectral" layout (2..=64).
+    """Progressive layout: "off", "standard", "optimized" or "spectral"."""
     progressive_scans: int | None = None
-    #: Optimize the Huffman tables; None keeps the encoder default.
+    """Scans per component for the "spectral" layout, 2 to 64."""
     optimize_huffman: bool | None = None
-    #: Arithmetic entropy coding (SOF9/SOF10). Not readable by every decoder.
+    """Optimize the Huffman tables; None keeps the encoder default."""
     arithmetic_coding: bool = False
-    #: MCUs between restart markers; 0 disables them.
+    """Arithmetic entropy coding (SOF9/SOF10); not readable by every decoder."""
     restart_interval: int | None = None
-    #: Rate-distortion optimized quantization; None keeps it on.
+    """MCUs between restart markers; 0 disables them."""
     rdo: bool | None = None
-    #: Coefficient polish: "off", "greedy", "trellis" or "trellis_greedy".
+    """Rate-distortion optimized quantization; None keeps it on."""
     polish: Jhm17Polish | str | None = None
-    #: Refine the chroma steps on saturated reds; None keeps it on.
+    """Coefficient polish: "off", "greedy", "trellis" or "trellis_greedy"."""
     auto_chroma_scale: bool | None = None
-    #: Pixel density as (x, y); None writes no density.
+    """Refine the chroma steps on saturated reds; None keeps it on."""
     dpi: tuple[int, int] | None = None
-    #: Unit of the density fields: "aspect", "inch" or "cm".
+    """Pixel density as (x, y); None writes no density."""
     density_unit: DensityUnit | str = DensityUnit.INCH
-    #: ICC profile to embed.
+    """Unit of the density fields: "aspect", "inch" or "cm"."""
     icc_profile: bytes | None = None
-    #: Exif metadata as the TIFF payload (Pillow's Image.getexif().tobytes()).
+    """ICC profile to embed."""
     exif: bytes | None = None
-    #: Extra APP segments as (1..=15, payload) pairs.
+    """Exif metadata as the TIFF payload (Pillow's Image.getexif().tobytes())."""
     app_segments: list[tuple[int, bytes]] | None = None
+    """Extra APP segments as `(marker, payload)` pairs, marker 1 to 15."""
 
     def to_native(self) -> dict[str, Any]:
         """Converts the options to the plain dict the native encoder takes."""

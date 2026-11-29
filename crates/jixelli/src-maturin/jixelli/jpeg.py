@@ -16,76 +16,77 @@ from jixelli.enums import ChromaSubsampling, DensityUnit, JpegPixelFormat
 
 __all__ = ["JpegOptions", "encode"]
 
-#: Anything exposing the buffer protocol (bytes, bytearray, memoryview, NumPy).
 PixelBuffer = Any
+"""Anything exposing the buffer protocol: bytes, bytearray, memoryview or NumPy."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class JpegOptions:
     """Every option accepted by the JPEG encoder."""
 
-    #: Interleaved pixel layout of the input buffer.
     format: JpegPixelFormat | str = JpegPixelFormat.RGB
-    #: libjpeg-style quality (1..=100).
+    """Interleaved pixel layout of the input buffer."""
     quality: int | None = None
-    #: Butteraugli distance (0..=25). Mutually exclusive with quality.
+    """libjpeg-style quality, 1 to 100."""
     distance: float | None = None
-    #: Target output size in bytes; runs an iterative distance search.
+    """Butteraugli distance, 0 to 25; mutually exclusive with quality."""
     target_size: int | None = None
-    #: Aim for a PSNR instead of a distance.
+    """Target output size in bytes; runs an iterative distance search."""
     psnr_target: float | None = None
-    #: PSNR search tolerance.
+    """Aim for this PSNR instead of a distance."""
     psnr_tolerance: float = 0.01
-    #: PSNR search lower distance bound.
+    """PSNR search tolerance."""
     psnr_min_distance: float = 0.1
-    #: PSNR search upper distance bound.
+    """Lower distance bound of the PSNR search."""
     psnr_max_distance: float = 25.0
-    #: Explicit chroma subsampling.
+    """Upper distance bound of the PSNR search."""
     chroma_subsampling: ChromaSubsampling | str | None = None
-    #: Progressive level: 0 sequential, 1 and 2 progressively more scans.
+    """Explicit chroma subsampling."""
     progressive_level: int = 2
-    #: Optimise the Huffman tables. Disabling requires progressive_level 0.
+    """Progressive level: 0 sequential, 1 and 2 add progressively more scans."""
     optimize_coding: bool = True
-    #: Encode in the RGB colour space rather than YCbCr.
+    """Optimise the Huffman tables; disabling requires progressive_level 0."""
     rgb: bool = False
-    #: Use linear-light sharp YUV downsampling for 4:2:0.
+    """Encode in the RGB colour space rather than YCbCr."""
     sharp_yuv: bool = False
-    #: Adaptive quantization mode: 0 off, 1 legacy, 2 AQ plus visual energy correction.
+    """Use linear-light sharp YUV downsampling for 4:2:0."""
     aq_mode: int | None = None
-    #: Adaptive quantization scale; None derives it from the distance.
+    """Adaptive quantization mode: 0 off, 1 legacy, 2 AQ plus visual energy correction."""
     aq_scale: float | None = None
-    #: Visual energy correction toggle; None derives it from aq_mode.
+    """Adaptive quantization scale; None derives it from the distance."""
     visual_energy_correction: bool | None = None
-    #: Energy-based RDOQ toggle; None derives it from aq_mode.
+    """Visual energy correction toggle; None derives it from aq_mode."""
     energy_based_rdoq: bool | None = None
-    #: Wasserstein optimal-transport quantization.
+    """Energy-based RDOQ toggle; None derives it from aq_mode."""
     wasserstein_quant: bool = False
-    #: Use the Annex K standard quantization tables.
+    """Wasserstein optimal-transport quantization."""
     std_quant: bool = False
-    #: Colour-shift correction factor in 0..=1; None auto-detects it.
+    """Use the Annex K standard quantization tables."""
     color_shift_correction: float | None = None
-    #: libjpeg smoothing factor (0..=100).
+    """Colour-shift correction factor in 0 to 1; None auto-detects it."""
     smoothing_factor: int = 0
-    #: CICP transfer function code; None derives it from the ICC profile.
+    """libjpeg smoothing factor, 0 to 100."""
     cicp_transfer_function: int | None = None
-    #: Physical resolution in dots per inch.
+    """CICP transfer function code; None derives it from the ICC profile."""
     dpi: tuple[int, int] | None = None
-    #: Unit of the JFIF density fields.
+    """Physical resolution in dots per inch, as x and y."""
     density_unit: DensityUnit | str | None = None
-    #: Write the JFIF APP0 marker.
+    """Unit of the JFIF density fields."""
     jfif: bool | None = True
-    #: Restart interval in MCUs (0 disables restart markers).
+    """Write the JFIF APP0 marker."""
     restart_interval: int = 0
-    #: ICC profile embedded as APP2 segments.
+    """Restart interval in MCUs; 0 disables restart markers."""
     icc_profile: bytes | None = None
-    #: Raw concatenated APPn segments; suppresses the JFIF and Adobe markers.
+    """ICC profile embedded as APP2 segments."""
     app_markers: bytes | None = None
-    #: Custom progressive scan script: `(components, ss, se, ah, al)` tuples.
-    #: Mutually exclusive with ``progressive_search``.
+    """Raw concatenated APPn segments; suppresses the JFIF and Adobe markers."""
     scan_script: list[tuple[tuple[int, ...], int, int, int, int]] | None = None
-    #: Run mozjpeg's progressive scan-script search on the quantized DCT
-    #: coefficients and keep the smallest output.
+    """Custom progressive scan script of `(components, ss, se, ah, al)` tuples.
+
+    Mutually exclusive with `progressive_search`.
+    """
     progressive_search: bool = False
+    """Run mozjpeg's progressive scan-script search on the quantized DCT coefficients and keep the smallest output."""
 
     def to_native(self) -> dict[str, Any]:
         """Converts the options into the dictionary the native module expects."""
