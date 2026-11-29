@@ -1,0 +1,360 @@
+# Options
+
+Every entry point accepts keyword options or a prebuilt dataclass:
+
+```python
+import jixelli
+
+data = jixelli.encode_jxl(pixels, width, height, distance=1.0, speed="slow")
+data = jixelli.encode_jxl(pixels, width, height, jixelli.JxlOptions(distance=1.0, speed="slow"))
+```
+
+Passing both raises `TypeError`. Unknown names raise `TypeError` listing the
+accepted ones. Values of the wrong type raise `TypeError`, out-of-range values raise
+`ValueError`.
+
+Most options default to `None`, which means "leave the encoder default alone". That
+is deliberate: jixel's speed tiers enable or disable coding tools, so a hard-coded
+default here would silently override the tier.
+
+Enumerated options accept the enum member or its string value, for example
+`speed=jixelli.Speed.SLOW` or `speed="slow"`.
+
+## JPEG XL: quality and output
+
+```python
+jixelli.JxlOptions(
+    format="rgb8",
+    distance=1.0,          # or quality=90, never both
+    lossless=False,
+    near_lossless=0,
+    speed=None,            # jixel's default: the "fast" tier
+    num_threads=None,
+    alpha_distance=None,
+    fill_invisible=None,
+)
+```
+
+| Option | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `format` | str | `"rgb8"` | input layout, see [formats.md](formats.md) |
+| `quality` | float | none | libjpeg-style quality, `(0, 100]`; mapped through `jpegli_quality_to_distance` |
+| `distance` | float | `1.0` | butteraugli distance, finite and > 0, lower is better |
+| `lossless` | bool | `False` | modular lossless; distance is irrelevant |
+| `near_lossless` | int | `0` | allowed code-value error for lossless encodes |
+| `speed` | str | `"fast"` | `ultra_fast`, `fastest`, `fast`, `medium`, `medium_slow`, `slow`, `extra_slow` |
+| `num_threads` | int | encoder default | worker threads, at least 1 |
+| `alpha_distance` | float | none | distance for the alpha channel, 0..=25 (0 keeps alpha lossless) |
+| `fill_invisible` | bool | none | smooth colours under fully transparent pixels before lossy coding |
+
+`quality` and `distance` are mutually exclusive. With neither, distance 1.0 is used.
+`jixelli.quality_to_distance(quality)` exposes the same mapping the JPEG encoder
+uses, if you want to compare the two.
+
+### Effort tiers
+
+| Tier | Rough cjxl effort | Character |
+| --- | --- | --- |
+| `ultra_fast` | e1 | one pass, no tools |
+| `fastest` | e2 | fast VarDCT |
+| `fast` | e3-e4 | jixel's default |
+| `medium` | e5 | more analysis |
+| `medium_slow` | e6 | slower analysis |
+| `slow` | e7-e8 | near-best |
+| `extra_slow` | e9-e10 | exhaustive |
+
+## JPEG XL: progressive encoding
+
+```python
+jixelli.JxlOptions(
+    progressive=True,
+    progressive_passes=3,
+    progressive_shifts=[2, 1, 0],
+    progressive_dc=True,
+    progressive_dc_levels=2,
+    group_order="center_first",
+)
+```
+
+| Option | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `progressive` | bool | `False` | multi-pass VarDCT (lossy) or progressive Squeeze (lossless) |
+| `progressive_passes` | int | none | 1..=4 passes |
+| `progressive_shifts` | list[int] | none | 1..=4 shifts in 0..=3, last one must be 0 |
+| `progressive_dc` | bool | none | code the lossy DC image as its own squeezed frame |
+| `progressive_dc_levels` | int | none | cap the DC frame to its N finest squeeze levels |
+| `group_order` | str | none | `scanline`, `center_first`, `diagonals` |
+
+`progressive_passes` and `progressive_shifts` cannot be used together.
+Progressive files are larger but render a usable image earlier; it has no effect on
+the final quality.
+
+## JPEG XL: coding tools
+
+These are the tools that make jixel interesting on synthetic content (screenshots,
+line art, diagrams). `None` keeps whatever the speed tier chose.
+
+| Option | Type | Notes |
+| --- | --- | --- |
+| `patches` | bool | repeated-content patch dictionary |
+| `patch_epf` | bool | fit the edge-preserving filter together with glyph patches |
+| `glyph_templates` | bool | glyph templates for text |
+| `splines` | bool | thin curvilinear structures (experimental) |
+| `edge_splines` | bool | coherent edge splines (experimental) |
+| `dots` | bool | isolated bright/dark dots (experimental) |
+| `ink_layer` | bool | palette plus coverage ink layer for line art (experimental) |
+| `vector_layers` | bool | flat-colour vector layers (experimental) |
+| `crop_frames` | bool | crop frames over a VarDCT base (experimental) |
+| `upsampling` | bool | nearest-neighbour decoding of integer-upscaled content |
+| `function_fields` | bool | function-like extra-channel coding |
+| `function_fields_portable` | bool | restrict function fields to older decoder syntax |
+| `learned_rate` | bool | price transform candidates from coefficient statistics |
+| `lossy_modular` | str | `off`, `auto` (race both) or `force` (modular lossy) |
+| `modular_vertical_first` | bool | start the shared Squeeze pyramid vertically |
+| `decoding_speed` | str | `fastest`, `fast` or `slow`; lossless density/speed trade-off |
+
+Lossless encoding is always modular; `lossy_modular` only applies to lossy encodes.
+
+## JPEG XL: colour and pixel interpretation
+
+```python
+jixelli.JxlOptions(
+    color_space="display_p3",
+    white_point="d65",
+    primaries="bt2020",
+    transfer_function="hlg",
+    rendering_intent="perceptual",
+    icc_profile=profile_bytes,
+    coding_transform="xyb",
+    arbiter="ssimulacra2",
+)
+```
+
+| Option | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `color_space` | str | none | preset: `srgb`, `srgb_linear`, `display_p3`, `bt2020_pq`, `bt2020_hlg` |
+| `white_point` | str | none | `d65`, `custom`, `e`, `dci` |
+| `primaries` | str | none | `bt709`, `bt2020`, `xyz`, ... (13 values) |
+| `transfer_function` | str | none | `linear`, `srgb`, `smpte2084`, `hlg`, ... (18 values) |
+| `rendering_intent` | str | none | `perceptual`, `relative`, `saturation`, `absolute` |
+| `icc_profile` | bytes | none | source profile, embedded in the codestream |
+| `ink_convention` | str | none | `amount` or `inverted`, for CMYK input |
+| `coding_transform` | str | none | `xyb`, `ycbcr` or `rgb` |
+| `arbiter` | str | none | `ssimulacra2` or `cvvdp` |
+
+`color_space` sets a complete encoding; the four granular fields override parts of
+it. CMYK formats require a non-empty `icc_profile`.
+
+## JPEG XL: metadata, HDR and grain
+
+| Option | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `exif` | bytes | none | raw TIFF payload, without the `Exif\0\0` prefix |
+| `xmp` | bytes | none | XMP packet |
+| `brotli_metadata` | bool | `False` | compress EXIF/XMP into `brob` boxes |
+| `brotli_quality` | int | `9` | 0..=11 |
+| `brotli_lgwin` | int | `22` | 10..=24 |
+| `intensity_target` | float | none | HDR peak display luminance in nits, finite and > 0 |
+| `min_nits` | float | none | mastering black level in nits |
+| `relative_to_max_display` | bool | none | tone-mapping flag |
+| `linear_below` | float | none | tone-mapping `linear_below` value |
+| `orientation` | str | none | `normal`, `flip_h`, `rotate_180`, `flip_v`, `transpose`, `rotate_90`, `transverse`, `rotate_270` |
+| `grain` | str | `"off"` | `off`, `auto` or `measured` |
+| `grain_multiplier` | float | `1.0` | non-negative, used with `measured` |
+| `grain_lut` | list[float] | none | exactly 8 values in 0..=1 |
+| `photon_noise_iso` | float | none | overrides grain when set, finite and > 0 |
+| `gain_map` | GainMap | none | HDR gain map, see below |
+
+`photon_noise_iso` and `grain` are alternatives; photon noise is a synthetic
+model, grain takes the strengths from the image.
+
+## HDR gain maps
+
+```python
+import jixelli
+
+gain = jixelli.GainMap(
+    pixels=gain_map_samples,     # gray8 samples here
+    width=width,
+    height=height,
+    format="gray8",              # gray8/rgb8, 10/12/16-bit variants
+    metadata=jixelli.GainMapMetadata(
+        max=(1.0, 1.0, 1.0),             # log2 of the largest gain
+        gamma=(1.0, 1.0, 1.0),
+        alternate_hdr_headroom=2.0,      # log2, the HDR rendition
+    ),
+    distance=1.0,                # None inherits the primary image's distance
+    lossless=False,
+    color_space=None,            # encoding of the gain map samples
+    alternate_color_space="bt2020_pq",
+    alternate_icc_profile=None,
+)
+
+data = jixelli.encode_jxl(sdr_pixels, width, height, distance=1.0, gain_map=gain)
+```
+
+| `GainMap` field | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `pixels` | buffer | required | `width * height` samples, or `* 3` for RGB |
+| `width`, `height` | int | required | must match the buffer length |
+| `format` | str | `"gray8"` | `gray8`, `rgb8`, `gray10`, `rgb10`, `gray12`, `rgb12`, `gray16`, `rgb16` |
+| `metadata` | GainMapMetadata | none | identity map metadata when omitted |
+| `distance` | float | none | inherits the primary distance |
+| `lossless` | bool | `False` | encode the map losslessly |
+| `color_space` | str | none | colour encoding of the samples |
+| `alternate_color_space` | str | none | encoding of the alternate (HDR) rendition |
+| `alternate_icc_profile` | bytes | none | ICC profile of the alternate rendition |
+
+| `GainMapMetadata` field | Type | Default |
+| --- | --- | --- |
+| `min`, `max` | 3 floats | `(0, 0, 0)`, `(0, 0, 0)` |
+| `gamma` | 3 floats | `(1, 1, 1)` |
+| `base_offset`, `alternate_offset` | 3 floats | `(1/64, 1/64, 1/64)` |
+| `base_hdr_headroom`, `alternate_hdr_headroom` | float | `0.0` |
+| `backward_direction` | bool | `False` |
+| `use_base_color_space` | bool | `True` |
+| `raw` | bytes | none, overrides the floats with complete ISO 21496-1 metadata |
+
+The gain map forces container output and adds a `jhgm` box; see
+[metadata.md](metadata.md) for a complete HDR example.
+
+## Fast lossless options
+
+`jixelli.encode_fast_lossless` uses a different, much faster encoder that only
+writes lossless codestreams:
+
+| Option | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `format` | str | `"rgb8"` | `rgb8`, `rgba8`, `gray8`, `graya8` and the 10/12/16-bit variants |
+| `alpha_premultiplied` | bool | `False` | colour channels premultiplied by alpha |
+| `orientation` | str | none | as above |
+| `color_space` | str | none | preset, as above |
+| `white_point` | str | none | as above |
+| `primaries` | str | none | as above |
+| `transfer_function` | str | none | as above |
+| `rendering_intent` | str | none | as above |
+| `intrinsic_size` | (int, int) | none | display size hint |
+| `icc_profile` | bytes | none | embedded profile |
+| `exif` | bytes | none | raw TIFF payload |
+| `xmp` | bytes | none | XMP packet |
+
+Float formats are not supported here; use `encode_jxl` with `lossless=True` instead.
+
+## JPEG to JPEG XL transcoding
+
+```python
+data = jixelli.transcode_jpeg_lossless(jpeg_bytes, jpeg_reconstruction=True)
+```
+
+| Option | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `jpeg_reconstruction` | bool | `True` | store the data needed to rebuild the original JPEG |
+| `num_threads` | int | `1` | workers used while building the codestream |
+| `speed` | str | none | entropy-coding effort |
+| `brotli_metadata` | bool | `False` | compress reconstruction data and metadata |
+| `brotli_quality` | int | `9` | 0..=11 |
+| `brotli_lgwin` | int | `22` | 10..=24 |
+
+With reconstruction data the file can be turned back into the identical JPEG by
+libjxl (`djxl image.jxl original.jpg`).
+
+## JPEG: quality and size
+
+```python
+jixelli.JpegOptions(
+    quality=90,
+    distance=None,
+    target_size=None,
+    psnr_target=None,
+)
+```
+
+| Option | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `quality` | int | `90` when nothing else is set | 1..=100 |
+| `distance` | float | none | 0.0..=25.0, lower is better |
+| `target_size` | int | none | bytes, runs an iterative distance search |
+| `psnr_target` | float | none | finite and > 0, search instead of a fixed distance |
+| `psnr_tolerance` | float | `0.01` | search tolerance |
+| `psnr_min_distance` | float | `0.1` | lower bound of the search |
+| `psnr_max_distance` | float | `25.0` | upper bound of the search |
+
+Exactly one of `quality`, `distance`, `target_size` and `psnr_target` may be
+set. With none, quality 90 is used.
+
+## JPEG: layout and progression
+
+| Option | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `format` | str | `"rgb"` | input layout, see [formats.md](formats.md) |
+| `chroma_subsampling` | str | `"auto"` | `444`, `440`, `422`, `420` |
+| `progressive_level` | int | `2` | 0 sequential, 1/2 progressive scan scripts |
+| `optimize_coding` | bool | `True` | Huffman optimisation; `False` needs `progressive_level=0` |
+| `rgb` | bool | `False` | keep RGB colours (no YCbCr); needs RGB input and 4:4:4 |
+| `restart_interval` | int | `0` | MCU rows between restart markers, 16-bit |
+
+Automatic subsampling uses 4:2:0 from distance 1.9 upwards (quality 80 and below) and
+4:4:4 above it; an explicit value always wins. At distance 0.01 or lower jpegli also
+switches the output colour space to RGB.
+
+## JPEG: quality tuning
+
+| Option | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `aq_mode` | int | derived | 0 off, 1 legacy, 2 AQ plus visual energy correction |
+| `aq_scale` | float | derived | finite and non-negative |
+| `visual_energy_correction` | bool | derived from `aq_mode` | |
+| `energy_based_rdoq` | bool | derived from `aq_mode` | |
+| `sharp_yuv` | bool | `False` | linear-light downsampling for 4:2:0 |
+| `wasserstein_quant` | bool | `False` | Wasserstein optimal-transport quantisation |
+| `std_quant` | bool | `False` | Annex K standard quantisation tables |
+| `color_shift_correction` | float | auto | 0.0..=1.0; when unset a warm-pixel heuristic chooses it |
+| `smoothing_factor` | int | `0` | libjpeg smoothing, 0..=100 |
+
+## JPEG: markers and metadata
+
+| Option | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `icc_profile` | bytes | none | written as APP2 segments |
+| `cicp_transfer_function` | int | from ICC | CICP transfer code |
+| `dpi` | (int, int) | none | both values > 0 |
+| `density_unit` | str | none | `aspect`, `inch`, `cm` |
+| `jfif` | bool | `True` | write the JFIF APP0 marker (cjpegli defaults to off) |
+| `adobe_marker` | bool | derived | write the Adobe APP14 marker |
+| `app_markers` | bytes | none | raw APPn segments; suppresses JFIF and Adobe markers |
+
+`app_markers` must contain complete segments: `FF Ex ` + 2-byte length + payload,
+where the length includes the two length bytes. Malformed input raises
+`jixelli.JpegliError`.
+
+## Validation summary
+
+| Setting | Accepted |
+| --- | --- |
+| JXL `quality` | `(0, 100]` |
+| JXL `distance` | finite and > 0 |
+| JXL `progressive_passes` | 1..=4 |
+| JXL `progressive_shifts` | 1..=4 values in 0..=3, ending with 0 |
+| JXL `alpha_distance` | 0..=25 |
+| JXL `num_threads` | >= 1 |
+| JXL `brotli_quality` / `brotli_lgwin` | 0..=11 / 10..=24 |
+| JXL `grain_lut` | exactly 8 values in 0..=1 |
+| JPEG `quality` | 1..=100 |
+| JPEG `distance` | 0..=25 |
+| JPEG `progressive_level` | 0, 1 or 2 |
+| JPEG `aq_mode` | 0, 1 or 2 |
+| JPEG `smoothing_factor` | 0..=100 |
+| JPEG `color_shift_correction` | 0..=1 |
+| JPEG `restart_interval` | 0..=65535 |
+| both | width/height non-zero; JPEG adds an upper bound of 65500 |
+
+## Relation to cjxl and cjpegli
+
+The options mirror the upstream encoders rather than the CLI, so names are close but
+not identical. Two defaults are worth knowing:
+
+- A JXL encode without `speed` uses jixel's `fast` tier, roughly cjxl `-e 3`/`-e 4`.
+- A JXL encode without `quality` or `distance` uses distance 1.0, not cjxl's 1.0
+  default with its own effort level.
+- `jfif` defaults to `True` here; cjpegli only writes JFIF when asked.
+- JPEG XYB (`cjpegli --xyb`) is not available.

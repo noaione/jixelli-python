@@ -9,6 +9,7 @@ Safe Python bindings to jixel and jpegli-redux project
 
 from __future__ import annotations
 
+import importlib
 from typing import TYPE_CHECKING
 
 from jixelli import _jixelli
@@ -57,9 +58,7 @@ if TYPE_CHECKING:
 def __getattr__(name: str) -> Any:
     """Lazily exposes the Pillow integration without importing Pillow."""
     if name == "pillow":
-        from jixelli import pillow
-
-        return pillow
+        return importlib.import_module("jixelli.pillow")
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 

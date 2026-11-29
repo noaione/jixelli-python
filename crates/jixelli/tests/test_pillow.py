@@ -27,6 +27,16 @@ def test_pillow_attribute_is_lazy() -> None:
     assert jixelli.pillow is pillow_integration  # pyrefly: ignore[implicit-import]
 
 
+def test_pillow_attribute_imports_without_recursion() -> None:
+    code = (
+        "import jixelli, sys; "
+        "module = jixelli.pillow; "
+        "assert module.__name__ == 'jixelli.pillow'; "
+        "assert 'PIL' not in sys.modules"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)
+
+
 @pytest.mark.parametrize(
     ("mode", "expected"),
     [

@@ -1,0 +1,141 @@
+# How it works
+
+The package is two encoders, two languages, one Python module.
+
+## Repository layout
+
+    crates/
+      jpegli-bridge/          Rust wrapper around the vendored jpegli
+        build.rs              CMake for jpegli/highway, cc for the bridge
+        ffi/bridge.h          the C ABI (plain structs only)
+        ffi/bridge.cc         all libjpeg-specific logic
+        src/                  safe Rust API, config, errors
+      jixelli/                the Python extension
+        src/                  the pyo3 module (Rust)
+          jxl/                jixel-specific: formats, config, gain maps, ...
+          jpegli/             jpegli-specific: formats, config, encode
+          buffer.rs           buffer-protocol helpers
+          options.rs          dict option helpers
+        src-maturin/jixelli/  the Python package (dataclasses, enums, stubs)
+        tests/                pytest suite, decodes with djxl when available
+    third_party/jpegli-redux  git submodule (with its own submodules)
+    scripts/                  release tooling
+    docs/                     this documentation
+
+## JPEG XL: jixel
+
+`jixel` is pure Rust, so the JPEG XL side is a direct call:
+
+1. `src/jxl/formats.rs` maps a format name to jixel's image type: 8/10/12/16-bit
+   integer, float, half float, CMYK.
+2. `src/jxl/config.rs` parses the option dict into a `jixel::EncodeConfig`. The
+   config starts from `EncodeConfig::default()`, the speed tier is applied first and
+   explicit fields afterwards, so naming a speed never re-enables a field you set.
+3. `src/jxl/encode.rs` reads the pixels and calls the matching jixel entry point
+   (`encode_image_with_alpha_16bit` and friends), producing a `Vec<u8>` that becomes
+   `bytes`.
+
+Brotli metadata is not vendored twice: `src/jxl/brotli.rs` implements jixel's
+`BrotliCompression` trait with the `brotli` crate, and jixel calls back into it when
+`brotli_metadata=True`.
+
+## JPEG: jpegli-redux through a C bridge
+
+jpegli speaks libjpeg: a `jpeg_compress_struct`, function calls, and errors delivered
+through a longjmp handler. Keeping that in C++ keeps the Rust side small and safe.
+
+```text
+Python -> Rust (pyo3) -> jpegli-bridge (Rust) -> bridge.cc (C++) -> jpegli-static (C++)
+```
+
+- `crates/jpegli-bridge/build.rs` runs CMake on the submodule with the
+  `JPEGLI_ENABLE_*` options: static libraries, tests off, SkCMS off, hardware targets
+  on. It produces `jpegli-static` and `hwy`, links them statically and compiles
+  `ffi/bridge.cc` with C++20.
+- `ffi/bridge.cc` mirrors libjxl's own reference CLI encoder: create the compressor,
+  set defaults, map our options, write markers, encode rows, finish. The error manager
+  catches every jpegli longjmp and turns it into an error code plus a message, so a
+  bad input never unwinds into Rust.
+- Only plain C structs cross the boundary (`jixelli_jpeg_config`,
+  `jixelli_jpeg_result`); the Rust side mirrors them with `#[repr(C)]` and validates
+  everything before the call.
+
+jpegli-redux has one rough edge: it allocates its compressor master structure without
+running a constructor, so `chroma_subsampling_set_by_cli` is uninitialised and jpegli's
+"4:2:0 at medium quality" heuristic randomly does nothing. The bridge applies that
+documented rule itself, which makes automatic subsampling deterministic.
+
+## Rust layers in `crates/jixelli`
+
+| File | Role |
+| --- | --- |
+| `lib.rs` | the `#[pymodule]` entry point, registers the JXL, JPEG, error and version items |
+| `buffer.rs` | `with_u8`/`with_u16`/`with_f32`: length, contiguity and dtype checks, then the encode |
+| `options.rs` | dict accessors, unknown-option detection, choice tables |
+| `errors.rs` | `EncodeError`, `JxlEncodeError`, `JpegliError` |
+| `sample.rs` | sample type enum |
+| `jxl/` | formats, config, encode, gain maps, Brotli, transcoding, fast lossless |
+| `jpegli/` | formats, config, encode, version |
+
+Everything the native module accepts is a dict plus explicit width and height. That
+keeps the C boundary to plain data and makes the option surface table-driven.
+
+## Python layer in `src-maturin/jixelli`
+
+- `jxl.py` and `jpeg.py` hold the keyword-only dataclasses, enums and the
+  `encode` wrappers.
+- `_util.native` converts a dataclass to a plain dict field by field. It never uses
+  `dataclasses.asdict`, which deep-copies values and would duplicate pixel buffers,
+  ICC profiles and gain maps.
+- `enums.py` defines `StrEnum` values; the Rust side accepts the string form, so the
+  enums are only a typing convenience.
+- `pillow.py` maps image modes to formats and imports Pillow and NumPy lazily
+  through cached getters; the package `__getattr__` exposes the module without
+  importing it.
+- `_jixelli.pyi` and `py.typed` ship type information.
+
+## Buffers, GIL and threads
+
+The buffer protocol is used with two paths:
+
+- read-only buffers (`bytes`, and NumPy arrays that are not writable) are read in
+  place: the slice pointer is valid for the duration of the call, so nothing is
+  copied, and the GIL is released for the encode;
+- writable buffers (`bytearray`, writable NumPy arrays) are copied once into a Rust
+  `Vec` before the GIL is released, because the caller could otherwise mutate them
+  while the encoder reads.
+
+Encodes are independent: there is no global encoder state in either wrapper, so
+concurrent calls from threads are safe, and the free-threaded wheels run them truly
+in parallel. `num_threads` is separate: it is handed to the encoder itself.
+
+## Wheels
+
+pyo3 is built with `abi3-py312` and `abi3t-py315`, which yields three flavours:
+
+| Interpreter used to build | Wheel tag | Loads on |
+| --- | --- | --- |
+| CPython 3.12+ (GIL) | `cp312-abi3` | CPython 3.12 and newer, GIL builds |
+| free-threaded 3.14 | `cp314-cp314t` | free-threaded 3.14 only |
+| free-threaded 3.15 | `cp315-abi3.abi3t` | CPython 3.15+, GIL and free-threaded |
+
+The release workflow builds all three for manylinux_2_28, musllinux_1_2, macOS arm64
+and Windows x64, installs every wheel into a clean environment, runs the pytest
+suite against it, and only then publishes. No sdist is produced: the encoder
+sources live in a git submodule that a source distribution would not carry.
+
+## Build and test
+
+```bash
+git submodule update --init --recursive
+cd crates/jixelli
+VIRTUAL_ENV=../../.venv uv run --no-project --python ../../.venv maturin develop
+uv run --no-project --python ../../.venv python -m pytest -q
+```
+
+The pytest suite never requires libjxl: tests that decode their own output are
+skipped when `djxl` is not on `PATH`. Rust-side marker tests live in
+`crates/jpegli-bridge/tests` and run with `cargo test -p jpegli-bridge`.
+
+Quality gates used by CI: `cargo fmt`, `cargo clippy -D warnings`, `ruff check`,
+`ruff format --check` and `pyrefly check`.

@@ -1,0 +1,134 @@
+# Pixel formats
+
+Every encoder takes one flat, interleaved buffer. The `format` option describes how
+those samples are laid out; the length is always
+
+    width * height * channels * bytes_per_sample
+
+with no padding, no stride and row-major order. Any other length raises
+`ValueError`.
+
+## JPEG XL formats
+
+Channels are ordered R, G, B (and A last) for RGB layouts, or C, M, Y, K for CMYK.
+
+| Format | Channels | Bytes/sample | Notes |
+| --- | --- | --- | --- |
+| `rgb8` | 3 | 1 | |
+| `rgba8` | 4 | 1 | straight alpha, alpha encoded as an extra channel |
+| `gray8` | 1 | 1 | |
+| `graya8` | 2 | 1 | |
+| `rgb10` | 3 | 2 | samples in 0..1023 |
+| `rgba10` | 4 | 2 | |
+| `gray10` | 1 | 2 | |
+| `graya10` | 2 | 2 | |
+| `rgb12` | 3 | 2 | samples in 0..4095 |
+| `rgba12` | 4 | 2 | |
+| `gray12` | 1 | 2 | |
+| `graya12` | 2 | 2 | |
+| `rgb16` | 3 | 2 | full 16-bit range |
+| `rgba16` | 4 | 2 | |
+| `gray16` | 1 | 2 | |
+| `graya16` | 2 | 2 | |
+| `rgb_f32` | 3 | 4 | 0.0..=1.0 |
+| `rgba_f32` | 4 | 4 | |
+| `gray_f32` | 1 | 4 | |
+| `rgb_f16` | 3 | 4 | float32 input, stored as half floats |
+| `rgba_f16` | 4 | 4 | float32 input, stored as half floats |
+| `gray_f16` | 1 | 4 | float32 input, stored as half floats |
+| `cmyk8` | 4 | 1 | requires `icc_profile` |
+| `cmyk16` | 4 | 2 | requires `icc_profile` |
+
+There is no float gray-alpha format: jixel has no `graya_f32`/`graya_f16` entry
+point, so those two layouts are not exposed.
+
+### Building buffers
+
+```python
+import array
+
+import numpy as np
+
+import jixelli
+
+width = height = 16
+
+# 8-bit: bytes is the cheapest (read in place, no copy)
+rgb8 = bytes([0] * (width * height * 3))
+jixelli.encode_jxl(rgb8, width, height)
+
+# 16-bit: an array with the right typecode
+rgb16 = array("H", [0] * (width * height * 3))
+jixelli.encode_jxl(rgb16, width, height, format="rgb16")
+
+# float: 0.0..=1.0
+rgb_f32 = np.zeros((height, width, 3), dtype=np.float32)
+jixelli.encode_jxl(rgb_f32, width, height, format="rgb_f32")
+```
+
+A NumPy array of shape `(height, width, channels)` is already contiguous and has
+the right length; a `bytes` object only satisfies the 8-bit formats.
+
+## JPEG formats
+
+These mirror libjpeg-turbo's colour spaces, so the same names appear in
+`jpegli`'s documentation.
+
+| Format | Channels | Bytes/sample | Notes |
+| --- | --- | --- | --- |
+| `gray` | 1 | 1 | |
+| `rgb` | 3 | 1 | converted to YCbCr unless `rgb=True` |
+| `ycbcr` | 3 | 1 | already converted, no colour transform |
+| `cmyk` | 4 | 1 | Adobe APP14 written |
+| `ycck` | 4 | 1 | Adobe APP14 written |
+| `ext_rgb` | 3 | 1 | libjpeg-turbo extended RGB |
+| `ext_rgbx` | 4 | 1 | X ignored |
+| `ext_bgr` | 3 | 1 | |
+| `ext_bgrx` | 4 | 1 | |
+| `ext_xbgr` | 4 | 1 | |
+| `ext_xrgb` | 4 | 1 | |
+| `ext_rgba` | 4 | 1 | alpha ignored |
+| `ext_bgra` | 4 | 1 | alpha ignored |
+| `ext_abgr` | 4 | 1 | alpha ignored |
+| `ext_argb` | 4 | 1 | alpha ignored |
+| `gray16` | 1 | 2 | converted to 8 bits |
+| `rgb16` | 3 | 2 | |
+| `rgba16` | 4 | 2 | alpha ignored |
+| `gray_f32` | 1 | 4 | 0.0..=1.0 |
+| `rgb_f32` | 3 | 4 | |
+| `rgba_f32` | 4 | 4 | alpha ignored |
+
+JPEG output is always 8 bits per sample: 16-bit and float inputs are converted by
+jpegli before encoding. Alpha is never encoded, it is simply dropped.
+
+### Building buffers
+
+```python
+import array
+
+from PIL import Image
+
+import jixelli
+
+image = Image.open("photo.jpg").convert("RGB")
+pixels = image.tobytes()                      # rgb
+data = jixelli.encode_jpeg(pixels, *image.size, quality=90)
+
+wide = array("H", [32768] * (8 * 8 * 3))       # rgb16, mid grey
+data = jixelli.encode_jpeg(wide, 8, 8, format="rgb16", quality=90)
+```
+
+## 10-bit and 12-bit samples
+
+The 10-bit and 12-bit formats still use 16-bit words; the encoder reads the low
+bits, so pass values in 0..1023 or 0..4095.
+
+## CMYK
+
+CMYK is an ink space, so the encoder needs to know how to describe it:
+
+- JPEG XL: pass a real ICC profile (`icc_profile=`); an empty or missing profile
+  raises `ValueError`. `ink_convention` says whether samples store ink amount
+  (default) or its inverse.
+- JPEG: CMYK and YCCK write the Adobe APP14 marker so decoders know the transform.
+  `adobe_marker` can force or suppress it.
