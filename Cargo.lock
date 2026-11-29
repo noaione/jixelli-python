@@ -76,6 +76,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
+name = "jhm17"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "736b831e6f0c8b15b6efb651f0ff5d748db113dbd7518a11e1a0b41a272e55f0"
+dependencies = [
+ "cvvdp-lite",
+ "ssimu2-lite",
+]
+
+[[package]]
 name = "jixel"
 version = "0.5.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -91,6 +101,7 @@ name = "jixelli"
 version = "0.0.1"
 dependencies = [
  "brotli",
+ "jhm17",
  "jixel",
  "jpegli-bridge",
  "pyo3",

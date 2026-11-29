@@ -14,6 +14,11 @@ __all__ = [
     "Grain",
     "GroupOrder",
     "InkConvention",
+    "Jhm17ChromaSubsampling",
+    "Jhm17PixelFormat",
+    "Jhm17Polish",
+    "Jhm17Progressive",
+    "Jhm17QuantizationTable",
     "JpegPixelFormat",
     "LossyModular",
     "Orientation",
@@ -250,3 +255,64 @@ class DensityUnit(StrEnum):
     ASPECT = "aspect"
     INCH = "inch"
     CM = "cm"
+
+
+class Jhm17ChromaSubsampling(StrEnum):
+    """Chroma subsampling for the jhm17 encoder.
+
+    4:x factors other than 4:2:2 and 4:2:0 are not decodable by every reader.
+    """
+
+    AUTO = "auto"
+    S444 = "444"
+    S440 = "440"
+    S422 = "422"
+    S420 = "420"
+    S411 = "411"
+    S410 = "410"
+
+
+class Jhm17PixelFormat(StrEnum):
+    """Interleaved pixel layouts accepted by the jhm17 encoder (all 8-bit)."""
+
+    GRAY = "gray"
+    RGB = "rgb"
+    RGBA = "rgba"
+    BGR = "bgr"
+    BGRA = "bgra"
+    YCBCR = "ycbcr"
+    CMYK = "cmyk"
+    CMYK_AS_YCCK = "cmyk_as_ycck"
+    YCCK = "ycck"
+
+
+class Jhm17Polish(StrEnum):
+    """Decoder-feedback coefficient polish for the jhm17 encoder."""
+
+    OFF = "off"
+    GREEDY = "greedy"
+    TRELLIS = "trellis"
+    TRELLIS_GREEDY = "trellis_greedy"
+
+
+class Jhm17Progressive(StrEnum):
+    """Progressive scan layout of the jhm17 encoder."""
+
+    OFF = "off"
+    STANDARD = "standard"
+    OPTIMIZED = "optimized"
+    SPECTRAL = "spectral"
+
+
+class Jhm17QuantizationTable(StrEnum):
+    """Quantization table presets shipped by jhm17."""
+
+    DEFAULT = "default"
+    FLAT = "flat"
+    MS_SSIM = "ms_ssim"
+    PSNR_HVS = "psnr_hvs"
+    IMAGEMAGICK = "imagemagick"
+    KLEIN_SILVERSTEIN_CARNEY = "klein_silverstein_carney"
+    DENTAL_XRAYS = "dental_xrays"
+    VISUAL_DETECTION_MODEL = "visual_detection_model"
+    IMPROVED_DETECTION_MODEL = "improved_detection_model"

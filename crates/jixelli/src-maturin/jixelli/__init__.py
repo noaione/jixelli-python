@@ -24,6 +24,11 @@ from jixelli.enums import (
     Grain,
     GroupOrder,
     InkConvention,
+    Jhm17ChromaSubsampling,
+    Jhm17PixelFormat,
+    Jhm17Polish,
+    Jhm17Progressive,
+    Jhm17QuantizationTable,
     JpegPixelFormat,
     LossyModular,
     Orientation,
@@ -34,7 +39,9 @@ from jixelli.enums import (
     TransferFunction,
     WhitePoint,
 )
-from jixelli.errors import EncodeError, JpegliError, JxlEncodeError
+from jixelli.errors import EncodeError, Jhm17Error, JpegliError, JxlEncodeError
+from jixelli.jhm17 import Jhm17Options
+from jixelli.jhm17 import encode as encode_jhm17
 from jixelli.jpeg import JpegOptions
 from jixelli.jpeg import encode as encode_jpeg
 from jixelli.jxl import (
@@ -76,6 +83,13 @@ __all__ = [
     "Grain",
     "GroupOrder",
     "InkConvention",
+    "Jhm17ChromaSubsampling",
+    "Jhm17Error",
+    "Jhm17Options",
+    "Jhm17PixelFormat",
+    "Jhm17Polish",
+    "Jhm17Progressive",
+    "Jhm17QuantizationTable",
     "JpegOptions",
     "JpegPixelFormat",
     "JpegliError",
@@ -94,6 +108,7 @@ __all__ = [
     "__build_info__",
     "__version__",
     "encode_fast_lossless",
+    "encode_jhm17",
     "encode_jpeg",
     "encode_jxl",
     "jpegli_version",

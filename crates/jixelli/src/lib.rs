@@ -1,4 +1,4 @@
-//! jixelli native module: JPEG XL (jixel) and JPEG (jpegli) encoders.
+//! jixelli native module: JPEG XL (jixel) and JPEG (jpegli, jhm17) encoders.
 //!
 //! The Python-facing API lives in the jixelli package; this module only
 //! validates buffers and option dictionaries and hands the work to the Rust
@@ -6,6 +6,7 @@
 
 mod buffer;
 mod errors;
+mod jhm17;
 mod jpegli;
 mod jxl;
 mod metrics;
@@ -34,6 +35,7 @@ fn _jixelli(module: &Bound<'_, PyModule>) -> PyResult<()> {
     jxl::register(module)?;
     jpegli::register(module)?;
     metrics::register(module)?;
+    jhm17::register(module)?;
     errors::register(module)?;
     Ok(())
 }

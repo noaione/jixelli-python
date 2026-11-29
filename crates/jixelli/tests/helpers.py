@@ -164,7 +164,7 @@ def jpeg_segments(data: bytes) -> list[tuple[int, bytes]]:
 def frame_info(data: bytes) -> tuple[int, int, int, int, list[tuple[int, int]]]:
     """Returns (sof_marker, width, height, components, sampling pairs)."""
     for marker, payload in jpeg_segments(data):
-        if marker not in (0xC0, 0xC1, 0xC2):
+        if marker not in (0xC0, 0xC1, 0xC2, 0xC9, 0xCA):
             continue
         height = struct.unpack(">H", payload[1:3])[0]
         width = struct.unpack(">H", payload[3:5])[0]

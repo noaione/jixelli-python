@@ -12,11 +12,15 @@ description = "Safe Python bindings to jixel and jpegli-redux project"
 
 [dependencies]
 pyo3.workspace = true
+
+# image
 jixel.workspace = true
+jhm17.workspace = true
+jpegli-bridge = { path = "../jpegli-bridge" }
+
+# metrics and meta
 ssimu2-lite.workspace = true
 brotli.workspace = true
-
-jpegli-bridge = { path = "../jpegli-bridge" }
 
 [lib]
 name = "_jixelli"

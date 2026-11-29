@@ -24,6 +24,15 @@ def encode_jpeg(
     height: int,
     options: dict[str, Any],
 ) -> bytes: ...
+def encode_jhm17(
+    data: Any,
+    width: int,
+    height: int,
+    options: dict[str, Any],
+) -> bytes: ...
+
+class Jhm17Error(EncodeError): ...
+
 def encode_fast_lossless(
     data: Any,
     width: int,

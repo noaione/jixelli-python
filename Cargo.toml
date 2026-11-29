@@ -33,6 +33,12 @@ ssimu2-lite = { version = "0.1.4", default-features = false, features = [
     "neon",
     "sse"
 ] }
+jhm17 = { version = "0.1.1", default-features = false, features = [
+    "avx2",
+    "neon",
+    "sse",
+    "polish"
+] }
 
 # Error handling
 thiserror = "2.0.21"
