@@ -1,0 +1,105 @@
+"""Pillow integration."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+
+import pytest
+from conftest import requires_djxl
+from helpers import rgb_image
+from PIL import Image
+
+import jixelli
+import jixelli.pillow as pillow_integration
+
+
+def test_pillow_is_not_imported_eagerly() -> None:
+    code = (
+        "import sys, jixelli, jixelli.pillow; "
+        "assert 'PIL' not in sys.modules, 'PIL was imported eagerly'; "
+        "assert 'numpy' not in sys.modules, 'numpy was imported eagerly'"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)
+
+
+def test_pillow_attribute_is_lazy() -> None:
+    assert jixelli.pillow is pillow_integration  # pyrefly: ignore[implicit-import]
+
+
+@pytest.mark.parametrize(
+    ("mode", "expected"),
+    [
+        ("1", "rgb8"),
+        ("L", "gray8"),
+        ("LA", "graya8"),
+        ("RGB", "rgb8"),
+        ("RGBA", "rgba8"),
+        ("CMYK", "cmyk8"),
+        ("I;16", "gray16"),
+        ("F", "gray_f32"),
+    ],
+)
+def test_format_detection(mode: str, expected: str) -> None:
+    image = Image.new(mode, (4, 4))
+    assert pillow_integration.format_from_image(image) == expected
+
+
+def test_palette_with_transparency_becomes_rgba() -> None:
+    image = Image.new("P", (4, 4))
+    image.putpalette([0, 0, 0, 255, 255, 255] + [0] * 762)
+    assert pillow_integration.format_from_image(image) == "rgb8"
+    image.info["transparency"] = 0
+    assert pillow_integration.format_from_image(image) == "rgba8"
+
+
+def test_jpeg_format_detection() -> None:
+    assert pillow_integration.format_from_image(Image.new("RGB", (4, 4)), jpeg=True) == "rgb"
+    assert pillow_integration.format_from_image(Image.new("L", (4, 4)), jpeg=True) == "gray"
+    assert pillow_integration.format_from_image(Image.new("CMYK", (4, 4)), jpeg=True) == "cmyk"
+    assert pillow_integration.format_from_image(Image.new("RGBA", (4, 4)), jpeg=True) == "ext_rgba"
+
+
+def test_encode_jpeg_from_image() -> None:
+    image = Image.frombytes("RGB", (16, 16), rgb_image())
+    data = pillow_integration.encode_jpeg(image, quality=90)
+    assert data.startswith(b"\xff\xd8")
+    assert Image.open(__import__("io").BytesIO(data)).size == (16, 16)
+
+
+def test_encode_jxl_from_gray_image() -> None:
+    image = Image.new("L", (8, 8), 128)
+    data = pillow_integration.encode_jxl(image, lossless=True)
+    assert data
+
+
+def test_encode_jxl_from_16bit_image() -> None:
+    image = Image.new("I;16", (8, 8), 40000)
+    data = pillow_integration.encode_jxl(image, lossless=True)
+    assert data
+
+
+def test_encode_jxl_from_float_image() -> None:
+    image = Image.new("F", (8, 8), 0.5)
+    assert pillow_integration.encode_jxl(image, distance=2.0)
+
+
+def test_explicit_format_mismatch_is_rejected() -> None:
+    image = Image.new("L", (8, 8), 128)
+    with pytest.raises(ValueError, match="does not match"):
+        pillow_integration.encode_jxl(image, format="rgb8")
+
+
+def test_non_image_rejected() -> None:
+    with pytest.raises(TypeError, match="PIL"):
+        pillow_integration.encode_jxl(b"\x00" * 12)
+
+
+@requires_djxl
+def test_pillow_lossless_roundtrip() -> None:
+    from helpers import decode_jxl
+
+    pixels = rgb_image(16, 16)
+    image = Image.frombytes("RGB", (16, 16), pixels)
+    encoded = pillow_integration.encode_jxl(image, lossless=True)
+    assert decode_jxl(encoded).tobytes() == pixels

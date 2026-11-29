@@ -1,0 +1,74 @@
+"""Public surface and version reporting."""
+
+from __future__ import annotations
+
+import re
+
+import pytest
+
+import jixelli
+
+ENUM_CASES = [
+    (jixelli.Speed, "speed"),
+    (jixelli.Orientation, "orientation"),
+    (jixelli.CodingTransform, "coding_transform"),
+    (jixelli.LossyModular, "lossy_modular"),
+    (jixelli.GroupOrder, "group_order"),
+    (jixelli.Arbiter, "arbiter"),
+    (jixelli.DecodingSpeed, "decoding_speed"),
+    (jixelli.ColorSpacePreset, "color_space"),
+    (jixelli.WhitePoint, "white_point"),
+    (jixelli.Primaries, "primaries"),
+    (jixelli.TransferFunction, "transfer_function"),
+    (jixelli.RenderingIntent, "rendering_intent"),
+]
+
+
+def test_version_string() -> None:
+    assert re.match(r"^\d+\.\d+\.\d+", jixelli.__version__)
+
+
+def test_all_names_resolve() -> None:
+    for name in jixelli.__all__:
+        assert hasattr(jixelli, name), name
+
+
+def test_build_info() -> None:
+    info = jixelli.__build_info__
+    assert info["jixelli"] == jixelli.__version__
+    assert isinstance(info["libjpeg_version"], int)
+    assert info["python"]
+
+
+def test_jpegli_version() -> None:
+    version = jixelli.jpegli_version()
+    assert version.version.count(".") == 2
+    assert version.libjpeg_version > 0
+
+
+def test_quality_to_distance_is_monotonic() -> None:
+    distances = [jixelli.quality_to_distance(quality) for quality in (10, 50, 90, 100)]
+    assert distances == sorted(distances, reverse=True)
+    assert distances[-1] < distances[0]
+
+
+@pytest.mark.parametrize(("enum", "option"), ENUM_CASES)
+def test_jxl_enum_values_are_accepted(enum: type, option: str) -> None:
+    pixel = b"\x80\x80\x80"
+    for member in enum:
+        encoded = jixelli.encode_jxl(pixel, 1, 1, lossless=True, **{option: member})
+        assert encoded[:2] in (b"\xff\x0a", b"\x00\x00")
+
+
+def test_jpeg_enum_values_are_accepted() -> None:
+    pixel = bytes([128] * (4 * 4 * 3))
+    for member in jixelli.ChromaSubsampling:
+        assert jixelli.encode_jpeg(pixel, 4, 4, quality=80, chroma_subsampling=member)
+    for member in jixelli.DensityUnit:
+        assert jixelli.encode_jpeg(pixel, 4, 4, quality=80, density_unit=member)
+
+
+def test_plain_strings_are_accepted() -> None:
+    pixel = bytes([128] * (4 * 4 * 3))
+    assert jixelli.encode_jxl(pixel, 4, 4, speed="medium_slow", lossless=True)
+    assert jixelli.encode_jpeg(pixel, 4, 4, quality=70, chroma_subsampling="422")

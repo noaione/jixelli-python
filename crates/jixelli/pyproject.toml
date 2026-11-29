@@ -33,11 +33,26 @@ requires-python = ">=3.12"
 readme = { file = "../../README.md", content-type = "text/markdown" }
 dynamic = ["version"]
 
+[project.optional-dependencies]
+pillow = [
+    "numpy>=2.5",
+    "pillow>=13",
+]
+
 [project.urls]
 homepage = "https://github.com/noaione/jixelli-python"
 repository = "https://github.com/noaione/jixelli-python.git"
 issues = "https://github.com/noaione/jixelli-python/issues"
 changelog = "https://github.com/noaione/jixelli-python/blob/master/CHANGELOG.md"
+
+[dependency-groups]
+dev = [
+    "numpy>=2.5",
+    "pillow>=13",
+    "pyrefly>=1.5.0",
+    "pytest>=9",
+    "ruff>=0.17.6",
+]
 
 [build-system]
 requires = ["maturin>=1.9.2,<2"]
@@ -48,6 +63,10 @@ python-source = "src-maturin"
 module-name = "jixelli._jixelli"
 bindings = "pyo3"
 include = ["LICENSE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
 
 [tool.ruff]
 line-length = 120
@@ -120,3 +139,21 @@ section-order = ["future", "standard-library", "third-party", "first-party", "lo
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["unused-import", "undefined-local-with-import-star", "missing-required-import", "missing-blank-line-after-summary"]
 "tests/*" = ["assert", "missing-required-import"]
+
+[tool.pyrefly]
+project-excludes = [
+    ".vscode/*",
+    "_templates/**/*",
+    "build/**/*",
+    "dist",
+    ".venv",
+    "venv",
+    "env",
+    "**/Lib/**/*",
+    "**/node_modules/**/*",
+    "**/__pycache__",
+    "**/.*",
+]
+infer-with-first-use = false
+python-interpreter-path = "../../.venv/bin/python"
+search-path = ["src-maturin", "tests"]

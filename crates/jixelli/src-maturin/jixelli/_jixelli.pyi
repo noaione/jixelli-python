@@ -1,0 +1,35 @@
+"""Type stubs for the jixelli native extension module."""
+
+from typing import Any
+
+__version__: str
+__build_info__: dict[str, Any]
+
+class EncodeError(Exception): ...
+class JxlEncodeError(EncodeError): ...
+
+class JpegliError(EncodeError):
+    code: int
+    message: str
+
+def encode_jxl(
+    data: Any,
+    width: int,
+    height: int,
+    options: dict[str, Any],
+) -> bytes: ...
+def encode_jpeg(
+    data: Any,
+    width: int,
+    height: int,
+    options: dict[str, Any],
+) -> bytes: ...
+def encode_fast_lossless(
+    data: Any,
+    width: int,
+    height: int,
+    options: dict[str, Any],
+) -> bytes: ...
+def transcode_jpeg_lossless(jpeg: Any, options: dict[str, Any]) -> bytes: ...
+def jpegli_version() -> tuple[str, int, str | None]: ...
+def quality_to_distance(quality: int) -> float: ...

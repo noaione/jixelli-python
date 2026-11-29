@@ -8,3 +8,96 @@ Safe Python bindings to jixel and jpegli-redux project
 """
 
 from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from jixelli import _jixelli
+from jixelli._jixelli import __build_info__, __version__, quality_to_distance
+from jixelli.enums import (
+    Arbiter,
+    ChromaSubsampling,
+    CodingTransform,
+    ColorSpacePreset,
+    DecodingSpeed,
+    DensityUnit,
+    Grain,
+    GroupOrder,
+    InkConvention,
+    JpegPixelFormat,
+    LossyModular,
+    Orientation,
+    PixelFormat,
+    Primaries,
+    RenderingIntent,
+    Speed,
+    TransferFunction,
+    WhitePoint,
+)
+from jixelli.errors import EncodeError, JpegliError, JxlEncodeError
+from jixelli.jpeg import JpegOptions
+from jixelli.jpeg import encode as encode_jpeg
+from jixelli.jxl import (
+    FastLosslessOptions,
+    GainMap,
+    GainMapMetadata,
+    JxlOptions,
+    TranscodeOptions,
+    encode_fast_lossless,
+    transcode_jpeg_lossless,
+)
+from jixelli.jxl import (
+    encode as encode_jxl,
+)
+from jixelli.version import JpegliVersion, jpegli_version
+
+if TYPE_CHECKING:
+    from typing import Any
+
+
+def __getattr__(name: str) -> Any:
+    """Lazily exposes the Pillow integration without importing Pillow."""
+    if name == "pillow":
+        from jixelli import pillow
+
+        return pillow
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+__all__ = [
+    "Arbiter",
+    "ChromaSubsampling",
+    "CodingTransform",
+    "ColorSpacePreset",
+    "DecodingSpeed",
+    "DensityUnit",
+    "EncodeError",
+    "FastLosslessOptions",
+    "GainMap",
+    "GainMapMetadata",
+    "Grain",
+    "GroupOrder",
+    "InkConvention",
+    "JpegOptions",
+    "JpegPixelFormat",
+    "JpegliError",
+    "JpegliVersion",
+    "JxlEncodeError",
+    "JxlOptions",
+    "LossyModular",
+    "Orientation",
+    "PixelFormat",
+    "Primaries",
+    "RenderingIntent",
+    "Speed",
+    "TranscodeOptions",
+    "TransferFunction",
+    "WhitePoint",
+    "__build_info__",
+    "__version__",
+    "encode_fast_lossless",
+    "encode_jpeg",
+    "encode_jxl",
+    "jpegli_version",
+    "quality_to_distance",
+    "transcode_jpeg_lossless",
+]

@@ -1,0 +1,150 @@
+"""JPEG encoding: markers and options."""
+
+from __future__ import annotations
+
+import io
+
+import pytest
+from helpers import (
+    JPEG_FORMAT_CHANNELS,
+    count_scans,
+    frame_info,
+    gray_image,
+    has_marker,
+    jpeg_payload,
+    jpeg_segments,
+    rgb_image,
+)
+from PIL import Image
+
+import jixelli
+
+
+def test_basic_shape() -> None:
+    data = jixelli.encode_jpeg(rgb_image(), 16, 16, quality=90)
+    assert data.startswith(b"\xff\xd8") and data.endswith(b"\xff\xd9")
+    image = Image.open(io.BytesIO(data))
+    assert image.size == (16, 16)
+    assert image.mode == "RGB"
+
+
+def test_default_is_progressive() -> None:
+    data = jixelli.encode_jpeg(rgb_image(), 16, 16, quality=90)
+    marker, width, height, components, sampling = frame_info(data)
+    assert marker == 0xC2
+    assert (width, height, components) == (16, 16, 3)
+    assert count_scans(data) >= 2
+    assert sampling[0] == (1, 1)
+
+
+def test_sequential_at_progressive_level_zero() -> None:
+    data = jixelli.encode_jpeg(rgb_image(), 16, 16, quality=90, progressive_level=0)
+    marker, *_ = frame_info(data)
+    assert marker == 0xC0
+    assert count_scans(data) == 1
+
+
+def test_explicit_subsampling_factors() -> None:
+    data = jixelli.encode_jpeg(rgb_image(), 16, 16, quality=75, chroma_subsampling="420")
+    _, _, _, _, sampling = frame_info(data)
+    assert sampling == [(2, 2), (1, 1), (1, 1)]
+
+    data = jixelli.encode_jpeg(rgb_image(), 16, 16, quality=75, chroma_subsampling="422")
+    _, _, _, _, sampling = frame_info(data)
+    assert sampling == [(2, 1), (1, 1), (1, 1)]
+
+    data = jixelli.encode_jpeg(rgb_image(), 16, 16, quality=75, chroma_subsampling="444")
+    _, _, _, _, sampling = frame_info(data)
+    assert sampling == [(1, 1), (1, 1), (1, 1)]
+
+
+def test_explicit_444_wins_over_distance_heuristic() -> None:
+    data = jixelli.encode_jpeg(rgb_image(), 16, 16, distance=2.0, chroma_subsampling="444")
+    _, _, _, _, sampling = frame_info(data)
+    assert sampling == [(1, 1), (1, 1), (1, 1)]
+
+
+def test_distance_heuristic_uses_420() -> None:
+    data = jixelli.encode_jpeg(rgb_image(), 16, 16, distance=3.0)
+    _, _, _, _, sampling = frame_info(data)
+    assert sampling[0] == (2, 2)
+
+
+def test_grayscale() -> None:
+    data = jixelli.encode_jpeg(gray_image(), 16, 16, format="gray", quality=90)
+    _, _, _, components, sampling = frame_info(data)
+    assert components == 1
+    assert sampling == [(1, 1)]
+    assert Image.open(io.BytesIO(data)).mode == "L"
+
+
+def test_cmyk_gets_adobe_marker() -> None:
+    payload = jpeg_payload("cmyk", 8, 8)
+    data = jixelli.encode_jpeg(payload, 8, 8, format="cmyk", quality=90)
+    _, _, _, components, _ = frame_info(data)
+    assert components == 4
+    assert has_marker(data, 0xEE)
+
+
+def test_jfif_toggle() -> None:
+    with_jfif = jixelli.encode_jpeg(rgb_image(8, 8), 8, 8, quality=90)
+    without = jixelli.encode_jpeg(rgb_image(8, 8), 8, 8, quality=90, jfif=False)
+    assert has_marker(with_jfif, 0xE0)
+    assert not has_marker(without, 0xE0)
+
+
+def test_custom_app_markers_replace_jfif() -> None:
+    segment = b"\xff\xe1\x00\x08abcdef"
+    data = jixelli.encode_jpeg(rgb_image(8, 8), 8, 8, quality=90, app_markers=segment)
+    assert has_marker(data, 0xE1)
+    assert not has_marker(data, 0xE0)
+    assert b"abcd" in data
+
+
+def test_restart_interval_writes_dri() -> None:
+    data = jixelli.encode_jpeg(rgb_image(32, 32), 32, 32, quality=90, restart_interval=2)
+    assert has_marker(data, 0xDD)
+
+
+def test_dpi_written_to_jfif() -> None:
+    data = jixelli.encode_jpeg(rgb_image(8, 8), 8, 8, quality=90, dpi=(300, 300), density_unit="inch")
+    app0 = next(payload for marker, payload in jpeg_segments(data) if marker == 0xE0)
+    assert app0[0:5] == b"JFIF\x00"
+    assert app0[7] == 1
+    assert app0[8:10] == (300).to_bytes(2, "big")
+
+
+def test_optimize_coding_false_requires_sequential() -> None:
+    data = jixelli.encode_jpeg(
+        rgb_image(8, 8),
+        8,
+        8,
+        quality=90,
+        progressive_level=0,
+        optimize_coding=False,
+    )
+    assert data.startswith(b"\xff\xd8")
+
+
+@pytest.mark.parametrize("format_name", sorted(JPEG_FORMAT_CHANNELS))
+def test_pixel_formats(format_name: str) -> None:
+    payload = jpeg_payload(format_name, 8, 8)
+    data = jixelli.encode_jpeg(payload, 8, 8, format=format_name, quality=85)
+    assert data.startswith(b"\xff\xd8")
+
+
+def test_smoothing_changes_output() -> None:
+    plain = jixelli.encode_jpeg(rgb_image(32, 32), 32, 32, quality=80)
+    smoothed = jixelli.encode_jpeg(rgb_image(32, 32), 32, 32, quality=80, smoothing_factor=40)
+    assert plain != smoothed
+
+
+def test_std_quant_and_wasserstein() -> None:
+    data = jixelli.encode_jpeg(rgb_image(), 16, 16, quality=80, std_quant=True, wasserstein_quant=True)
+    assert data.startswith(b"\xff\xd8")
+
+
+def test_icc_profile_embedded() -> None:
+    profile = bytes(range(256)) * 2
+    data = jixelli.encode_jpeg(rgb_image(8, 8), 8, 8, quality=90, icc_profile=profile)
+    assert b"ICC_PROFILE" in data

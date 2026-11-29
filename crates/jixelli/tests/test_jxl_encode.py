@@ -1,0 +1,81 @@
+"""JPEG XL encoding behaviour."""
+
+from __future__ import annotations
+
+import pytest
+from helpers import (
+    JXL_CODESTREAM,
+    JXL_CONTAINER,
+    JXL_FORMAT_LAYOUT,
+    jxl_payload,
+    rgb16_image,
+    rgb_image,
+)
+
+import jixelli
+
+
+def test_lossy_codestream() -> None:
+    data = jixelli.encode_jxl(rgb_image(), 16, 16)
+    assert data.startswith(JXL_CODESTREAM)
+
+
+@pytest.mark.parametrize("format_name", sorted(JXL_FORMAT_LAYOUT))
+def test_pixel_formats(format_name: str) -> None:
+    if format_name.startswith("cmyk"):
+        pytest.skip("CMYK formats require a real ICC profile")
+    payload = jxl_payload(format_name, 4, 4)
+    encoded = jixelli.encode_jxl(payload, 4, 4, format=format_name, lossless=True)
+    assert encoded
+
+
+def test_lossless_roundtrip_size_exceeds_lossy() -> None:
+    pixels = rgb_image(32, 32)
+    lossy = jixelli.encode_jxl(pixels, 32, 32, distance=1.0)
+    lossless = jixelli.encode_jxl(pixels, 32, 32, lossless=True)
+    assert len(lossless) > len(lossy)
+
+
+def test_distance_controls_size() -> None:
+    pixels = rgb_image(48, 48)
+    high_quality = jixelli.encode_jxl(pixels, 48, 48, distance=0.5)
+    low_quality = jixelli.encode_jxl(pixels, 48, 48, distance=6.0)
+    assert len(high_quality) > len(low_quality)
+
+
+def test_quality_option_maps_to_distance() -> None:
+    pixels = rgb_image(32, 32)
+    encoded = jixelli.encode_jxl(pixels, 32, 32, quality=90)
+    assert encoded.startswith(JXL_CODESTREAM)
+
+
+def test_progressive_output_is_decodable_or_well_formed() -> None:
+    encoded = jixelli.encode_jxl(rgb_image(), 16, 16, progressive=True, distance=1.0)
+    assert encoded.startswith(JXL_CODESTREAM)
+
+
+def test_options_object_and_helper() -> None:
+    pixels = rgb_image()
+    options = jixelli.JxlOptions(distance=2.0, speed=jixelli.Speed.FAST)
+    assert options.encode(pixels, 16, 16)
+    assert options.to_native()["speed"] == "fast"
+
+
+def test_container_used_for_metadata() -> None:
+    encoded = jixelli.encode_jxl(rgb_image(), 16, 16, exif=b"II*\x00", xmp=b"<x/>")
+    assert encoded.startswith(JXL_CONTAINER)
+
+
+def test_rgb16_lossless() -> None:
+    encoded = jixelli.encode_jxl(rgb16_image(), 8, 8, format="rgb16", lossless=True)
+    assert encoded.startswith(JXL_CODESTREAM) or encoded.startswith(JXL_CONTAINER)
+
+
+def test_grain_and_photon_noise() -> None:
+    pixels = rgb_image(32, 32)
+    grained = jixelli.encode_jxl(pixels, 32, 32, grain="measured", grain_multiplier=1.5)
+    assert grained
+    photon = jixelli.encode_jxl(pixels, 32, 32, photon_noise_iso=3200.0)
+    assert photon
+    lut = jixelli.encode_jxl(pixels, 32, 32, grain_lut=[0.1] * 8)
+    assert lut
