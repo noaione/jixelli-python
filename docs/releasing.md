@@ -47,6 +47,10 @@ Pass --version 0.0.1 instead of VERSION to test a version without a tag.
 
 ## Manual runs
 
-Run the release workflow by hand (workflow_dispatch) to build and validate the
-wheels without publishing; tick the publish input to also push them to the
-private index. A manual run never creates a GitHub release.
+A manual run (workflow_dispatch) defaults to a dry run: every wheel is built
+and installed into a clean environment for the pytest suite, and the wheels are
+left as workflow artifacts. Nothing is published.
+
+Untick dry_run to behave like a tag push, but only when the workflow runs on a
+v* tag; a branch run never publishes. Tag pushes have no dry run and always
+publish the wheels and create the GitHub release.

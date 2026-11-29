@@ -6,10 +6,10 @@ on:
       - 'v*'
   workflow_dispatch:
     inputs:
-      publish:
-        description: Publish the artifacts built from the selected ref
+      dry_run:
+        description: Build and validate only, without publishing or creating a release
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -56,6 +56,16 @@ jobs:
           echo "tag=$tag version=$version"
           test "$tag" = "$version"
           grep -q "^## \[$version\]" CHANGELOG.md
+
+      - name: report the run mode
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            echo "::notice title=dry run::wheels are built and validated, nothing is published and no release is created"
+          else
+            echo "::notice title=publish::wheels are published to the private index and a v* tag also creates a GitHub release"
+          fi
 
   wheel-linux:
     name: wheel ${{ matrix.target.name }} (python ${{ matrix.python }})
@@ -195,7 +205,7 @@ jobs:
 
   publish:
     name: publish to the private index
-    if: startsWith(github.ref, 'refs/tags/v') || inputs.publish
+    if: startsWith(github.ref, 'refs/tags/v') && !inputs.dry_run
     needs:
       - preflight
       - wheel-linux
@@ -229,7 +239,7 @@ jobs:
 
   release:
     name: create the GitHub release
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && !inputs.dry_run
     needs:
       - preflight
       - wheel-linux
