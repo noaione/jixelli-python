@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+      - main
+      - develop
+    paths-ignore:
+      - README.md
+      - CHANGELOG.md
+      - docs/**
+      - .gitignore
+      - .vscode/**
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    uses: ./.github/workflows/rust-tests.yml
+
+  lint-python:
+    name: ruff and pyrefly
+    runs-on: ubuntu-26.04
+
+    steps:
+      - name: check out source
+        uses: actions/checkout@v7
+
+      - name: set up uv
+        uses: astral-sh/setup-uv@v10.4.0
+
+      - name: install the python tooling
+        shell: bash
+        run: |
+          uv venv .venv --python 3.12
+          uv pip install --python .venv "ruff>=0.17.6" "pyrefly>=1.5.0" pytest numpy pillow
+
+      - name: run ruff
+        shell: bash
+        run: |
+          cd crates/jixelli
+          ../../.venv/bin/ruff check --config pyproject.toml src-maturin tests ../../scripts
+          ../../.venv/bin/ruff format --check --config pyproject.toml \
+            src-maturin tests ../../scripts
+
+      - name: run pyrefly
+        shell: bash
+        run: cd crates/jixelli && ../../.venv/bin/pyrefly check
+
+  python:
+    name: pytest (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, macos-26, windows-2025]
+
+    steps:
+      - name: check out source
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: set up rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: cache rust dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: set up uv
+        uses: astral-sh/setup-uv@v10.4.0
+
+      # The suite decodes its own output with libjxl's djxl when it is available.
+      - name: install the libjxl tools
+        if: runner.os == 'Linux'
+        shell: bash
+        run: sudo apt-get update && sudo apt-get install -y libjxl-tools
+
+      - name: build the extension and run the test suite
+        shell: bash
+        run: |
+          uv python install 3.12
+          uv venv .venv --python 3.12
+          uv pip install --python .venv maturin pytest numpy pillow
+          cd crates/jixelli
+          VIRTUAL_ENV=${{ github.workspace }}/.venv \
+            uv run --no-project --python ${{ github.workspace }}/.venv maturin develop
+          uv run --no-project --python ${{ github.workspace }}/.venv python -m pytest -q

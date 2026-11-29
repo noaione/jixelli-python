@@ -65,5 +65,8 @@ docs/_build/
 # PyCharm
 .idea/
 
-# Pyenv
-.python-version
+.uv-*
+.pytest*
+
+# Generated release notes
+CHANGELOG-GENERATED.md
