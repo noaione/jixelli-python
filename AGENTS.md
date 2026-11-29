@@ -1,0 +1,190 @@
+# agents
+
+## project
+
+`jixelli` is the Python front end for two encoders:
+
+- `jixel` (pure Rust) writes JPEG XL.
+- `jpegli-redux` (a C++ maintained fork of Google jpegli) writes JPEG.
+
+everything is encoding only. the input is an interleaved pixel buffer through the
+buffer protocol, the output is `bytes`. decoding belongs to the caller (libjxl,
+pillow, anything else).
+
+- rust workspace: `crates/jpegli-bridge` (C++ bridge and CMake build) and
+  `crates/jixelli` (the pyo3 module).
+- python distribution: `jixelli`, sources in `crates/jixelli/src-maturin/jixelli`.
+- vendored encoder: `third_party/jpegli-redux` as a git submodule with its own
+  submodules (highway, lcms, libjpeg-turbo).
+
+## rules i was given
+
+these are direct instructions from the maintainer. follow them literally.
+
+- **commit as you go.** this repository expects the agent to commit its own work
+  without asking. do not batch a session into one commit.
+- **no conventional commits.** the subject is `stuff: changed thing` or
+  `stuff/specific: changed thing`, lowercase words, no type prefixes like `feat:`.
+  no body unless the change needs an explanation.
+- **split by encoder.** jxl specific code goes in `crates/jixelli/src/jxl/`, jpegli
+  specific code in `crates/jixelli/src/jpegli/`. shared helpers (buffers, options,
+  samples, errors) live directly in `crates/jixelli/src/`.
+- **format with the project tools.** clang-format for C/C++ (`.clang-format` at the
+  root, `third_party/*` ignored), `cargo fmt --all` for Rust, `ruff check` and
+  `ruff format` for Python, `pyrefly` for types. install them into `.venv` at the
+  repository root instead of using global installs.
+- **optional groups are extras.** `pillow` is a `[project.optional-dependencies]` extra, not a dev
+  dependency group. keep new optional features that way.
+- **pillow must stay lazy.** importing `jixelli` or `jixelli.pillow` must never import
+  PIL or NumPy. import them inside functions, through the cached getters.
+- **deliberate defaults.** the `jfif=True` default, the missing JPEG XYB mode and
+  the absence of an sdist are on purpose; ask before changing them.
+
+## source layout
+
+- `crates/jpegli-bridge/build.rs`: CMake configuration for jpegli/highway with the
+  `JPEGLI_ENABLE_*` options, static linking, and the `cc` build of
+  `ffi/bridge.cc` with C++20. the sanitizer features (`asan`, `lsan`, `tsan`,
+  `ubsan`) switch the CMake build flags.
+- `crates/jpegli-bridge/ffi/bridge.h`: the C ABI. plain structs and C enums only.
+- `crates/jpegli-bridge/ffi/bridge.cc`: every libjpeg detail. it mirrors
+  `lib/extras/enc/jpegli.cc` from libjxl: create, defaults, distance or quality,
+  markers, ICC, rows, finish. errors go through a `setjmp` error manager and come back as
+  a code plus a message. nothing throws across the boundary.
+- `crates/jpegli-bridge/src/`: the safe Rust side. `ffi.rs` mirrors the C structs
+  with `#[repr(C)]`, `config.rs` validates and drives the encode.
+- `crates/jixelli/src/lib.rs`: the `#[pymodule]`, registers the jxl, jpegli, errors and
+  version items.
+- `crates/jixelli/src/buffer.rs`: `with_u8`/`with_u16`/`with_f32`. checks length,
+  contiguity and dtype, then runs the encode outside the GIL. read-only buffers are
+  read in place, writable ones are copied once.
+- `crates/jixelli/src/options.rs`: dict accessors, unknown-key detection and choice
+  tables. every option name lives in `JXL_KEYS` or `JPEG_KEYS` in the matching
+  `config.rs`.
+- `crates/jixelli/src/jxl/` and `crates/jixelli/src/jpegli/`: formats, config, encode,
+  and the jxl-only extras (gain maps, brotli, transcoding, fast lossless).
+- `crates/jixelli/src-maturin/jixelli/`: the python package. dataclasses in
+  `jxl.py`/`jpeg.py`, enums in `enums.py`, exceptions re-exported in `errors.py`,
+  lazy helpers in `_util.py`, the pillow facade in `pillow.py`, the native stub in
+  `_jixelli.pyi`.
+
+## python conventions
+
+- every module starts with `from __future__ import annotations` (ruff enforces it).
+- typing-only imports go under `if TYPE_CHECKING:`. annotate cross-module types with
+  quoted strings, for example `def encode_jxl(image: "Image.Image", ...)`. this keeps the
+  module importable when the dependency is missing.
+- import optional dependencies lazily and cache the import:
+
+  ```python
+  @functools.lru_cache(maxsize=1)
+  def get_pillow() -> Any:
+      try:
+          from PIL import Image
+      except ImportError as exc:
+          raise ImportError("Pillow is required ... jixelli[pillow]") from exc
+      return Image
+  ```
+
+- convert option dataclasses with `jixelli._util.native`, never with
+  `dataclasses.asdict`: asdict deep-copies and would duplicate pixel buffers, ICC
+  profiles and gain maps.
+- expose lazy modules through `__getattr__` with `importlib.import_module`, not
+  `from jixelli import x`. the latter recurses through the import machinery and blows
+  the stack.
+- enums subclass `StrEnum`. the native layer accepts the string, so enums are only a
+  typing convenience.
+- errors: `TypeError` for unknown options or wrong types, `ValueError` for ranges and
+  buffer mismatches, `JxlEncodeError`/`JpegliError` for encoder failures. keep that
+  split.
+- public functions take `options: XxxOptions | None = None, **overrides`; passing both
+  is a `TypeError`.
+
+## rust conventions
+
+- no `unsafe` outside `crates/jpegli-bridge/src/ffi.rs` and the small bindings that read
+  buffers. keep the FFI structs field-for-field identical to `ffi/bridge.h`.
+- fix clippy findings instead of allowing them. `cargo clippy -- -D warnings` must stay
+  clean on linux, macos and windows.
+- options parse from a `PyDict` and reject unknown keys before anything else runs.
+  `None` means "leave the encoder default", which is why a speed tier is applied
+  before explicit fields in `jxl/config.rs`.
+- keep the encoder calls deterministic: same input and options, same bytes. no
+  uninitialised state, no ambient time or randomness.
+
+## c++ conventions
+
+- clang-format with `.clang-format`; never reformat `third_party/` (submodule,
+  excluded by `.clang-format-ignore`).
+- `bridge.cc` must not throw, must not use C++ exceptions across the ABI, and must
+  always fill `result.error_message` on failure.
+- the automatic subsampling in `apply_auto_subsampling` is a workaround, not a
+  mistake: jpegli-redux allocates its master struct without a constructor, so
+  `chroma_subsampling_set_by_cli` is uninitialised and the upstream 4:2:0 heuristic
+  becomes random. do not remove it without checking upstream.
+
+## testing
+
+```console
+cd crates/jixelli
+../../.venv/bin/python -m pytest -q
+```
+
+- tests live in `crates/jixelli/tests`. shared image builders, jpeg marker parsing
+  and the `djxl` helper are in `tests/helpers.py`.
+- anything that decodes our output uses libjxl's `djxl` and is marked with
+  `@requires_djxl`, so the suite passes without it.
+- tests must not depend on ordering or on previous encodes. jpegli's state lives in
+  the compressor, not in globals, and the suite has to hold that true.
+- add a regression test for every bug you fix. the pillow `__getattr__` recursion and
+  the nondeterministic subsampling were both found by running the examples.
+- rust side: `cargo test -p jpegli-bridge` for the bridge, plus the pytest suite for
+  the python surface.
+
+## docs
+
+- `README.md` is for users: what the package is, install, quickstart, limits,
+  building from source.
+- `docs/` holds the guides: `quickstart.md`, `options.md`, `formats.md`,
+  `metadata.md`, `how-it-works.md`, `releasing.md`.
+- `docs/options.md` must list every key in `JXL_KEYS` and `JPEG_KEYS`. when you add
+  an option, add the row, the dataclass field and, if it changes output, a changelog line.
+- verify code from the docs by running it. the examples are part of the contract.
+- update `CHANGELOG.md` for anything a user can see: a new option, a default, an
+  error message or wheel content. internal refactors do not need an entry.
+- writing style: lowercase headings, direct sentences, list items end with a full
+  stop or nothing, and comments explain why.
+
+## ci and releasing
+
+- `.github/workflows/rust-tests.yml` is the reusable matrix: fmt, clippy and bridge
+  tests on linux, macos and windows.
+- `.github/workflows/ci.yml` adds ruff and pyrefly, then builds the extension and runs
+  pytest on all three platforms.
+- `.github/workflows/release.yml` builds wheels for manylinux_2_28, musllinux_1_2,
+  macos arm64 and windows x64 for three interpreters (3.12, 3.14t, 3.15), installs each
+  wheel in a clean environment and runs the suite before publishing.
+- wheels only, no sdist: the encoder sources are a submodule that a source
+  distribution would not carry.
+- the private index has two URLs and they are not interchangeable: uploads go to
+  `https://pypi.serik.at/legacy`, installs use `https://pypi.serik.at/simple/`. publishing
+  needs `PYPI_REPOSITORY_URL`, `PYPI_INDEX_URL`, the `PYPI_PASSWORD` secret and the
+  `pypi` environment.
+- a tag `vX.Y.Z` must match the workspace version in `Cargo.toml` and have a
+  `## [X.Y.Z]` section in `CHANGELOG.md`, or the preflight job stops the release.
+- the release body is generated by `scripts/create_changelog.py`. test it with
+  `VERSION=refs/tags/vX.Y.Z python scripts/create_changelog.py --dry-run`.
+
+## pitfalls
+
+- `bytes` is only valid for 8-bit formats. 16-bit needs `array("H")` or a NumPy
+  `uint16` array, float needs `array("f")` or `float32`. the buffer format code is
+  part of the check, not just the length.
+- `rgb_f16`/`rgba_f16`/`gray_f16` take float32 input and store half floats.
+  there is no `graya_f32`/`graya_f16` because jixel has no such entry point.
+- the jxl output is a bare codestream (`FF 0A`) unless metadata, a gain map or a wide
+  bit depth path needs the container (`00 00 00 0C JXL `). both are valid files.
+- the user edits files while you work (workflows, pyproject, gitignore). re-read a file
+  right before editing it and never revert their changes.
+- the sandbox may block uv's default cache. set `UV_CACHE_DIR` inside the workspace
+  when a command fails on cache permissions.
