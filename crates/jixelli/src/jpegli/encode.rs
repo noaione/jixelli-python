@@ -46,14 +46,14 @@ pub(crate) fn encode_jpeg(
         .ok_or_else(|| PyValueError::new_err("width * height * channels overflows"))?;
 
     let bytes = match settings.format.sample() {
-        SampleType::U8 => buffer::with_u8(py, data, expected, move |pixels| {
-            settings.config.encode_u8(pixels)
-        })?,
+        SampleType::U8 => {
+            buffer::with_u8(py, data, expected, move |pixels| settings.encode_u8(pixels))?
+        }
         SampleType::U16 => buffer::with_u16(py, data, expected, move |pixels| {
-            settings.config.encode_u16(pixels)
+            settings.encode_u16(pixels)
         })?,
         SampleType::F32 => buffer::with_f32(py, data, expected, move |pixels| {
-            settings.config.encode_f32(pixels)
+            settings.encode_f32(pixels)
         })?,
     };
     let output = bytes.map_err(|error| map_error(py, error))?;

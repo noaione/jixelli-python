@@ -152,4 +152,3 @@ CMYK is an ink space, so the encoder needs to know how to describe it:
   raises `ValueError`. `ink_convention` says whether samples store ink amount
   (default) or its inverse.
 - JPEG: CMYK and YCCK write the Adobe APP14 marker so decoders know the transform.
-  `adobe_marker` can force or suppress it.

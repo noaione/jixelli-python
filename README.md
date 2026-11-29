@@ -190,6 +190,7 @@ alpha first).
 | `lossless` | JXL | `False` | Bit-exact modular lossless encoding |
 | `speed` | JXL | `"fast"` | Effort tier (`ultra_fast` .. `extra_slow`) |
 | `progressive_level` | JPEG | `2` | `0` for sequential baseline, `1` or `2` for progressive scans |
+| `progressive_search` | JPEG | `False` | Run mozjpeg's scan-script search on quantized DCT coefficients |
 | `chroma_subsampling` | JPEG | `"auto"` | `444`, `440`, `422`, `420`, or automatic |
 | `rdo` | jhm17 | `True` | Rate-distortion optimized quantization |
 | `polish` | jhm17 | `"off"` | Decoder-feedback polish (`greedy`/`trellis`/`trellis_greedy`) |

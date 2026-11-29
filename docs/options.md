@@ -289,6 +289,8 @@ set. With none, quality 90 is used.
 | `format` | str | `"rgb"` | input layout, see [formats.md](formats.md) |
 | `chroma_subsampling` | str | `"auto"` | `444`, `440`, `422`, `420` |
 | `progressive_level` | int | `2` | 0 sequential, 1/2 progressive scan scripts |
+| `scan_script` | list | none | custom progressive script: `(components, ss, se, ah, al)` tuples |
+| `progressive_search` | bool | `False` | run mozjpeg's progressive scan-script search on the quantized DCT coefficients |
 | `optimize_coding` | bool | `True` | Huffman optimisation; `False` needs `progressive_level=0` |
 | `rgb` | bool | `False` | keep RGB colours (no YCbCr); needs RGB input and 4:4:4 |
 | `restart_interval` | int | `0` | MCU rows between restart markers, 16-bit |
@@ -320,7 +322,6 @@ switches the output colour space to RGB.
 | `dpi` | (int, int) | none | both values > 0 |
 | `density_unit` | str | none | `aspect`, `inch`, `cm` |
 | `jfif` | bool | `True` | write the JFIF APP0 marker (cjpegli defaults to off) |
-| `adobe_marker` | bool | derived | write the Adobe APP14 marker |
 | `app_markers` | bytes | none | raw APPn segments; suppresses JFIF and Adobe markers |
 
 `app_markers` must contain complete segments: `FF Ex ` + 2-byte length + payload,

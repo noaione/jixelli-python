@@ -26,6 +26,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
     and RDO on.
   - Documentation in `docs/options.md`, `docs/formats.md` and
     `docs/how-it-works.md`.
+- **JPEG progressive scripts (`jpegli`):**
+  - `scan_script` accepts a custom scan list (`(components, ss, se, ah, al)`
+    tuples) and validates it before the encoder sees it.
+  - `progressive_search` (`bool`, default `False`) runs mozjpeg's progressive
+    scan-script search over the quantized DCT coefficients in the C++ bridge
+    and keeps the smallest output, preserving identical pixels.
 
 ### Changed
 
@@ -35,6 +41,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
   `ssimu2-lite` still dispatch their SIMD paths at runtime. `fma` stays out of
   the baseline because `jixel` 0.5.14 does not compile with it as a global
   target feature.
+- **The `adobe_marker` option is gone.** The bridge now derives the APP14
+  marker from the final colour space exactly like jpegli: CMYK, YCCK and
+  RGB output write it, YCbCr and grayscale do not. `app_markers` still
+  suppresses it because the caller owns the segment list.
 
 ## [0.0.1] - 2026-11-29
 

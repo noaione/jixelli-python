@@ -74,14 +74,18 @@ class JpegOptions:
     density_unit: DensityUnit | str | None = None
     #: Write the JFIF APP0 marker.
     jfif: bool | None = True
-    #: Write the Adobe APP14 marker; None derives it from the output colour space.
-    adobe_marker: bool | None = None
     #: Restart interval in MCUs (0 disables restart markers).
     restart_interval: int = 0
     #: ICC profile embedded as APP2 segments.
     icc_profile: bytes | None = None
     #: Raw concatenated APPn segments; suppresses the JFIF and Adobe markers.
     app_markers: bytes | None = None
+    #: Custom progressive scan script: `(components, ss, se, ah, al)` tuples.
+    #: Mutually exclusive with ``progressive_search``.
+    scan_script: list[tuple[tuple[int, ...], int, int, int, int]] | None = None
+    #: Run mozjpeg's progressive scan-script search on the quantized DCT
+    #: coefficients and keep the smallest output.
+    progressive_search: bool = False
 
     def to_native(self) -> dict[str, Any]:
         """Converts the options into the dictionary the native module expects."""

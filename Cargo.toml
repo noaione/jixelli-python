@@ -11,7 +11,6 @@ edition = "2024"
 authors = ["noaione <noaione@n4o.xyz>", "serik.at collective <intra@serik.at>"]
 license = "MPL-2.0"
 repository = "https://github.com/noaione/jixelli-python"
-homepage = "https://github.com/noaione/jixelli-python"
 rust-version = "1.95.0"
 keywords = ["image", "jxl", "jixel", "jpegli"]
 categories = ["multimedia::images"]

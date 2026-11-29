@@ -1,10 +1,10 @@
 //! Parsed options for one JPEG encode.
 
-use pyo3::exceptions::PyValueError;
+use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
-use jpegli_bridge::{JpegConfig, Subsampling};
+use jpegli_bridge::{EncodeOutput, JpegConfig, JpegError, Scan, Subsampling};
 
 use crate::jpegli::formats::{JpegFormat, jpeg_format};
 use crate::options;
@@ -35,10 +35,11 @@ const JPEG_KEYS: &[&str] = &[
     "dpi",
     "density_unit",
     "jfif",
-    "adobe_marker",
     "restart_interval",
     "icc_profile",
     "app_markers",
+    "scan_script",
+    "progressive_search",
 ];
 
 pub(crate) const SUBSAMPLING_CHOICES: &[(&str, Subsampling)] = &[
@@ -123,13 +124,70 @@ impl JpegSettings {
         config.density_unit =
             options::str_choice_opt(options_dict, "density_unit", DENSITY_UNIT_CHOICES)?;
         config.jfif = options::bool_opt(options_dict, "jfif")?;
-        config.adobe_marker = options::bool_opt(options_dict, "adobe_marker")?;
         if let Some(value) = options::u16_opt(options_dict, "restart_interval")? {
             config.restart_interval = value;
         }
         config.icc_profile = options::bytes_opt(options_dict, "icc_profile")?;
         config.app_markers = options::bytes_opt(options_dict, "app_markers")?;
 
+        if let Some(value) = options::get(options_dict, "scan_script")? {
+            let parsed = value
+                .extract::<Vec<(Vec<u8>, u8, u8, u8, u8)>>()
+                .map_err(|_| {
+                    PyTypeError::new_err(
+                        "option 'scan_script' must be a list of (components, ss, se, ah, al) tuples",
+                    )
+                })?;
+            config.scan_script = Some(
+                parsed
+                    .into_iter()
+                    .map(|(components, ss, se, ah, al)| Scan {
+                        components,
+                        spectral: (ss, se),
+                        approximation: (ah, al),
+                    })
+                    .collect(),
+            );
+        }
+
+        if let Some(value) = options::bool_opt(options_dict, "progressive_search")? {
+            config.progressive_search = value;
+        }
+        if config.progressive_search {
+            if config.scan_script.is_some() {
+                return Err(PyValueError::new_err(
+                    "option 'progressive_search' cannot be combined with 'scan_script'",
+                ));
+            }
+            if config.progressive_level == 0 {
+                return Err(PyValueError::new_err(
+                    "option 'progressive_search' needs progressive_level greater than 0",
+                ));
+            }
+            if config.target_size.is_some() || config.psnr_target.is_some() {
+                return Err(PyValueError::new_err(
+                    "option 'progressive_search' cannot be combined with target_size or psnr_target",
+                ));
+            }
+        }
+
         Ok(JpegSettings { format, config })
+    }
+}
+
+impl JpegSettings {
+    /// Encodes an 8-bit buffer.
+    pub(crate) fn encode_u8(&self, pixels: &[u8]) -> Result<EncodeOutput, JpegError> {
+        self.config.encode_u8(pixels)
+    }
+
+    /// Encodes a 16-bit buffer.
+    pub(crate) fn encode_u16(&self, pixels: &[u16]) -> Result<EncodeOutput, JpegError> {
+        self.config.encode_u16(pixels)
+    }
+
+    /// Encodes a float buffer.
+    pub(crate) fn encode_f32(&self, pixels: &[f32]) -> Result<EncodeOutput, JpegError> {
+        self.config.encode_f32(pixels)
     }
 }

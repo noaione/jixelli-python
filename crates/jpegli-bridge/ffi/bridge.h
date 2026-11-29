@@ -53,6 +53,22 @@ typedef enum jixelli_jpeg_datatype
     JIXELLI_DT_F32
 } jixelli_jpeg_datatype;
 
+/* Maximum scans accepted in a custom progressive script. */
+#define JIXELLI_JPEG_MAX_SCANS 128
+
+/*
+ * One progressive scan. Components are indices into the encoder's component
+ * array; up to four may share a DC scan, while AC scans must name exactly one.
+ */
+typedef struct jixelli_jpeg_scan {
+    int num_components; /* 1..4 */
+    int components[4];  /* ascending component indices */
+    int ss;             /* spectral start, 0..63 */
+    int se;             /* spectral end, ss..63 */
+    int ah;             /* successive approximation high bit, 0..10 */
+    int al;             /* successive approximation low bit, 0..10 */
+} jixelli_jpeg_scan;
+
 /*
  * Encoder configuration. Scalars use -1 (or 0 for sizes) as the "leave the
  * library default" sentinel; the Rust wrapper never passes anything else.
@@ -86,12 +102,14 @@ typedef struct jixelli_jpeg_config {
     int y_dpi;                    /* 0 = leave default */
     int density_unit;             /* -1 = leave default, else 0/1/2 */
     int write_jfif;               /* -1 = leave default, else 0/1 */
-    int write_adobe;              /* -1 = leave default, else 0/1 */
     int restart_interval;         /* 0..65535 */
     const unsigned char *icc;     /* optional ICC profile bytes */
     size_t icc_len;
     const unsigned char *app_markers; /* raw concatenated APPn segments */
     size_t app_markers_len;
+    const jixelli_jpeg_scan *scans; /* NULL = use progressive_level */
+    int num_scans;
+    int progressive_search; /* 0/1: run mozjpeg-style scan-script search */
 } jixelli_jpeg_config;
 
 typedef struct jixelli_jpeg_result {

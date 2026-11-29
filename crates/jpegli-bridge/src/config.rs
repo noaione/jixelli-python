@@ -163,6 +163,38 @@ impl DataType {
     }
 }
 
+/// One scan of a custom progressive script.
+///
+/// `components` are indices into the encoder's component array (0 = first
+/// component). DC scans may interleave several components; jpegli requires
+/// AC scans to name exactly one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Scan {
+    /// Component indices taking part in the scan, in ascending order.
+    pub components: Vec<u8>,
+    /// Spectral selection range `Ss..=Se` (0..=63).
+    pub spectral: (u8, u8),
+    /// Successive approximation bits `(Ah, Al)` (0..=10).
+    pub approximation: (u8, u8),
+}
+
+impl Scan {
+    fn to_ffi(&self) -> ffi::Scan {
+        let mut components = [0i32; 4];
+        for (slot, component) in components.iter_mut().zip(self.components.iter()) {
+            *slot = i32::from(*component);
+        }
+        ffi::Scan {
+            num_components: self.components.len() as i32,
+            components,
+            ss: i32::from(self.spectral.0),
+            se: i32::from(self.spectral.1),
+            ah: i32::from(self.approximation.0),
+            al: i32::from(self.approximation.1),
+        }
+    }
+}
+
 /// Result of a successful encode.
 #[derive(Debug, Clone)]
 pub struct EncodeOutput {
@@ -242,9 +274,6 @@ pub struct JpegConfig {
     pub density_unit: Option<u8>,
     /// Write the JFIF APP0 marker. None leaves the library default.
     pub jfif: Option<bool>,
-    /// Write the Adobe APP14 marker. None derives it from the output colour
-    /// space.
-    pub adobe_marker: Option<bool>,
     /// Restart interval in MCUs (0 = none).
     pub restart_interval: u16,
     /// ICC profile embedded as APP2 segments.
@@ -252,6 +281,12 @@ pub struct JpegConfig {
     /// Raw concatenated APPn segments. When set, the JFIF and Adobe markers
     /// are suppressed and exactly these segments are written.
     pub app_markers: Option<Vec<u8>>,
+    /// Custom progressive scan script. When set, `progressive_level` is
+    /// ignored and the scans below are written verbatim.
+    pub scan_script: Option<Vec<Scan>>,
+    /// Run mozjpeg's progressive scan-script search on the quantized DCT
+    /// coefficients and keep the smallest output.
+    pub progressive_search: bool,
 }
 
 impl JpegConfig {
@@ -285,10 +320,11 @@ impl JpegConfig {
             dpi: None,
             density_unit: None,
             jfif: None,
-            adobe_marker: None,
             restart_interval: 0,
             icc_profile: None,
             app_markers: None,
+            scan_script: None,
+            progressive_search: false,
         }
     }
 
@@ -325,6 +361,18 @@ impl JpegConfig {
     /// Sets the progressive level (0..=2).
     pub fn with_progressive_level(mut self, level: u8) -> Self {
         self.progressive_level = level;
+        self
+    }
+
+    /// Sets a custom progressive scan script.
+    pub fn with_scan_script(mut self, script: Vec<Scan>) -> Self {
+        self.scan_script = Some(script);
+        self
+    }
+
+    /// Enables or disables mozjpeg's progressive scan-script search.
+    pub fn with_progressive_search(mut self, enabled: bool) -> Self {
+        self.progressive_search = enabled;
         self
     }
 
@@ -436,6 +484,26 @@ impl JpegConfig {
                 "optimize_coding = false must be used together with progressive_level = 0",
             ));
         }
+        if let Some(script) = &self.scan_script {
+            validate_scan_script(script, self.color_space.channels())?;
+        }
+        if self.progressive_search {
+            if self.scan_script.is_some() {
+                return Err(invalid(
+                    "progressive_search cannot be combined with scan_script",
+                ));
+            }
+            if self.progressive_level == 0 {
+                return Err(invalid(
+                    "progressive_search needs progressive_level greater than 0",
+                ));
+            }
+            if self.target_size.is_some() || self.psnr_target.is_some() {
+                return Err(invalid(
+                    "progressive_search cannot be combined with target_size or psnr_target",
+                ));
+            }
+        }
         if let Some(mode) = self.aq_mode
             && mode > 2
         {
@@ -487,6 +555,15 @@ impl JpegConfig {
         distance_override: Option<f32>,
     ) -> Result<Vec<u8>, JpegError> {
         let mut config = self.to_ffi(data_type);
+        let scans: Vec<ffi::Scan> = self
+            .scan_script
+            .as_ref()
+            .map(|script| script.iter().map(Scan::to_ffi).collect())
+            .unwrap_or_default();
+        if !scans.is_empty() {
+            config.scans = scans.as_ptr();
+            config.num_scans = scans.len() as i32;
+        }
         if let Some(distance) = distance_override {
             config.quality = 0;
             config.psnr_target = 0.0;
@@ -581,12 +658,14 @@ impl JpegConfig {
             y_dpi: i32::from(y_dpi),
             density_unit: self.density_unit.map(i32::from).unwrap_or(-1),
             write_jfif: tri_state(self.jfif),
-            write_adobe: tri_state(self.adobe_marker),
             restart_interval: i32::from(self.restart_interval),
             icc,
             icc_len,
             app_markers,
             app_markers_len,
+            scans: std::ptr::null(),
+            num_scans: 0,
+            progressive_search: i32::from(self.progressive_search),
         }
     }
 }
@@ -611,6 +690,37 @@ fn optional_slice(value: &Option<Vec<u8>>) -> (*const u8, usize) {
 }
 
 /// Validates the concatenated APPn segment blob the same way the bridge does.
+/// Validates a custom progressive script before it reaches the bridge.
+fn validate_scan_script(script: &[Scan], channels: usize) -> Result<(), JpegError> {
+    if script.is_empty() || script.len() > 128 {
+        return Err(invalid("scan_script must hold between 1 and 128 scans"));
+    }
+    for scan in script {
+        if scan.components.is_empty() || scan.components.len() > 4 {
+            return Err(invalid("each scan takes between 1 and 4 components"));
+        }
+        let mut previous: Option<u8> = None;
+        for component in &scan.components {
+            if usize::from(*component) >= channels {
+                return Err(invalid("scan component index is out of range"));
+            }
+            if let Some(last) = previous
+                && *component <= last
+            {
+                return Err(invalid("scan component indices must ascend"));
+            }
+            previous = Some(*component);
+        }
+        if scan.spectral.0 > scan.spectral.1 || scan.spectral.1 > 63 {
+            return Err(invalid("scan spectral range must be within 0..=63"));
+        }
+        if scan.approximation.0 > 10 || scan.approximation.1 > 10 {
+            return Err(invalid("scan approximation bits must be within 0..=10"));
+        }
+    }
+    Ok(())
+}
+
 fn validate_app_markers(markers: &[u8]) -> Result<(), JpegError> {
     let mut pos = 0usize;
     while pos < markers.len() {

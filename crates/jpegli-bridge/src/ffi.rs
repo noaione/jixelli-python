@@ -51,6 +51,18 @@ pub(crate) enum DataType {
     F32 = 2,
 }
 
+/// One progressive scan (mirrors jixelli_jpeg_scan).
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Scan {
+    pub num_components: c_int,
+    pub components: [c_int; 4],
+    pub ss: c_int,
+    pub se: c_int,
+    pub ah: c_int,
+    pub al: c_int,
+}
+
 /// Encoder configuration (mirrors jixelli_jpeg_config).
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -83,12 +95,14 @@ pub(crate) struct Config {
     pub y_dpi: c_int,
     pub density_unit: c_int,
     pub write_jfif: c_int,
-    pub write_adobe: c_int,
     pub restart_interval: c_int,
     pub icc: *const u8,
     pub icc_len: usize,
     pub app_markers: *const u8,
     pub app_markers_len: usize,
+    pub scans: *const Scan,
+    pub num_scans: c_int,
+    pub progressive_search: c_int,
 }
 
 /// Result buffer returned by the bridge (mirrors jixelli_jpeg_result).
