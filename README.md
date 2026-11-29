@@ -74,9 +74,7 @@ Path("out.jxl").write_bytes(jixelli.encode_jxl(pixels, width, height, quality=90
 Path("lossless.jxl").write_bytes(jixelli.encode_jxl(pixels, width, height, lossless=True))
 
 # JPEG with 4:2:0 chroma subsampling
-Path("out.jpg").write_bytes(
-    jixelli.encode_jpeg(pixels, width, height, quality=85, chroma_subsampling="420")
-)
+Path("out.jpg").write_bytes(jixelli.encode_jpeg(pixels, width, height, quality=85, chroma_subsampling="420"))
 ```
 
 For quality control, specify either `quality=` (libjpeg-style) or `distance=`
@@ -85,9 +83,7 @@ The same buffer also feeds the alternative JPEG encoder, which has its own
 option set and the same dataclass pattern:
 
 ```python
-jhm17_bytes = jixelli.encode_jhm17(
-    pixels, width, height, quality=90, polish="trellis_greedy"
-)
+jhm17_bytes = jixelli.encode_jhm17(pixels, width, height, quality=90, polish="trellis_greedy")
 ```
 (butteraugli distance, where lower means higher fidelity) — never both.
 
@@ -173,7 +169,7 @@ scores JPEG XL output, JPEG output, or anything you decoded elsewhere.
 ```python
 import jixelli
 
-score = jixelli.ssimulacra2(reference, distorted, width, height)          # rgb8
+score = jixelli.ssimulacra2(reference, distorted, width, height)  # rgb8
 score = jixelli.ssimulacra2(ref16, dist16, width, height, format="rgb16")  # or rgb_f32
 ```
 

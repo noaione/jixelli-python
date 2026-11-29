@@ -111,10 +111,10 @@ from PIL import Image
 import jixelli
 
 image = Image.open("photo.jpg").convert("RGB")
-pixels = image.tobytes()                      # rgb
+pixels = image.tobytes()  # rgb
 data = jixelli.encode_jpeg(pixels, *image.size, quality=90)
 
-wide = array("H", [32768] * (8 * 8 * 3))       # rgb16, mid grey
+wide = array("H", [32768] * (8 * 8 * 3))  # rgb16, mid grey
 data = jixelli.encode_jpeg(wide, 8, 8, format="rgb16", quality=90)
 ```
 

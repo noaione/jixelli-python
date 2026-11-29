@@ -15,9 +15,9 @@ Python 3.12 or newer. Check the build:
 ```python
 import jixelli
 
-print(jixelli.__version__)          # 0.0.1
-print(jixelli.__build_info__)       # jixelli, jpegli, git sha, libjpeg version, python
-print(jixelli.jpegli_version())     # JpegliVersion(version='0.1.0', ...)
+print(jixelli.__version__)  # 0.0.1
+print(jixelli.__build_info__)  # jixelli, jpegli, git sha, libjpeg version, python
+print(jixelli.jpegli_version())  # JpegliVersion(version='0.1.0', ...)
 ```
 
 If Pillow is missing, `import jixelli` still works: Pillow and NumPy are only
@@ -52,7 +52,7 @@ import array
 
 import numpy as np
 
-wide = array("H", [0] * (8 * 8 * 3))            # 8x8 RGB, 16 bits
+wide = array("H", [0] * (8 * 8 * 3))  # 8x8 RGB, 16 bits
 float_pixels = np.zeros((8, 8, 3), np.float32)  # 8x8 RGB, float
 ```
 
@@ -66,10 +66,7 @@ import jixelli
 
 width = height = 32
 pixels = bytes(
-    value
-    for y in range(height)
-    for x in range(width)
-    for value in ((x * 8) % 256, (y * 8) % 256, ((x + y) * 4) % 256)
+    value for y in range(height) for x in range(width) for value in ((x * 8) % 256, (y * 8) % 256, ((x + y) * 4) % 256)
 )
 
 lossy = jixelli.encode_jxl(pixels, width, height, quality=90)
@@ -161,7 +158,7 @@ image = Image.open("photo.png").convert("RGB")
 jxl = jixelli.pillow.encode_jxl(image, distance=1.0)
 jpeg = jixelli.pillow.encode_jpeg(image, quality=90)
 
-print(jixelli.pillow.format_from_image(image))       # rgb8
+print(jixelli.pillow.format_from_image(image))  # rgb8
 print(jixelli.pillow.format_from_image(image, jpeg=True))  # rgb
 ```
 
@@ -200,7 +197,7 @@ All three encoder exceptions subclass `jixelli.EncodeError`.
 try:
     jixelli.encode_jpeg(pixels, 32, 32, quality=0)
 except ValueError as error:
-    print(error)        # quality must be in 1..=100
+    print(error)  # quality must be in 1..=100
 ```
 
 ## Threads and determinism

@@ -43,8 +43,8 @@ compressed = jixelli.encode_jxl(
     h,
     xmp=xmp_bytes,
     brotli_metadata=True,
-    brotli_quality=9,   # 0..=11
-    brotli_lgwin=22,    # 10..=24
+    brotli_quality=9,  # 0..=11
+    brotli_lgwin=22,  # 10..=24
 )
 assert b"brob" in compressed
 ```
@@ -80,8 +80,8 @@ jxl = jixelli.encode_jxl(
     format="rgb16",
     distance=1.0,
     color_space="bt2020_pq",
-    intensity_target=1000.0,          # peak luminance in nits
-    min_nits=0.02,                    # mastering black
+    intensity_target=1000.0,  # peak luminance in nits
+    min_nits=0.02,  # mastering black
     relative_to_max_display=True,
     linear_below=0.0,
 )
@@ -113,11 +113,11 @@ import jixelli
 
 # sdr and hdr: float arrays in 0.0..=1.0, shape (height, width, 3)
 ratio = np.maximum(hdr / np.maximum(sdr, 1e-4), 1.0)
-gain = np.clip(np.log2(ratio) / 2.0, 0.0, 1.0)          # 0..1 for a +2 stop headroom
+gain = np.clip(np.log2(ratio) / 2.0, 0.0, 1.0)  # 0..1 for a +2 stop headroom
 gain_samples = (gain.mean(axis=2) * 255.0 + 0.5).astype(np.uint8)
 
 metadata = jixelli.GainMapMetadata(
-    max=(2.0, 2.0, 2.0),                # log2 of the largest gain
+    max=(2.0, 2.0, 2.0),  # log2 of the largest gain
     gamma=(1.0, 1.0, 1.0),
     base_offset=(1 / 64, 1 / 64, 1 / 64),
     alternate_offset=(1 / 64, 1 / 64, 1 / 64),

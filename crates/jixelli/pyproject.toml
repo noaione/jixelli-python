@@ -87,6 +87,7 @@ extend-exclude = [
     "build",
     "_templates",
     "tools",
+    "**/third_party/**",
 ]
 target-version = "py312"
 

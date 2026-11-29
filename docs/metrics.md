@@ -47,10 +47,7 @@ import jixelli
 from PIL import Image
 
 pixels = bytes(
-    value
-    for y in range(64)
-    for x in range(64)
-    for value in ((x * 4) % 256, (y * 4) % 256, ((x + y) * 2) % 256)
+    value for y in range(64) for x in range(64) for value in ((x * 4) % 256, (y * 4) % 256, ((x + y) * 2) % 256)
 )
 
 for quality in (95, 85, 60, 30):
