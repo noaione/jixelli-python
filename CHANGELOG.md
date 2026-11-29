@@ -13,6 +13,19 @@ project adheres to [Semantic Versioning](https://semver.org/).
     decoded RGB images (8-bit, 16-bit, or float) on the same scale `jixel`
     tunes for with `arbiter="ssimulacra2"`.
   - Documentation guide under `docs/metrics.md`.
+- **JPEG encoding (`jhm17`):**
+  - Pure-Rust JPEG encoder with rate-distortion optimized quantization,
+    optional decoder-feedback polish (`greedy`, `trellis`, `trellis_greedy`),
+    arithmetic coding (SOF9/SOF10), and standard/optimized/spectral
+    progressive layouts.
+  - Nine quantization table presets, per-component step tuning, adaptive
+    chroma scaling, restart markers, and the usual JPEG marker set (ICC,
+    Exif, custom APP segments, DPI).
+  - `encode_jhm17(...)` and `Jhm17Options` with measured defaults: quality 90,
+    the optimized progressive script, the improved detection model tables
+    and RDO on.
+  - Documentation in `docs/options.md`, `docs/formats.md` and
+    `docs/how-it-works.md`.
 
 ### Changed
 

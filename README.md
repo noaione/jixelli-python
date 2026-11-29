@@ -3,12 +3,13 @@
 Encode **JPEG XL** and **JPEG** images directly from Python pixel buffers — fast,
 deterministic, and self-contained.
 
-`jixelli` wraps two modern still-image encoders in a single typed Python package:
+`jixelli` wraps three modern still-image encoders in a single typed Python package:
 
 | Format | Encoder | Upstream |
 | --- | --- | --- |
 | JPEG XL (`.jxl`) | [jixel](https://github.com/awxkee/jixel) | Pure-Rust JPEG XL encoder |
 | JPEG (`.jpg`) | [jpegli-redux](https://github.com/awxkee/jpegli-redux) | Maintained C++ fork of Google's jpegli |
+| JPEG (`.jpg`) | [jhm17](https://github.com/awxkee/jhm17) | Pure-Rust JPEG encoder with RDO |
 
 Everything is **encoding only**: you pass an interleaved pixel buffer (or a Pillow
 `Image`) and get `bytes` back. If you need decoding, pair it with `libjxl`,
@@ -79,12 +80,22 @@ Path("out.jpg").write_bytes(
 ```
 
 For quality control, specify either `quality=` (libjpeg-style) or `distance=`
+
+The same buffer also feeds the alternative JPEG encoder, which has its own
+option set and the same dataclass pattern:
+
+```python
+jhm17_bytes = jixelli.encode_jhm17(
+    pixels, width, height, quality=90, polish="trellis_greedy"
+)
+```
 (butteraugli distance, where lower means higher fidelity) — never both.
 
 ### Reusable options and JPEG transcoding
 
 Every entry point accepts either keyword arguments or a reusable dataclass
-(`JxlOptions`, `JpegOptions`, `FastLosslessOptions`, `TranscodeOptions`):
+(`JxlOptions`, `JpegOptions`, `Jhm17Options`, `FastLosslessOptions`,
+`TranscodeOptions`):
 
 ```python
 import jixelli
@@ -129,6 +140,19 @@ transcoded = jixelli.transcode_jpeg_lossless(jpeg_bytes, jpeg_reconstruction=Tru
   and density units, restart intervals, JFIF/Adobe markers, and custom `APPn`
   segments.
 
+### JPEG (`jhm17`)
+
+- **Pure-Rust encoder:** No C bridge, 8-bit interleaved input in nine layouts
+  (RGB, RGBA, BGR, BGRA, grayscale, YCbCr, CMYK, YCbCrK).
+- **Rate-distortion tuning:** Rate-distortion optimized quantization (on by
+  default), a choice of nine quantization tables, per-component step tuning,
+  deadzone and adaptive chroma scaling.
+- **Entropy and scans:** Optimized Huffman tables, arithmetic coding
+  (SOF9/SOF10), sequential or standard/optimized/spectral progressive layouts,
+  and restart markers.
+- **Coefficient polish:** Optional decoder-feedback polish judged by
+  SSIMULACRA2 and ColorVideoVDP for the smallest files, at a large time cost.
+
 ### Python ergonomics
 
 - **Zero-copy & GIL-free:** Read-only buffers (`bytes`, read-only NumPy arrays)
@@ -167,6 +191,8 @@ alpha first).
 | `speed` | JXL | `"fast"` | Effort tier (`ultra_fast` .. `extra_slow`) |
 | `progressive_level` | JPEG | `2` | `0` for sequential baseline, `1` or `2` for progressive scans |
 | `chroma_subsampling` | JPEG | `"auto"` | `444`, `440`, `422`, `420`, or automatic |
+| `rdo` | jhm17 | `True` | Rate-distortion optimized quantization |
+| `polish` | jhm17 | `"off"` | Decoder-feedback polish (`greedy`/`trellis`/`trellis_greedy`) |
 | `grain` | JXL | `"off"` | Film grain synthesis (`off`, `auto`, or `measured`) |
 | `brotli_metadata` | JXL | `False` | Compress EXIF/XMP boxes with Brotli (`brob`) |
 
@@ -179,7 +205,7 @@ for the complete option reference.
 | --- | --- |
 | [Quickstart](https://github.com/noaione/jixelli-python/blob/master/docs/quickstart.md) | Installation, the buffer contract, error handling, and threading |
 | [Options](https://github.com/noaione/jixelli-python/blob/master/docs/options.md) | Every JXL and JPEG option with types, defaults, and CLI equivalents |
-| [Pixel formats](https://github.com/noaione/jixelli-python/blob/master/docs/formats.md) | All 24 JXL and 21 JPEG layouts and buffer sizing |
+| [Pixel formats](https://github.com/noaione/jixelli-python/blob/master/docs/formats.md) | All 24 JXL, 21 jpegli and 9 jhm17 layouts and buffer sizing |
 | [Metadata & HDR](https://github.com/noaione/jixelli-python/blob/master/docs/metadata.md) | EXIF, XMP, ICC, Brotli boxes, HDR signalling, and gain maps |
 | [How it works](https://github.com/noaione/jixelli-python/blob/master/docs/how-it-works.md) | Crate architecture, C++ bridge, GIL handling, and wheel flavours |
 | [Metrics](https://github.com/noaione/jixelli-python/blob/master/docs/metrics.md) | SSIMULACRA2 scoring of decoded images |
@@ -207,6 +233,14 @@ for the complete option reference.
   AVX2 baseline (Haswell, 2013+), configured in `.cargo/config.toml`. The
   SIMD paths in `jixel` and `ssimu2-lite` still dispatch at runtime; drop the
   flags to build for older CPUs.
+- **jhm17 is 8-bit only:** the pure-Rust JPEG encoder
+  takes byte buffers and dimensions up to 65535; use `encode_jpeg` for 16-bit
+  and float input.
+- **Arithmetic JPEG is picky:** `arithmetic_coding=True` produces valid
+  SOF9/SOF10 files that `djpeg` and ImageMagick read, but Pillow's bundled
+  decoder fails once the image no longer fits its read buffer.
+- **Polish is slow:** `polish` decodes the image inside the encoder to judge
+  coefficient moves, around 6-9 seconds per megapixel versus milliseconds.
 
 ## Building from source
 
@@ -238,5 +272,6 @@ Code formatting and checks use `cargo fmt` and `cargo clippy` for Rust,
 ## License
 
 `jixelli` is licensed under **MPL-2.0**. The bundled encoders keep their own
-licenses: `jixel` is **Apache-2.0 / MIT**, and `jpegli-redux` is
-**BSD-3-Clause** (see `third_party/jpegli-redux/LICENSE`).
+licenses: `jixel` is **Apache-2.0 / MIT**, `jpegli-redux` is
+**BSD-3-Clause** (see `third_party/jpegli-redux/LICENSE`), and
+`jhm17` is **BSD-3-Clause OR Apache-2.0**.

@@ -2,10 +2,11 @@
 
 ## project
 
-`jixelli` is the Python front end for two encoders:
+`jixelli` is the Python front end for three encoders:
 
 - `jixel` (pure Rust) writes JPEG XL.
 - `jpegli-redux` (a C++ maintained fork of Google jpegli) writes JPEG.
+- `jhm17` (pure Rust) writes JPEG with rate-distortion optimized quantization.
 
 everything is encoding only. the input is an interleaved pixel buffer through the
 buffer protocol, the output is `bytes`. decoding belongs to the caller (libjxl,
@@ -30,8 +31,9 @@ these are direct instructions from the maintainer. follow them literally.
   `stuff/specific: changed thing`, lowercase words, no type prefixes like `feat:`.
   no body unless the change needs an explanation.
 - **split by encoder.** jxl specific code goes in `crates/jixelli/src/jxl/`, jpegli
-  specific code in `crates/jixelli/src/jpegli/`. shared helpers (buffers, options,
-  samples, errors) live directly in `crates/jixelli/src/`.
+  specific code in `crates/jixelli/src/jpegli/`, jhm17 specific code in
+  `crates/jixelli/src/jhm17/`. shared helpers (buffers, options, samples, errors)
+  live directly in `crates/jixelli/src/`.
 - **format with the project tools.** clang-format for C/C++ (`.clang-format` at the
   root, `third_party/*` ignored), `cargo fmt --all` for Rust, `ruff check` and
   `ruff format` for Python, `pyrefly` for types. install them into `.venv` at the
@@ -71,8 +73,9 @@ these are direct instructions from the maintainer. follow them literally.
 - `crates/jixelli/src/options.rs`: dict accessors, unknown-key detection and choice
   tables. every option name lives in `JXL_KEYS` or `JPEG_KEYS` in the matching
   `config.rs`.
-- `crates/jixelli/src/jxl/` and `crates/jixelli/src/jpegli/`: formats, config, encode,
-  and the jxl-only extras (gain maps, brotli, transcoding, fast lossless).
+- `crates/jixelli/src/jxl/`, `crates/jixelli/src/jpegli/` and
+  `crates/jixelli/src/jhm17/`: formats, config, encode, and the jxl-only extras
+  (gain maps, brotli, transcoding, fast lossless).
 - `crates/jixelli/src-maturin/jixelli/`: the python package. dataclasses in
   `jxl.py`/`jpeg.py`, enums in `enums.py`, exceptions re-exported in `errors.py`,
   lazy helpers in `_util.py`, the pillow facade in `pillow.py`, the native stub in
@@ -205,3 +208,10 @@ cd crates/jixelli
 - metrics: both images need the same size, at least 8x8, and three channels.
   `ssimulacra2` returns 100 for identical images; never clip or round it before
   comparing thresholds.
+- jhm17 takes 8-bit buffers only and dimensions up to 65535; its `quality` is
+  a different scale from jpegli's (q90 sits near jpegli q92). arithmetic JPEG
+  is opt-in because Pillow's bundled decoder fails on larger arithmetic images,
+  and `polish` costs 6-9 seconds per megapixel.
+- jhm17 defaults were measured on the sandbox photograph with `ssimulacra2`
+  and `butteraugli_main`: quality 90, optimized progressive script, improved
+  detection model tables, RDO on. re-measure before changing them.

@@ -73,3 +73,6 @@ CHANGELOG-GENERATED.md
 
 # gh CLI cache used by agents
 .gh-*
+
+# Testing stuff
+sandbox/

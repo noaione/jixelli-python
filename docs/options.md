@@ -327,6 +327,84 @@ switches the output colour space to RGB.
 where the length includes the two length bytes. Malformed input raises
 `jixelli.JpegliError`.
 
+## JPEG (jhm17): quality and size
+
+jhm17 is the second JPEG encoder: pure Rust with rate-distortion optimized
+quantization. It takes 8-bit buffers only and has its own option vocabulary, so
+`quality` is the only rate control - there is no distance, target size or PSNR
+search.
+
+```python
+jixelli.encode_jhm17(pixels, width, height, jixelli.Jhm17Options(quality=90))
+```
+
+| Option | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `quality` | int | `90` | 1..=100, the only rate control |
+| `rdo` | bool | `True` | rate-distortion optimized quantization; `False` writes ~9% larger files |
+| `quantization_table` | str | `improved_detection_model` | table preset, see below |
+| `quantization_table_chroma` | str | luma table | separate chroma table |
+
+The default quality was chosen against jpegli on a 4660x2537 photograph: q90
+measures SSIMULACRA2 86 and butteraugli 0.62, close to jpegli q92, with files
+about 5% larger at matched quality. jpegli remains the smaller encoder; jhm17
+adds the tuning knobs below.
+
+| Quantization table | Notes |
+| --- | --- |
+| `improved_detection_model` | default; beats Annex K at matched rate |
+| `default` | Annex K |
+| `flat` | every coefficient equal |
+| `ms_ssim` | tuned for MS-SSIM |
+| `psnr_hvs` | tuned for PSNR-HVS |
+| `imagemagick` | ImageMagick table |
+| `klein_silverstein_carney` | 1992 human vision model |
+| `dental_xrays` | DCTune dental X-rays |
+| `visual_detection_model` | 1993 visual detection model |
+
+## JPEG (jhm17): layout and progression
+
+| Option | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `format` | str | `"rgb"` | nine 8-bit layouts, see [formats.md](formats.md) |
+| `chroma_subsampling` | str | `"auto"` | `444`, `440`, `422`, `420`, `411`, `410` |
+| `chroma_subsampling_method` | str | `average` | `average` (libjpeg box filter) or `nearest` |
+| `progressive` | str | `"optimized"` | `off`, `standard`, `optimized`, `spectral` |
+| `progressive_scans` | int | none | 2..=64; required by `spectral`, and implies it when given alone |
+| `optimize_huffman` | bool | `True` | optimize the Huffman tables |
+| `arithmetic_coding` | bool | `False` | SOF9/SOF10 arithmetic JPEG |
+| `restart_interval` | int | `0` | MCUs between restart markers, 0..=65535 |
+| `sample_precision` | str | `all` | `integer`, `luma` or `all` RGB to YCbCr precision |
+
+Automatic subsampling is 4:2:0 below quality 90 and 4:4:4 from 90 upwards. The
+optimized script is about 3.5% smaller than sequential at the same quality and
+matches what `JpegOptions.progressive_level=2` does for jpegli. 4:1:1 and
+4:1:0 (`411`, `410`) are legal but not decodable by every reader.
+
+## JPEG (jhm17): metadata and polish
+
+| Option | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `dpi` | (int, int) | none | both values > 0 |
+| `density_unit` | str | `"inch"` | `aspect`, `inch`, `cm` |
+| `icc_profile` | bytes | none | up to 16,707,345 bytes |
+| `exif` | bytes | none | TIFF payload, up to 65,528 bytes |
+| `app_segments` | list[(int, bytes)] | none | segment number 1..=15, payload up to 65,534 bytes |
+| `polish` | str | `off` | `greedy`, `trellis`, `trellis_greedy` |
+| `auto_chroma_scale` | bool | `True` | refine the chroma steps on saturated reds |
+
+`polish` judges coefficient moves on the decoded image with SSIMULACRA2 and
+ColorVideoVDP. It is much slower - around 6-9 seconds per megapixel against
+milliseconds for a plain encode - and buys 4-9% smaller files. It only runs for
+`format="rgb"` with 4:4:4 or 4:2:0 sampling; other combinations raise
+`ValueError` instead of being silently skipped.
+
+Arithmetic JPEG is 7-14% smaller but poorly supported by readers: libjpeg-turbo's
+`djpeg` and ImageMagick decode it, while Pillow's bundled decoder fails on any
+image that does not fit its read buffer (it failed at 1024x1024 even for
+`cjpeg -arithmetic` output).
+
+
 ## Validation summary
 
 | Setting | Accepted |
@@ -347,6 +425,10 @@ where the length includes the two length bytes. Malformed input raises
 | JPEG `color_shift_correction` | 0..=1 |
 | JPEG `restart_interval` | 0..=65535 |
 | both | width/height non-zero; JPEG adds an upper bound of 65500 |
+| jhm17 `quality` | 1..=100 |
+| jhm17 `progressive_scans` | 2..=64 |
+| jhm17 `app_segments` | numbers 1..=15, payload <= 65,534 bytes |
+| jhm17 | width/height non-zero; upper bound 65535 |
 
 ## Relation to cjxl and cjpegli
 

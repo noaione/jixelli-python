@@ -118,6 +118,27 @@ wide = array("H", [32768] * (8 * 8 * 3))       # rgb16, mid grey
 data = jixelli.encode_jpeg(wide, 8, 8, format="rgb16", quality=90)
 ```
 
+## jhm17 formats
+
+The second JPEG encoder takes nine 8-bit layouts. Alpha is ignored, and
+`cmyk_as_ycck` converts CMYK to YCCK inside the encoder.
+
+| Format | Channels | Notes |
+| --- | --- | --- |
+| `gray` | 1 | grayscale |
+| `rgb` | 3 | converted to YCbCr |
+| `rgba` | 4 | alpha dropped |
+| `bgr` | 3 | channel order reversed on input |
+| `bgra` | 4 | alpha dropped |
+| `ycbcr` | 3 | already converted, no colour transform |
+| `cmyk` | 4 | Adobe APP14 written |
+| `cmyk_as_ycck` | 4 | converted to YCbCrK |
+| `ycck` | 4 | YCbCrK, Adobe APP14 written |
+
+There are no 16-bit or float layouts: jhm17 is byte only, use
+`jixelli.encode_jpeg` for those.
+
+
 ## 10-bit and 12-bit samples
 
 The 10-bit and 12-bit formats still use 16-bit words; the encoder reads the low

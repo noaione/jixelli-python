@@ -108,6 +108,21 @@ small = jixelli.encode_jpeg(pixels, 32, 32, target_size=4000)
 sharp = jixelli.encode_jpeg(pixels, 32, 32, psnr_target=42.0)
 ```
 
+## Encode JPEG with jhm17
+
+The pure-Rust JPEG encoder takes the same buffers, has its own option set and
+defaults to quality 90 with the optimized progressive script:
+
+```python
+import jixelli
+
+jpeg = jixelli.encode_jhm17(pixels, 32, 32, quality=90)
+smallest = jixelli.encode_jhm17(pixels, 32, 32, polish="trellis_greedy")
+```
+
+`polish` is much slower than a plain encode and only applies to `format="rgb"`
+with 4:4:4 or 4:2:0 sampling. See [options.md](options.md) for the full list.
+
 JPEG output is baseline (`progressive_level=0`) or progressive (level 1 or 2,
 default 2), always 8 bits per sample.
 

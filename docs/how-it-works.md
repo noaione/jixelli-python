@@ -14,8 +14,10 @@ The package is two encoders, two languages, one Python module.
         src/                  the pyo3 module (Rust)
           jxl/                jixel-specific: formats, config, gain maps, ...
           jpegli/             jpegli-specific: formats, config, encode
+          jhm17/              jhm17-specific: formats, config, encode
           buffer.rs           buffer-protocol helpers
           options.rs          dict option helpers
+          metrics.rs          ssimulacra2 over decoded RGB
         src-maturin/jixelli/  the Python package (dataclasses, enums, stubs)
         tests/                pytest suite, decodes with djxl when available
     third_party/jpegli-redux  git submodule (with its own submodules)
@@ -60,6 +62,21 @@ Python -> Rust (pyo3) -> jpegli-bridge (Rust) -> bridge.cc (C++) -> jpegli-stati
   `jixelli_jpeg_result`); the Rust side mirrors them with `#[repr(C)]` and validates
   everything before the call.
 
+
+## JPEG: jhm17 in pure Rust
+
+`jhm17` is a Rust JPEG encoder with rate-distortion optimized quantization,
+so it needs no C bridge: the options are applied to an `Encoder` builder and the
+encode writes into a `Vec<u8>` with the GIL released.
+
+- `crates/jixelli/src/jhm17/` holds the formats, the options and the entry
+  point, next to the jpegli binding.
+- The `polish` feature pulls `ssimu2-lite` and `cvvdp-lite`, the same metric
+  crates `jixel` already uses, and decodes its own output to judge coefficient
+  moves.
+- Input is 8-bit only and the dimensions are 16-bit, so at most 65535 pixels per
+  side, one less than the 65500 limit the jpegli bridge enforces.
+
 jpegli-redux has one rough edge: it allocates its compressor master structure without
 running a constructor, so `chroma_subsampling_set_by_cli` is uninitialised and jpegli's
 "4:2:0 at medium quality" heuristic randomly does nothing. The bridge applies that
@@ -69,12 +86,15 @@ documented rule itself, which makes automatic subsampling deterministic.
 
 | File | Role |
 | --- | --- |
-| `lib.rs` | the `#[pymodule]` entry point, registers the JXL, JPEG, error and version items |
+| `lib.rs` | the `#[pymodule]` entry point, registers the JXL, JPEG, metric, error and version items |
 | `buffer.rs` | `with_u8`/`with_u16`/`with_f32`: length, contiguity and dtype checks, then the encode |
 | `options.rs` | dict accessors, unknown-option detection, choice tables |
-| `errors.rs` | `EncodeError`, `JxlEncodeError`, `JpegliError` |
+| `errors.rs` | `EncodeError`, `JxlEncodeError`, `JpegliError`, `Jhm17Error` |
 | `sample.rs` | sample type enum |
 | `jxl/` | formats, config, encode, gain maps, Brotli, transcoding, fast lossless |
+| `jpegli/` | jpegli formats, config and the C bridge encode |
+| `jhm17/` | jhm17 formats, config and encode |
+| `metrics.rs` | `ssimulacra2` over two decoded RGB buffers |
 | `jpegli/` | formats, config, encode, version |
 
 Everything the native module accepts is a dict plus explicit width and height. That
