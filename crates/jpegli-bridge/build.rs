@@ -1,0 +1,307 @@
+use std::env;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Sanitizer {
+    Address,
+    Leak,
+    Thread,
+    Undefined,
+}
+
+impl Sanitizer {
+    fn detect(target: &str) -> Result<Option<Self>, String> {
+        let mut enabled = Vec::new();
+
+        if env::var_os("CARGO_FEATURE_ASAN").is_some() {
+            enabled.push(Sanitizer::Address);
+        }
+        if env::var_os("CARGO_FEATURE_LSAN").is_some() {
+            enabled.push(Sanitizer::Leak);
+        }
+        if env::var_os("CARGO_FEATURE_TSAN").is_some() {
+            enabled.push(Sanitizer::Thread);
+        }
+        if env::var_os("CARGO_FEATURE_UBSAN").is_some() {
+            enabled.push(Sanitizer::Undefined);
+        }
+
+        if enabled.len() > 1 {
+            return Err("more than one sanitizer feature enabled; choose exactly one".to_string());
+        }
+
+        let sanitizer = enabled.into_iter().next();
+
+        if let Some(choice) = sanitizer {
+            if target.contains("windows-msvc") {
+                return Err(format!(
+                    "{} sanitizer is not supported on MSVC targets",
+                    choice.display_name()
+                ));
+            }
+
+            if target.contains("apple") && matches!(choice, Sanitizer::Leak) {
+                return Err(format!(
+                    "{} sanitizer is not available on Apple targets",
+                    choice.display_name()
+                ));
+            }
+        }
+
+        Ok(sanitizer)
+    }
+
+    fn display_name(self) -> &'static str {
+        match self {
+            Sanitizer::Address => "AddressSanitizer",
+            Sanitizer::Leak => "LeakSanitizer",
+            Sanitizer::Thread => "ThreadSanitizer",
+            Sanitizer::Undefined => "UndefinedBehaviorSanitizer",
+        }
+    }
+
+    fn compile_flags(self) -> &'static [&'static str] {
+        match self {
+            Sanitizer::Address => &["-fsanitize=address", "-fno-omit-frame-pointer"],
+            Sanitizer::Leak => &["-fsanitize=leak", "-fno-omit-frame-pointer"],
+            Sanitizer::Thread => &["-fsanitize=thread"],
+            Sanitizer::Undefined => &["-fsanitize=undefined"],
+        }
+    }
+
+    fn link_args(self) -> &'static [&'static str] {
+        match self {
+            Sanitizer::Address => &["-fsanitize=address"],
+            Sanitizer::Leak => &["-fsanitize=leak"],
+            Sanitizer::Thread => &["-fsanitize=thread"],
+            Sanitizer::Undefined => &["-fsanitize=undefined"],
+        }
+    }
+}
+
+fn main() {
+    println!("cargo:rerun-if-changed=ffi/bridge.h");
+    println!("cargo:rerun-if-changed=ffi/bridge.cc");
+    println!("cargo:rerun-if-env-changed=JPEGLI_SRC");
+
+    let target = env::var("TARGET").expect("TARGET not set");
+    let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
+    let jpegli_src = resolve_jpegli_source(&manifest_dir);
+
+    if !jpegli_src.join("lib/CMakeLists.txt").is_file() {
+        panic!(
+            "jpegli-redux sources not found at {}.\nFetch the vendored encoder first:\n\n    git submodule update --init --recursive --depth 1\n",
+            jpegli_src.display()
+        );
+    }
+
+    emit_git_sha_version(&jpegli_src);
+
+    let sanitizer = Sanitizer::detect(&target)
+        .unwrap_or_else(|err| panic!("sanitizer configuration error: {err}"));
+
+    if let Some(selected) = sanitizer {
+        println!(
+            "cargo:warning=Enabling {} instrumentation",
+            selected.display_name()
+        );
+    }
+
+    let profile = env::var("PROFILE").unwrap_or_else(|_| "debug".to_string());
+    let cmake_build_type = if profile == "debug" { "Debug" } else { "Release" };
+
+    let wants_static_crt = env::var("CARGO_CFG_TARGET_FEATURE")
+        .unwrap_or_default()
+        .split(',')
+        .any(|f| f == "crt-static");
+
+    // Only the encoder is linked in. Every optional component that would drag
+    // in extra third-party sources is disabled explicitly; the fork renamed
+    // libjxl's JPEGXL_* options to JPEGLI_*.
+    let mut cfg = cmake::Config::new(&jpegli_src);
+    cfg.profile(cmake_build_type)
+        .define("JPEGLI_ENABLE_TOOLS", "OFF")
+        .define("JPEGLI_ENABLE_DEVTOOLS", "OFF")
+        .define("JPEGLI_ENABLE_JPEGLI_LIBJPEG", "OFF")
+        .define("JPEGLI_INSTALL_JPEGLI_LIBJPEG", "OFF")
+        .define("JPEGLI_ENABLE_SJPEG", "OFF")
+        .define("JPEGLI_ENABLE_OPENEXR", "OFF")
+        .define("JPEGLI_ENABLE_JNI", "OFF")
+        .define("JPEGLI_ENABLE_DOXYGEN", "OFF")
+        .define("JPEGLI_ENABLE_MANPAGES", "OFF")
+        .define("JPEGLI_ENABLE_BENCHMARK", "OFF")
+        .define("JPEGLI_ENABLE_FUZZERS", "OFF")
+        .define("JPEGLI_ENABLE_SKCMS", "OFF")
+        .define("JPEGLI_ENABLE_COVERAGE", "OFF")
+        .define("JPEGLI_ENABLE_LTO", "OFF")
+        .define("JPEGLI_ENABLE_WASM_THREADS", "OFF")
+        .define("JPEGLI_FORCE_SYSTEM_HWY", "OFF")
+        .define("JPEGLI_FORCE_SYSTEM_LCMS2", "OFF")
+        .define("JPEGLI_FORCE_SYSTEM_GTEST", "OFF")
+        .define("JPEGLI_ENABLE_HWY_AVX3", "ON")
+        .define("JPEGLI_ENABLE_HWY_AVX3_SPR", "ON")
+        .define("JPEGLI_ENABLE_HWY_AVX3_ZEN4", "ON")
+        .define("JPEGLI_ENABLE_HWY_AVX3_SSSE3", "ON")
+        .define("BUILD_SHARED_LIBS", "OFF")
+        .define("BUILD_TESTING", "OFF")
+        .define("CMAKE_POLICY_VERSION_MINIMUM", "3.5")
+        .build_target("jpegli-static");
+
+    if cfg!(target_os = "windows") {
+        let rt_lib = if wants_static_crt {
+            "MultiThreaded"
+        } else {
+            "MultiThreadedDLL"
+        };
+        cfg.define("CMAKE_MSVC_RUNTIME_LIBRARY", rt_lib);
+    }
+
+    if let Some(s) = sanitizer {
+        apply_sanitizer_to_cmake(&mut cfg, s);
+    }
+
+    let dst = cfg.build();
+
+    let build_root = dst.join("build");
+    let lib_dir = build_root.join("lib");
+    let hwy_dir = build_root.join("third_party/highway");
+
+    println!("cargo:rustc-link-search=native={}", lib_dir.display());
+    println!("cargo:rustc-link-search=native={}", hwy_dir.display());
+    println!("cargo:rustc-link-search=native={}", dst.display());
+    if env::consts::OS == "windows" {
+        println!(
+            "cargo:rustc-link-search=native={}",
+            lib_dir.join(cmake_build_type).display()
+        );
+        println!(
+            "cargo:rustc-link-search=native={}",
+            hwy_dir.join(cmake_build_type).display()
+        );
+    }
+
+    emit_system_library_hints();
+
+    println!("cargo:rustc-link-lib=static=jpegli-static");
+    println!("cargo:rustc-link-lib=static=hwy");
+
+    compile_bridge(
+        &manifest_dir,
+        &jpegli_src,
+        &build_root,
+        sanitizer,
+        wants_static_crt,
+    );
+}
+
+/// The bridge is compiled against the generated public headers (jpeglib.h from
+/// libjpeg-turbo) plus the jpegli source root for lib/jpegli/encode.h.
+fn compile_bridge(
+    manifest_dir: &Path,
+    jpegli_src: &Path,
+    build_root: &Path,
+    sanitizer: Option<Sanitizer>,
+    wants_static_crt: bool,
+) {
+    let generated_include = build_root.join("lib/include/jpegli");
+
+    let mut build = cc::Build::new();
+    build
+        .cpp(true)
+        .file(manifest_dir.join("ffi/bridge.cc"))
+        .include(manifest_dir.join("ffi"))
+        .include(&generated_include)
+        .include(jpegli_src)
+        .include(jpegli_src.join("third_party/highway"))
+        .define("WIN32_LEAN_AND_MEAN", None)
+        .define("NOMINMAX", None)
+        .flag_if_supported("-std=c++20")
+        .flag_if_supported("/std:c++20")
+        .flag_if_supported("-Wno-unused-parameter")
+        .flag_if_supported("-Wno-unused-variable")
+        .flag_if_supported("-Wno-unused-function")
+        .flag_if_supported("-Wno-deprecated-declarations");
+
+    // Force static or dynamic CRT linkage based on Rust's own settings.
+    if wants_static_crt {
+        build.flag_if_supported("/MT");
+    } else {
+        build.flag_if_supported("/MD");
+    }
+
+    if let Some(s) = sanitizer {
+        apply_sanitizer_to_cc(&mut build, s);
+    }
+
+    build.compile("jixelli_jpegli_bridge");
+}
+
+fn emit_system_library_hints() {
+    if cfg!(target_os = "macos") {
+        println!("cargo:rustc-link-lib=c++");
+    } else if cfg!(target_os = "linux") {
+        println!("cargo:rustc-link-lib=stdc++");
+    }
+
+    if cfg!(target_os = "windows") {
+        if let Ok(root) = env::var("VCPKG_ROOT") {
+            let triplet =
+                env::var("VCPKG_DEFAULT_TRIPLET").unwrap_or("x64-windows-static".to_string());
+            let lib_path = PathBuf::from(root)
+                .join("installed")
+                .join(triplet)
+                .join("lib");
+            println!("cargo:rustc-link-search=native={}", lib_path.display());
+        }
+    }
+}
+
+fn apply_sanitizer_to_cmake(cfg: &mut cmake::Config, sanitizer: Sanitizer) {
+    for flag in sanitizer.compile_flags() {
+        cfg.cflag(flag);
+        cfg.cxxflag(flag);
+    }
+
+    let link_flags = sanitizer.link_args();
+    if !link_flags.is_empty() {
+        let joined = link_flags.join(" ");
+        cfg.define("CMAKE_EXE_LINKER_FLAGS", &joined);
+        cfg.define("CMAKE_SHARED_LINKER_FLAGS", &joined);
+        cfg.define("CMAKE_MODULE_LINKER_FLAGS", &joined);
+    }
+}
+
+fn apply_sanitizer_to_cc(build: &mut cc::Build, sanitizer: Sanitizer) {
+    for flag in sanitizer.compile_flags() {
+        build.flag(flag);
+    }
+}
+
+fn resolve_jpegli_source(manifest_dir: &Path) -> PathBuf {
+    if let Some(explicit) = env::var_os("JPEGLI_SRC") {
+        return PathBuf::from(explicit);
+    }
+
+    manifest_dir.join("../../third_party/jpegli-redux")
+}
+
+fn emit_git_sha_version(jpegli_src: &Path) {
+    if !jpegli_src.join(".git").exists() {
+        return;
+    }
+
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(jpegli_src)
+        .arg("rev-parse")
+        .arg("HEAD")
+        .output();
+
+    if let Ok(output) = output
+        && output.status.success()
+        && let Ok(sha) = String::from_utf8(output.stdout)
+    {
+        println!("cargo:rustc-env=JIXELLI_JPEGLI_GIT_SHA={}", sha.trim());
+    }
+}
