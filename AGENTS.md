@@ -202,9 +202,14 @@ cd crates/jixelli
 - the sandbox may block uv's default cache. set `UV_CACHE_DIR` inside the workspace
   when a command fails on cache permissions.
 - x86-64 builds get the AVX2 baseline from `.cargo/config.toml`
-  (`-C target-feature=+avx2,+fma,+bmi1,+bmi2,+popcnt`). that makes the wheels
+  (`-C target-feature=+avx2,+bmi1,+bmi2,+popcnt`). that makes the wheels
   AVX2-only. aarch64 needs nothing because NEON is its baseline. the SIMD
   kernels in `jixel` and `ssimu2-lite` still dispatch at runtime.
+- never add `+fma` to the x86-64 rustflags: jixel 0.5.14's
+  `#[cfg(target_feature = "fma")]` branch calls the fma intrinsics outside an
+  unsafe block, so a global `+fma` fails to compile with E0133 on linux and
+  windows (it only builds on arm64 hosts, which is why local mac builds hide
+  it). drop it from the flags, not the dependency.
 - metrics: both images need the same size, at least 8x8, and three channels.
   `ssimulacra2` returns 100 for identical images; never clip or round it before
   comparing thresholds.

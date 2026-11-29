@@ -30,9 +30,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - **x86-64 builds use the AVX2 baseline** (Haswell, 2013+) through
-  `.cargo/config.toml` (`-C target-feature=+avx2,+fma,+bmi1,+bmi2,+popcnt`).
+  `.cargo/config.toml` (`-C target-feature=+avx2,+bmi1,+bmi2,+popcnt`).
   Wheels and local x86-64 builds therefore require AVX2; `jixel` and
-  `ssimu2-lite` still dispatch their SIMD paths at runtime.
+  `ssimu2-lite` still dispatch their SIMD paths at runtime. `fma` stays out of
+  the baseline because `jixel` 0.5.14 does not compile with it as a global
+  target feature.
 
 ## [0.0.1] - 2026-11-29
 
