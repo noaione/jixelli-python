@@ -141,11 +141,12 @@ uv venv .venv --python 3.12
 uv pip install --python .venv maturin pytest numpy pillow
 
 cd crates/jixelli
-VIRTUAL_ENV=../../.venv uv run --no-project --python ../../.venv maturin develop
+VIRTUAL_ENV="$PWD/../../.venv" \
+  uv run --no-project --python "$PWD/../../.venv" maturin develop
 uv run --no-project --python ../../.venv python -m pytest -q
 ```
 
-The first build compiles highway, libjpeg-turbo, lcms and jpegli; expect a few
+The first build compiles highway and jpegli; expect a few
 minutes. Rust formatting uses `cargo fmt`, C++ uses the repository
 `.clang-format`, Python uses `ruff` and `pyrefly` (configs are in
 `crates/jixelli/pyproject.toml`).

@@ -38,7 +38,7 @@ jixelli.JxlOptions(
 | Option | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `format` | str | `"rgb8"` | input layout, see [formats.md](formats.md) |
-| `quality` | float | none | libjpeg-style quality, `(0, 100]`; mapped through `jpegli_quality_to_distance` |
+| `quality` | float | none | libjpeg-style quality, `(0, 100]`; mapped onto a distance by the encoder |
 | `distance` | float | `1.0` | butteraugli distance, finite and > 0, lower is better |
 | `lossless` | bool | `False` | modular lossless; distance is irrelevant |
 | `near_lossless` | int | `0` | allowed code-value error for lossless encodes |

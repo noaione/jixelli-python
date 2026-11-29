@@ -129,13 +129,14 @@ sources live in a git submodule that a source distribution would not carry.
 ```bash
 git submodule update --init --recursive
 cd crates/jixelli
-VIRTUAL_ENV=../../.venv uv run --no-project --python ../../.venv maturin develop
+VIRTUAL_ENV="$PWD/../../.venv" \
+  uv run --no-project --python "$PWD/../../.venv" maturin develop
 uv run --no-project --python ../../.venv python -m pytest -q
 ```
 
 The pytest suite never requires libjxl: tests that decode their own output are
-skipped when `djxl` is not on `PATH`. Rust-side marker tests live in
-`crates/jpegli-bridge/tests` and run with `cargo test -p jpegli-bridge`.
+skipped when `djxl` is not on `PATH`. `cargo test -p jpegli-bridge` runs the
+bridge crate's own Rust-side checks.
 
 Quality gates used by CI: `cargo fmt`, `cargo clippy -D warnings`, `ruff check`,
 `ruff format --check` and `pyrefly check`.
