@@ -92,7 +92,7 @@ def test_explicit_format_mismatch_is_rejected() -> None:
 
 def test_non_image_rejected() -> None:
     with pytest.raises(TypeError, match="PIL"):
-        pillow_integration.encode_jxl(b"\x00" * 12)
+        pillow_integration.encode_jxl(b"\x00" * 12)  # pyrefly: ignore[bad-argument-type]
 
 
 @requires_djxl
