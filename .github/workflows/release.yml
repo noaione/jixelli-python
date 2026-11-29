@@ -142,7 +142,7 @@ jobs:
             -i "$(uv python find ${{ matrix.python }})"
 
       - name: upload the wheel
-        uses: actions/upload-artifact@v8
+        uses: actions/upload-artifact@v7
         with:
           name: wheel-${{ matrix.target.name }}-py${{ matrix.python }}
           path: dist/*.whl
