@@ -98,7 +98,7 @@ dependencies = [
 
 [[package]]
 name = "jixelli"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "brotli",
  "jhm17",
@@ -110,7 +110,7 @@ dependencies = [
 
 [[package]]
 name = "jpegli-bridge"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "cc",
  "cmake",

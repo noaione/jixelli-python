@@ -15,7 +15,7 @@ Python 3.12 or newer. Check the build:
 ```python
 import jixelli
 
-print(jixelli.__version__)  # 0.0.1
+print(jixelli.__version__)  # 0.0.2
 print(jixelli.__build_info__)  # jixelli, jpegli, git sha, libjpeg version, python
 print(jixelli.jpegli_version())  # JpegliVersion(version='0.1.0', ...)
 ```
