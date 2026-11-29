@@ -109,7 +109,11 @@ fn main() {
     }
 
     let profile = env::var("PROFILE").unwrap_or_else(|_| "debug".to_string());
-    let cmake_build_type = if profile == "debug" { "Debug" } else { "Release" };
+    let cmake_build_type = if profile == "debug" {
+        "Debug"
+    } else {
+        "Release"
+    };
 
     let wants_static_crt = env::var("CARGO_CFG_TARGET_FEATURE")
         .unwrap_or_default()
@@ -244,16 +248,15 @@ fn emit_system_library_hints() {
         println!("cargo:rustc-link-lib=stdc++");
     }
 
-    if cfg!(target_os = "windows") {
-        if let Ok(root) = env::var("VCPKG_ROOT") {
-            let triplet =
-                env::var("VCPKG_DEFAULT_TRIPLET").unwrap_or("x64-windows-static".to_string());
-            let lib_path = PathBuf::from(root)
-                .join("installed")
-                .join(triplet)
-                .join("lib");
-            println!("cargo:rustc-link-search=native={}", lib_path.display());
-        }
+    if cfg!(target_os = "windows")
+        && let Ok(root) = env::var("VCPKG_ROOT")
+    {
+        let triplet = env::var("VCPKG_DEFAULT_TRIPLET").unwrap_or("x64-windows-static".to_string());
+        let lib_path = PathBuf::from(root)
+            .join("installed")
+            .join(triplet)
+            .join("lib");
+        println!("cargo:rustc-link-search=native={}", lib_path.display());
     }
 }
 

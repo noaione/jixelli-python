@@ -32,6 +32,9 @@ jixel = { version = "0.5.14", default-features = false, features = [
 # Error handling
 thiserror = "2.0.21"
 
+# Metadata compression
+brotli = "9.1"
+
 # Build tools
 cc = "1.10.0"
 cmake = "0.1.58"

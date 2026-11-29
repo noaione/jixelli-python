@@ -349,14 +349,13 @@ impl JpegConfig {
         self.encode_samples(pixels.as_ptr().cast::<u8>(), pixels.len(), DataType::F32)
     }
 
-    /// X_dpi/Y_dpi and the derived distance for a quality setting.
+    /// The butteraugli distance the configuration resolves to (quality is
+    /// mapped through jpegli's quality-to-distance table).
     pub fn effective_distance(&self) -> f32 {
         if let Some(quality) = self.quality {
             ffi::quality_to_distance(quality)
-        } else if let Some(distance) = self.distance {
-            distance
         } else {
-            1.0
+            self.distance.unwrap_or(1.0)
         }
     }
 
@@ -455,10 +454,10 @@ impl JpegConfig {
         if self.smoothing_factor > 100 {
             return Err(invalid("smoothing_factor must be in 0..=100"));
         }
-        if let Some((x, y)) = self.dpi {
-            if x == 0 || y == 0 {
-                return Err(invalid("dpi values must be greater than zero"));
-            }
+        if let Some((x, y)) = self.dpi
+            && (x == 0 || y == 0)
+        {
+            return Err(invalid("dpi values must be greater than zero"));
         }
         if let Some(unit) = self.density_unit
             && unit > 2
@@ -619,8 +618,7 @@ fn validate_app_markers(markers: &[u8]) -> Result<(), JpegError> {
             return Err(invalid("incomplete APP marker header"));
         }
         let marker = markers[pos + 1];
-        let segment_len =
-            ((markers[pos + 2] as usize) << 8) + markers[pos + 3] as usize + 2;
+        let segment_len = ((markers[pos + 2] as usize) << 8) + markers[pos + 3] as usize + 2;
         if markers[pos] != 0xff || !(0xe0..=0xef).contains(&marker) {
             return Err(invalid("invalid APP marker segment"));
         }

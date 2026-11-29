@@ -1,14 +1,37 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
+//! jixelli native module: JPEG XL (jixel) and JPEG (jpegli) encoders.
+//!
+//! The Python-facing API lives in the jixelli package; this module only
+//! validates buffers and option dictionaries and hands the work to the Rust
+//! encoders with the GIL released.
+
+mod buffer;
+mod errors;
+mod jpegli;
+mod jxl;
+mod options;
+mod sample;
+
+use pyo3::prelude::*;
+use pyo3::types::PyDict;
+
+/// Encoder versions and build information.
+fn build_info(py: Python<'_>) -> PyResult<Py<PyDict>> {
+    let dictionary = PyDict::new(py);
+    dictionary.set_item("jixelli", env!("CARGO_PKG_VERSION"))?;
+    let version = jpegli_bridge::get_version();
+    dictionary.set_item("jpegli", version.version_string())?;
+    dictionary.set_item("jpegli_git_sha", version.git_sha)?;
+    dictionary.set_item("libjpeg_version", version.libjpeg_version)?;
+    dictionary.set_item("python", Python::version_str())?;
+    Ok(dictionary.unbind())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
+#[pymodule]
+fn _jixelli(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add("__version__", env!("CARGO_PKG_VERSION"))?;
+    module.add("__build_info__", build_info(module.py())?)?;
+    jxl::register(module)?;
+    jpegli::register(module)?;
+    errors::register(module)?;
+    Ok(())
 }
