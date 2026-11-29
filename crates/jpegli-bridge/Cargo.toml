@@ -1,0 +1,25 @@
+[package]
+name = "jpegli-bridge"
+version = "0.0.1"
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+description = "Simple bridge to jpegli"
+readme = "README.md"
+
+[dependencies]
+thiserror.workspace = true
+
+[features]
+default = []
+asan = []
+lsan = []
+tsan = []
+ubsan = []
+
+[build-dependencies]
+cc.workspace = true
+cmake.workspace = true

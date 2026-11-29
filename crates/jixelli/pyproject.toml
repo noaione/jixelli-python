@@ -1,0 +1,122 @@
+[project]
+name = "jixelli"
+description = "Safe Python bindings to jixel and jpegli-redux project"
+authors = [
+    {name = "noaione", email = "noaione@n4o.xyz"},
+]
+maintainers = [
+    {name = "serik.at collective", email = "intra@serik.at"},
+    {name = "noaione", email = "noaione@n4o.xyz"},
+]
+license = "MPL-2.0"
+keywords = ["jpegli", "jxl", "jixel", "encoder"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Libraries",
+    "License :: OSI Approved :: MPL 2.0 License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Programming Language :: Python :: Free Threading",
+    "Programming Language :: Python :: Free Threading :: 2 - Beta",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: Rust",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS",
+    "Typing :: Typed",
+]
+requires-python = ">=3.12"
+readme = { file = "../../README.md", content-type = "text/markdown" }
+dynamic = ["version"]
+
+[project.urls]
+homepage = "https://github.com/noaione/jixelli-python"
+repository = "https://github.com/noaione/jixelli-python.git"
+issues = "https://github.com/noaione/jixelli-python/issues"
+changelog = "https://github.com/noaione/jixelli-python/blob/master/CHANGELOG.md"
+
+[build-system]
+requires = ["maturin>=1.9.2,<2"]
+build-backend = "maturin"
+
+[tool.maturin]
+python-source = "src-maturin"
+module-name = "jixelli._jixelli"
+bindings = "pyo3"
+include = ["LICENSE"]
+
+[tool.ruff]
+line-length = 120
+extend-exclude = [
+    "env",
+    "venv",
+    ".pytest_cache",
+    ".venv",
+    "__pycache__",
+    ".git",
+    ".mypy_cache",
+    ".vscode",
+    ".ruff_cache",
+    "**/Lib/**",
+    "dist",
+    "build",
+    "_templates",
+    "tools",
+]
+target-version = "py312"
+
+[tool.ruff.format]
+preview = true
+indent-style = "space"
+quote-style = "double"
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "W",
+    "I",
+    "N",
+    "S",
+    "B",
+    "T",
+    "Q",
+    "D",
+    "RUF",
+    "COM",
+    "PTH",
+    "ASYNC"
+]
+ignore = [
+    "whitespace-before-punctuation",
+    "undefined-local-with-import-star-usage",
+    "undefined-local-with-import-star",
+    "forward-annotation-syntax-error",
+    "non-lowercase-variable-in-function",
+    "missing-trailing-comma",
+    "missing-trailing-period",  # first line should be period, most of my docstring will be LICENSE header so no thanks
+    "blank-line-after-function",
+    "non-imperative-mood",
+    "CPY",
+]
+preview = true
+extend-ignore = ["D", "subprocess-without-shell-equals-true", "suspicious-subprocess-import", "print"] # D -> Docstring missing for public function or method
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+ignore-decorators = ["typing.overload"]
+
+[tool.ruff.lint.isort]
+combine-as-imports = false
+split-on-trailing-comma = true
+required-imports = ["from __future__ import annotations"]
+known-first-party = ["tests", "jixelli"]
+section-order = ["future", "standard-library", "third-party", "first-party", "local-folder"]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["unused-import", "undefined-local-with-import-star", "missing-required-import", "missing-blank-line-after-summary"]
+"tests/*" = ["assert", "missing-required-import"]
