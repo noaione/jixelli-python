@@ -54,7 +54,8 @@ void jixelli_error_exit(j_common_ptr cinfo)
 void strcopy(char *dest, const char *src)
 {
     size_t len = std::strlen(src);
-    if (len >= JIXELLI_JPEG_ERR_MSG_LEN) {
+    if (len >= JIXELLI_JPEG_ERR_MSG_LEN)
+    {
         len = JIXELLI_JPEG_ERR_MSG_LEN - 1;
     }
     std::memcpy(dest, src, len);
@@ -76,7 +77,8 @@ uint32_t load_be32(const unsigned char *p)
 
 J_COLOR_SPACE to_jpeg_colorspace(int colorspace)
 {
-    switch (colorspace) {
+    switch (colorspace)
+    {
     case JIXELLI_CS_GRAY:
         return JCS_GRAYSCALE;
     case JIXELLI_CS_RGB:
@@ -114,7 +116,8 @@ J_COLOR_SPACE to_jpeg_colorspace(int colorspace)
 
 int input_components(J_COLOR_SPACE colorspace)
 {
-    switch (colorspace) {
+    switch (colorspace)
+    {
     case JCS_GRAYSCALE:
         return 1;
     case JCS_RGB:
@@ -140,7 +143,8 @@ int input_components(J_COLOR_SPACE colorspace)
 
 size_t bytes_per_sample(int datatype)
 {
-    switch (datatype) {
+    switch (datatype)
+    {
     case JIXELLI_DT_U16:
         return 2;
     case JIXELLI_DT_F32:
@@ -152,7 +156,8 @@ size_t bytes_per_sample(int datatype)
 
 JpegliDataType to_jpegli_datatype(int datatype)
 {
-    switch (datatype) {
+    switch (datatype)
+    {
     case JIXELLI_DT_U16:
         return JPEGLI_TYPE_UINT16;
     case JIXELLI_DT_F32:
@@ -165,7 +170,8 @@ JpegliDataType to_jpegli_datatype(int datatype)
 /* Reads one channel of one pixel as a normalized float in [0, 1]. */
 float sample_channel(const void *pixels, int datatype, size_t index)
 {
-    switch (datatype) {
+    switch (datatype)
+    {
     case JIXELLI_DT_U16: {
         const auto *p = static_cast<const uint16_t *>(pixels);
         return static_cast<float>(p[index]) * (1.0f / 65535.0f);
@@ -189,7 +195,8 @@ float sample_channel(const void *pixels, int datatype, size_t index)
 float auto_color_shift_correction(const void *pixels, const jixelli_jpeg_config *config,
                                   int components)
 {
-    if (components < 3) {
+    if (components < 3)
+    {
         return 0.0f;
     }
     const size_t width = static_cast<size_t>(config->width);
@@ -198,19 +205,23 @@ float auto_color_shift_correction(const void *pixels, const jixelli_jpeg_config 
     const size_t stride_y = std::max<size_t>(1, height / 128);
     float warm_pixels = 0.0f;
     float total_pixels = 0.0f;
-    for (size_t y = 0; y < height; y += stride_y) {
-        for (size_t x = 0; x < width; x += stride_x) {
+    for (size_t y = 0; y < height; y += stride_y)
+    {
+        for (size_t x = 0; x < width; x += stride_x)
+        {
             const size_t base = (y * width + x) * static_cast<size_t>(components);
             const float r = sample_channel(pixels, config->datatype, base + 0);
             const float g = sample_channel(pixels, config->datatype, base + 1);
             const float b = sample_channel(pixels, config->datatype, base + 2);
-            if (r > g && g > b && r < 0.8f && r > 0.2f && (r - g) > 0.05f) {
+            if (r > g && g > b && r < 0.8f && r > 0.2f && (r - g) > 0.05f)
+            {
                 warm_pixels += 1.0f;
             }
             total_pixels += 1.0f;
         }
     }
-    if (total_pixels <= 0.0f) {
+    if (total_pixels <= 0.0f)
+    {
         return 0.0f;
     }
     return std::min(1.0f, (warm_pixels / total_pixels) * 10.0f);
@@ -220,24 +231,30 @@ float auto_color_shift_correction(const void *pixels, const jixelli_jpeg_config 
 bool find_cicp_tag(const unsigned char *icc, size_t len, size_t *offset, size_t *length,
                    unsigned char *tag, size_t *pos)
 {
-    if (len < 132) {
+    if (len < 132)
+    {
         return false;
     }
     const uint32_t tag_count = load_be32(&icc[128]);
-    if (tag_count > (len - 132) / 12) {
+    if (tag_count > (len - 132) / 12)
+    {
         return false;
     }
-    for (uint32_t i = 0; i < tag_count; ++i) {
+    for (uint32_t i = 0; i < tag_count; ++i)
+    {
         const unsigned char *entry = &icc[132 + 12 * i];
-        if (std::memcmp(entry, kCicpTagSignature, 4) == 0) {
+        if (std::memcmp(entry, kCicpTagSignature, 4) == 0)
+        {
             *offset = load_be32(entry + 4);
             *length = load_be32(entry + 8);
         }
     }
-    if (*length < kCicpTagSize) {
+    if (*length < kCicpTagSize)
+    {
         return false;
     }
-    if (*offset < len) {
+    if (*offset < len)
+    {
         const size_t n = std::min(len - *offset, kCicpTagSize - *pos);
         std::memcpy(&tag[*pos], &icc[*offset], n);
         *pos += n;
@@ -252,10 +269,12 @@ int cicp_transfer_function_from_icc(const unsigned char *icc, size_t len)
     size_t length = 0;
     size_t pos = 0;
     unsigned char tag[kCicpTagSize] = {};
-    if (!find_cicp_tag(icc, len, &offset, &length, tag, &pos)) {
+    if (!find_cicp_tag(icc, len, &offset, &length, tag, &pos))
+    {
         return kUnknownTransferFunction;
     }
-    if (pos >= kCicpTagSize && std::memcmp(tag, kCicpTagSignature, 4) == 0) {
+    if (pos >= kCicpTagSize && std::memcmp(tag, kCicpTagSignature, 4) == 0)
+    {
         return static_cast<int>(tag[9]);
     }
     return kUnknownTransferFunction;
@@ -265,16 +284,20 @@ int cicp_transfer_function_from_icc(const unsigned char *icc, size_t len)
 bool write_app_markers(j_compress_ptr cinfo, const unsigned char *data, size_t len)
 {
     size_t pos = 0;
-    while (pos < len) {
-        if (pos + 4 > len) {
+    while (pos < len)
+    {
+        if (pos + 4 > len)
+        {
             return false;
         }
         const unsigned char marker = data[pos + 1];
         const size_t marker_len = (static_cast<size_t>(data[pos + 2]) << 8) + data[pos + 3] + 2;
-        if (data[pos] != 0xff || marker < 0xe0 || marker > 0xef) {
+        if (data[pos] != 0xff || marker < 0xe0 || marker > 0xef)
+        {
             return false;
         }
-        if (marker_len <= 4 || pos + marker_len > len) {
+        if (marker_len <= 4 || pos + marker_len > len)
+        {
             return false;
         }
         jpegli_write_marker(cinfo, marker, &data[pos + 4],
@@ -286,7 +309,8 @@ bool write_app_markers(j_compress_ptr cinfo, const unsigned char *data, size_t l
 
 void reset_sampling_factors(j_compress_ptr cinfo)
 {
-    for (int c = 0; c < cinfo->num_components; ++c) {
+    for (int c = 0; c < cinfo->num_components; ++c)
+    {
         cinfo->comp_info[c].h_samp_factor = 1;
         cinfo->comp_info[c].v_samp_factor = 1;
     }
@@ -296,7 +320,8 @@ void recompute_max_sampling(j_compress_ptr cinfo)
 {
     int max_h = 1;
     int max_v = 1;
-    for (int c = 0; c < cinfo->num_components; ++c) {
+    for (int c = 0; c < cinfo->num_components; ++c)
+    {
         max_h = std::max(max_h, static_cast<int>(cinfo->comp_info[c].h_samp_factor));
         max_v = std::max(max_v, static_cast<int>(cinfo->comp_info[c].v_samp_factor));
     }
@@ -313,27 +338,32 @@ void recompute_max_sampling(j_compress_ptr cinfo)
  */
 void apply_auto_subsampling(j_compress_ptr cinfo, float distance)
 {
-    if (cinfo->num_components < 3) {
+    if (cinfo->num_components < 3)
+    {
         return;
     }
-    if (cinfo->jpeg_color_space == JCS_RGB) {
+    if (cinfo->jpeg_color_space == JCS_RGB)
+    {
         /* RGB output has no chroma planes: the quality-100 heuristic may have
          * switched the colours space after the factors were chosen. */
         reset_sampling_factors(cinfo);
         recompute_max_sampling(cinfo);
         return;
     }
-    if (cinfo->jpeg_color_space == JCS_GRAYSCALE) {
+    if (cinfo->jpeg_color_space == JCS_GRAYSCALE)
+    {
         return;
     }
     /* Always set the factors ourselves: relying on jpegli's distance
      * heuristic reintroduces the uninitialised-byte randomness, and a
      * distance that sits exactly on the 1.9 threshold flips per platform. */
     reset_sampling_factors(cinfo);
-    if (std::isfinite(distance) && distance >= 1.9f) {
+    if (std::isfinite(distance) && distance >= 1.9f)
+    {
         cinfo->comp_info[0].h_samp_factor = 2;
         cinfo->comp_info[0].v_samp_factor = 2;
-        if (cinfo->jpeg_color_space == JCS_YCCK && cinfo->num_components == 4) {
+        if (cinfo->jpeg_color_space == JCS_YCCK && cinfo->num_components == 4)
+        {
             cinfo->comp_info[3].h_samp_factor = 2;
             cinfo->comp_info[3].v_samp_factor = 2;
         }
@@ -348,33 +378,40 @@ void apply_auto_subsampling(j_compress_ptr cinfo, float distance)
  */
 void apply_explicit_subsampling(j_compress_ptr cinfo, int subsampling, float distance)
 {
-    if (subsampling == JIXELLI_SS_AUTO) {
+    if (subsampling == JIXELLI_SS_AUTO)
+    {
         apply_auto_subsampling(cinfo, distance);
         return;
     }
     reset_sampling_factors(cinfo);
-    if (subsampling != JIXELLI_SS_444 && cinfo->num_components >= 3) {
+    if (subsampling != JIXELLI_SS_444 && cinfo->num_components >= 3)
+    {
         int h = 1;
         int v = 1;
-        if (subsampling == JIXELLI_SS_420) {
+        if (subsampling == JIXELLI_SS_420)
+        {
             h = 2;
             v = 2;
         }
-        else if (subsampling == JIXELLI_SS_422) {
+        else if (subsampling == JIXELLI_SS_422)
+        {
             h = 2;
         }
-        else if (subsampling == JIXELLI_SS_440) {
+        else if (subsampling == JIXELLI_SS_440)
+        {
             v = 2;
         }
         cinfo->comp_info[0].h_samp_factor = h;
         cinfo->comp_info[0].v_samp_factor = v;
-        if (cinfo->jpeg_color_space == JCS_YCCK && cinfo->num_components == 4) {
+        if (cinfo->jpeg_color_space == JCS_YCCK && cinfo->num_components == 4)
+        {
             cinfo->comp_info[3].h_samp_factor = h;
             cinfo->comp_info[3].v_samp_factor = v;
         }
     }
     recompute_max_sampling(cinfo);
-    if (cinfo->jpeg_color_space == JCS_RGB) {
+    if (cinfo->jpeg_color_space == JCS_RGB)
+    {
         reset_sampling_factors(cinfo);
         recompute_max_sampling(cinfo);
     }
@@ -388,13 +425,16 @@ void apply_marker_params(j_compress_ptr cinfo, const jixelli_jpeg_config *config
     cinfo->restart_interval =
         config->restart_interval > 0 ? static_cast<unsigned int>(config->restart_interval) : 0;
 
-    if (config->app_markers_len > 0) {
+    if (config->app_markers_len > 0)
+    {
         /* Like cjpegli: the caller owns the complete set of APP segments. */
         cinfo->write_JFIF_header = FALSE;
         cinfo->write_Adobe_marker = FALSE;
     }
-    else {
-        if (config->write_jfif >= 0) {
+    else
+    {
+        if (config->write_jfif >= 0)
+        {
             cinfo->write_JFIF_header = config->write_jfif ? TRUE : FALSE;
         }
         /* Same rule as jpegli: CMYK, YCCK and RGB need the APP14 marker. */
@@ -404,23 +444,28 @@ void apply_marker_params(j_compress_ptr cinfo, const jixelli_jpeg_config *config
                 ? TRUE
                 : FALSE;
     }
-    if (config->density_unit >= 0 && config->density_unit <= 2) {
+    if (config->density_unit >= 0 && config->density_unit <= 2)
+    {
         cinfo->density_unit = static_cast<UINT8>(config->density_unit);
     }
-    if (config->x_dpi > 0) {
+    if (config->x_dpi > 0)
+    {
         cinfo->X_density = static_cast<UINT16>(config->x_dpi);
     }
-    if (config->y_dpi > 0) {
+    if (config->y_dpi > 0)
+    {
         cinfo->Y_density = static_cast<UINT16>(config->y_dpi);
     }
 }
 
 bool write_extra_markers(j_compress_ptr cinfo, const jixelli_jpeg_config *config)
 {
-    if (config->icc_len > 0) {
+    if (config->icc_len > 0)
+    {
         jpegli_write_icc_profile(cinfo, config->icc, static_cast<unsigned int>(config->icc_len));
     }
-    if (config->app_markers_len > 0) {
+    if (config->app_markers_len > 0)
+    {
         return write_app_markers(cinfo, config->app_markers,
                                  static_cast<size_t>(config->app_markers_len));
     }
@@ -462,7 +507,8 @@ struct DecompressState {
 
     ~DecompressState()
     {
-        if (active) {
+        if (active)
+        {
             jpegli_destroy_decompress(&dinfo);
         }
     }
@@ -484,7 +530,8 @@ struct MarkerBlob {
 
 void free_markers(MarkerBlob *markers)
 {
-    while (markers != nullptr) {
+    while (markers != nullptr)
+    {
         MarkerBlob *next = markers->next;
         std::free(markers->data);
         std::free(markers);
@@ -500,19 +547,22 @@ bool marker_starts_with(const jpeg_saved_marker_ptr saved, const char *prefix, s
 /* Decides whether an optimizer keeps a marker, by category. */
 bool keep_marker(const jpeg_saved_marker_ptr saved, const jixelli_optimize_config *config)
 {
-    if (saved->marker == JPEG_COM) {
+    if (saved->marker == JPEG_COM)
+    {
         return config->keep_comments != 0;
     }
-    if (saved->marker == JPEG_APP0 + 2 &&
-        marker_starts_with(saved, "ICC_PROFILE\0", 12))
+    if (saved->marker == JPEG_APP0 + 2 && marker_starts_with(saved, "ICC_PROFILE\0", 12))
     {
         return config->keep_icc != 0;
     }
-    if (saved->marker == JPEG_APP0 + 1) {
-        if (marker_starts_with(saved, "Exif\0\0", 6)) {
+    if (saved->marker == JPEG_APP0 + 1)
+    {
+        if (marker_starts_with(saved, "Exif\0\0", 6))
+        {
             return config->keep_exif != 0;
         }
-        if (marker_starts_with(saved, "http://ns.adobe.com/xap/1.0/", 29)) {
+        if (marker_starts_with(saved, "http://ns.adobe.com/xap/1.0/", 29))
+        {
             return config->keep_xmp != 0;
         }
     }
@@ -523,14 +573,15 @@ MarkerBlob *capture_markers(j_decompress_ptr dinfo, const jixelli_optimize_confi
 {
     MarkerBlob *head = nullptr;
     MarkerBlob **tail = &head;
-    for (jpeg_saved_marker_ptr saved = dinfo->marker_list; saved != nullptr;
-         saved = saved->next)
+    for (jpeg_saved_marker_ptr saved = dinfo->marker_list; saved != nullptr; saved = saved->next)
     {
-        if (config != nullptr && !keep_marker(saved, config)) {
+        if (config != nullptr && !keep_marker(saved, config))
+        {
             continue;
         }
         MarkerBlob *blob = static_cast<MarkerBlob *>(std::calloc(1, sizeof(MarkerBlob)));
-        if (blob == nullptr) {
+        if (blob == nullptr)
+        {
             free_markers(head);
             return nullptr;
         }
@@ -538,7 +589,8 @@ MarkerBlob *capture_markers(j_decompress_ptr dinfo, const jixelli_optimize_confi
         blob->size = saved->data_length;
         blob->data = static_cast<unsigned char *>(
             std::malloc(saved->data_length > 0 ? saved->data_length : 1));
-        if (blob->data == nullptr) {
+        if (blob->data == nullptr)
+        {
             std::free(blob);
             free_markers(head);
             return nullptr;
@@ -581,7 +633,8 @@ jpeg_scan_info make_scan_all_dc(int ncomps)
     jpeg_scan_info scan;
     std::memset(&scan, 0, sizeof(scan));
     scan.comps_in_scan = ncomps;
-    for (int c = 0; c < ncomps; ++c) {
+    for (int c = 0; c < ncomps; ++c)
+    {
         scan.component_index[c] = c;
     }
     scan.Ss = 0;
@@ -595,45 +648,56 @@ jpeg_scan_info make_scan_all_dc(int ncomps)
 int build_mozjpeg_script(int ncomps, const SearchKey &key, jpeg_scan_info *out)
 {
     int count = 0;
-    if (ncomps == 1 || key.dc_mode == kDcAllInterleaved) {
+    if (ncomps == 1 || key.dc_mode == kDcAllInterleaved)
+    {
         out[count++] = make_scan_all_dc(ncomps);
     }
-    else if (key.dc_mode == kDcLumaChromaPaired) {
+    else if (key.dc_mode == kDcLumaChromaPaired)
+    {
         out[count++] = make_scan_single(0, 0, 0, 0, 0);
         out[count++] = make_scan_pair(1, 0, 0, 0, 0);
     }
-    else {
-        for (int c = 0; c < ncomps; ++c) {
+    else
+    {
+        for (int c = 0; c < ncomps; ++c)
+        {
             out[count++] = make_scan_single(c, 0, 0, 0, 0);
         }
     }
 
-    if (key.split_luma == 0) {
+    if (key.split_luma == 0)
+    {
         out[count++] = make_scan_single(0, 1, 63, 0, key.al_luma);
     }
-    else {
+    else
+    {
         const int split = kFrequencySplits[key.split_luma - 1];
         out[count++] = make_scan_single(0, 1, split, 0, key.al_luma);
         out[count++] = make_scan_single(0, split + 1, 63, 0, key.al_luma);
     }
 
-    if (ncomps == 1) {
-        for (int al = key.al_luma - 1; al >= 0; --al) {
+    if (ncomps == 1)
+    {
+        for (int al = key.al_luma - 1; al >= 0; --al)
+        {
             out[count++] = make_scan_single(0, 1, 63, al + 1, al);
         }
         return count;
     }
 
     const int min_al = std::min(key.al_luma, key.al_chroma);
-    for (int al = key.al_luma - 1; al >= min_al; --al) {
+    for (int al = key.al_luma - 1; al >= min_al; --al)
+    {
         out[count++] = make_scan_single(0, 1, 63, al + 1, al);
     }
 
-    if (key.split_chroma == 0) {
+    if (key.split_chroma == 0)
+    {
         out[count++] = make_scan_single(1, 1, 63, 0, key.al_chroma);
         out[count++] = make_scan_single(2, 1, 63, 0, key.al_chroma);
     }
-    else {
+    else
+    {
         const int split = kFrequencySplits[key.split_chroma - 1];
         out[count++] = make_scan_single(1, 1, split, 0, key.al_chroma);
         out[count++] = make_scan_single(1, split + 1, 63, 0, key.al_chroma);
@@ -641,12 +705,14 @@ int build_mozjpeg_script(int ncomps, const SearchKey &key, jpeg_scan_info *out)
         out[count++] = make_scan_single(2, split + 1, 63, 0, key.al_chroma);
     }
 
-    for (int al = key.al_chroma - 1; al >= min_al; --al) {
+    for (int al = key.al_chroma - 1; al >= min_al; --al)
+    {
         out[count++] = make_scan_single(1, 1, 63, al + 1, al);
         out[count++] = make_scan_single(2, 1, 63, al + 1, al);
     }
 
-    for (int al = min_al - 1; al >= 0; --al) {
+    for (int al = min_al - 1; al >= 0; --al)
+    {
         out[count++] = make_scan_single(0, 1, 63, al + 1, al);
         out[count++] = make_scan_single(1, 1, 63, al + 1, al);
         out[count++] = make_scan_single(2, 1, 63, al + 1, al);
@@ -656,15 +722,16 @@ int build_mozjpeg_script(int ncomps, const SearchKey &key, jpeg_scan_info *out)
 }
 
 bool decode_coefficients(const unsigned char *jpeg_data, unsigned long jpeg_size,
-                         DecompressState *state, jvirt_barray_ptr **out_coeffs,
-                         int save_markers, jixelli_jpeg_result *err_result)
+                         DecompressState *state, jvirt_barray_ptr **out_coeffs, int save_markers,
+                         jixelli_jpeg_result *err_result)
 {
     std::memset(&state->dinfo, 0, sizeof(state->dinfo));
     std::memset(&state->jerr, 0, sizeof(state->jerr));
     state->dinfo.err = jpegli_std_error(&state->jerr.pub);
     state->jerr.pub.error_exit = jixelli_error_exit;
 
-    if (setjmp(state->jerr.jump_buffer)) {
+    if (setjmp(state->jerr.jump_buffer))
+    {
         fail(err_result, state->jerr.pub.msg_code,
              state->jerr.last_error_msg[0] != '\0' ? state->jerr.last_error_msg
                                                    : "jpegli coefficient decode failed");
@@ -676,15 +743,18 @@ bool decode_coefficients(const unsigned char *jpeg_data, unsigned long jpeg_size
     jpegli_create_decompress(&state->dinfo);
     state->active = true;
     jpegli_mem_src(&state->dinfo, jpeg_data, jpeg_size);
-    if (save_markers) {
-        for (int marker = 0; marker < 16; ++marker) {
+    if (save_markers)
+    {
+        for (int marker = 0; marker < 16; ++marker)
+        {
             jpegli_save_markers(&state->dinfo, JPEG_APP0 + marker, 0xFFFF);
         }
         jpegli_save_markers(&state->dinfo, JPEG_COM, 0xFFFF);
     }
     jpegli_read_header(&state->dinfo, TRUE);
     jvirt_barray_ptr *coeffs = jpegli_read_coefficients(&state->dinfo);
-    if (coeffs == nullptr) {
+    if (coeffs == nullptr)
+    {
         fail(err_result, JIXELLI_ERR_BAD_INPUT, "Failed to read quantized coefficients");
         jpegli_destroy_decompress(&state->dinfo);
         state->active = false;
@@ -701,14 +771,16 @@ CoeffBackup snapshot_coeffs(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_array
     backup.planes.resize(static_cast<size_t>(ncomps));
     backup.widths.resize(static_cast<size_t>(ncomps));
     backup.heights.resize(static_cast<size_t>(ncomps));
-    for (int c = 0; c < ncomps; ++c) {
+    for (int c = 0; c < ncomps; ++c)
+    {
         const JDIMENSION w = dinfo->comp_info[c].width_in_blocks;
         const JDIMENSION h = dinfo->comp_info[c].height_in_blocks;
         const size_t row_elems = static_cast<size_t>(w) * DCTSIZE2;
         backup.widths[c] = w;
         backup.heights[c] = h;
         backup.planes[c].resize(row_elems * static_cast<size_t>(h));
-        for (JDIMENSION by = 0; by < h; ++by) {
+        for (JDIMENSION by = 0; by < h; ++by)
+        {
             JBLOCKARRAY row = (*dinfo->mem->access_virt_barray)(
                 reinterpret_cast<j_common_ptr>(dinfo), coef_arrays[c], by, 1, FALSE);
             std::memcpy(&backup.planes[c][static_cast<size_t>(by) * row_elems], &row[0][0][0],
@@ -722,11 +794,13 @@ void restore_coeffs(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
                     const CoeffBackup &backup)
 {
     const int ncomps = dinfo->num_components;
-    for (int c = 0; c < ncomps; ++c) {
+    for (int c = 0; c < ncomps; ++c)
+    {
         const JDIMENSION w = backup.widths[c];
         const JDIMENSION h = backup.heights[c];
         const size_t row_elems = static_cast<size_t>(w) * DCTSIZE2;
-        for (JDIMENSION by = 0; by < h; ++by) {
+        for (JDIMENSION by = 0; by < h; ++by)
+        {
             JBLOCKARRAY row = (*dinfo->mem->access_virt_barray)(
                 reinterpret_cast<j_common_ptr>(dinfo), coef_arrays[c], by, 1, TRUE);
             std::memcpy(&row[0][0][0], &backup.planes[c][static_cast<size_t>(by) * row_elems],
@@ -741,9 +815,9 @@ void restore_coeffs(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
  */
 bool repack_coefficients(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
                          const jixelli_jpeg_config *config, int smoothing_factor,
-                         const MarkerBlob *markers,
-                         const jpeg_scan_info *scans, int num_scans, unsigned char **out_buf,
-                         unsigned long *out_size, jixelli_jpeg_result *err_result)
+                         const MarkerBlob *markers, const jpeg_scan_info *scans, int num_scans,
+                         unsigned char **out_buf, unsigned long *out_size,
+                         jixelli_jpeg_result *err_result)
 {
     unsigned char *volatile trial_buf = nullptr;
     unsigned long volatile trial_size = 0;
@@ -756,11 +830,13 @@ bool repack_coefficients(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
     dstinfo.err = jpegli_std_error(&jerr.pub);
     jerr.pub.error_exit = jixelli_error_exit;
 
-    if (setjmp(jerr.jump_buffer)) {
+    if (setjmp(jerr.jump_buffer))
+    {
         fail(err_result, jerr.pub.msg_code,
              jerr.last_error_msg[0] != '\0' ? jerr.last_error_msg : "jpegli scan repack failed");
         jpegli_destroy_compress(&dstinfo);
-        if (trial_buf != nullptr) {
+        if (trial_buf != nullptr)
+        {
             std::free(trial_buf);
         }
         return false;
@@ -771,14 +847,17 @@ bool repack_coefficients(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
                     const_cast<unsigned long *>(&trial_size));
     jpegli_copy_critical_parameters(dinfo, &dstinfo);
     apply_marker_params(&dstinfo, config, smoothing_factor);
-    if (markers != nullptr) {
+    if (markers != nullptr)
+    {
         /* The optimizer copies the source markers verbatim. */
         dstinfo.write_JFIF_header = FALSE;
         dstinfo.write_Adobe_marker = FALSE;
     }
 
-    if (num_scans > 0) {
-        for (int i = 0; i < num_scans; ++i) {
+    if (num_scans > 0)
+    {
+        for (int i = 0; i < num_scans; ++i)
+        {
             scan_infos[i] = scans[i];
         }
         dstinfo.scan_info = scan_infos;
@@ -787,15 +866,18 @@ bool repack_coefficients(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
     jpegli_set_progressive_level(&dstinfo, config->progressive_level);
 
     jpegli_write_coefficients(&dstinfo, coef_arrays);
-    if (markers != nullptr) {
-        for (const MarkerBlob *marker = markers; marker != nullptr; marker = marker->next) {
+    if (markers != nullptr)
+    {
+        for (const MarkerBlob *marker = markers; marker != nullptr; marker = marker->next)
+        {
             jpegli_write_marker(&dstinfo, marker->marker, marker->data, marker->size);
         }
     }
-    else
-    if (!write_extra_markers(&dstinfo, config)) {
+    else if (!write_extra_markers(&dstinfo, config))
+    {
         jpegli_destroy_compress(&dstinfo);
-        if (trial_buf != nullptr) {
+        if (trial_buf != nullptr)
+        {
             std::free(trial_buf);
         }
         fail(err_result, JIXELLI_ERR_BAD_INPUT, "Invalid APP marker segments");
@@ -820,8 +902,10 @@ bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
     cache.reserve(24);
 
     auto eval = [&](const SearchKey &key, unsigned long *out_cost) -> bool {
-        for (const auto &entry : cache) {
-            if (entry.first == key) {
+        for (const auto &entry : cache)
+        {
+            if (entry.first == key)
+            {
                 *out_cost = entry.second;
                 return true;
             }
@@ -840,12 +924,14 @@ bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
         }
 
         cache.push_back({key, trial_size});
-        if (trial_size < *best_size) {
+        if (trial_size < *best_size)
+        {
             std::free(*best_buf);
             *best_buf = trial_buf;
             *best_size = trial_size;
         }
-        else {
+        else
+        {
             std::free(trial_buf);
         }
         *out_cost = trial_size;
@@ -862,53 +948,66 @@ bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
         };
 
         unsigned long best_cost = 0;
-        if (!eval_split(0, &best_cost)) {
+        if (!eval_split(0, &best_cost))
+        {
             return false;
         }
         *best_split = 0;
 
-        for (int idx = 1; idx <= 2; ++idx) {
+        for (int idx = 1; idx <= 2; ++idx)
+        {
             unsigned long cost = 0;
-            if (!eval_split(idx, &cost)) {
+            if (!eval_split(idx, &cost))
+            {
                 return false;
             }
-            if (cost < best_cost) {
+            if (cost < best_cost)
+            {
                 best_cost = cost;
                 *best_split = idx;
             }
         }
         /* Match jcmaster.c early exits over {2, 8, 5, 12, 18}. */
-        if (*best_split == 0) {
+        if (*best_split == 0)
+        {
             return true;
         }
 
         unsigned long cost = 0;
-        if (!eval_split(3, &cost)) {
+        if (!eval_split(3, &cost))
+        {
             return false;
         }
-        if (cost < best_cost) {
+        if (cost < best_cost)
+        {
             best_cost = cost;
             *best_split = 3;
         }
-        if (*best_split != 2) {
+        if (*best_split != 2)
+        {
             return true;
         }
 
-        if (!eval_split(4, &cost)) {
+        if (!eval_split(4, &cost))
+        {
             return false;
         }
-        if (cost < best_cost) {
+        if (cost < best_cost)
+        {
             best_cost = cost;
             *best_split = 4;
         }
-        if (*best_split != 4) {
+        if (*best_split != 4)
+        {
             return true;
         }
 
-        if (!eval_split(5, &cost)) {
+        if (!eval_split(5, &cost))
+        {
             return false;
         }
-        if (cost < best_cost) {
+        if (cost < best_cost)
+        {
             *best_split = 5;
         }
         return true;
@@ -917,48 +1016,60 @@ bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
     /* Phase 1: luma successive approximation depth (0..=3, split at 8). */
     int best_al_luma = 0;
     unsigned long best_phase_cost = 0;
-    if (!eval({kDcAllInterleaved, 0, 2, 0, 0}, &best_phase_cost)) {
+    if (!eval({kDcAllInterleaved, 0, 2, 0, 0}, &best_phase_cost))
+    {
         return false;
     }
-    for (int al = 1; al <= kAlMaxLuma; ++al) {
+    for (int al = 1; al <= kAlMaxLuma; ++al)
+    {
         unsigned long cost = 0;
-        if (!eval({kDcAllInterleaved, al, 2, 0, 0}, &cost)) {
+        if (!eval({kDcAllInterleaved, al, 2, 0, 0}, &cost))
+        {
             return false;
         }
-        if (cost < best_phase_cost) {
+        if (cost < best_phase_cost)
+        {
             best_phase_cost = cost;
             best_al_luma = al;
         }
-        else {
+        else
+        {
             break;
         }
     }
 
     /* Phase 2: luma frequency split at best_al_luma. */
     int best_split_luma = 0;
-    if (!pick_split(kDcAllInterleaved, best_al_luma, 0, 0, false, &best_split_luma)) {
+    if (!pick_split(kDcAllInterleaved, best_al_luma, 0, 0, false, &best_split_luma))
+    {
         return false;
     }
 
-    if (ncomps == 1) {
+    if (ncomps == 1)
+    {
         return true;
     }
 
     /* Phase 3: chroma successive approximation depth (0..=2, split at 8). */
     int best_al_chroma = 0;
-    if (!eval({kDcAllInterleaved, best_al_luma, best_split_luma, 0, 2}, &best_phase_cost)) {
+    if (!eval({kDcAllInterleaved, best_al_luma, best_split_luma, 0, 2}, &best_phase_cost))
+    {
         return false;
     }
-    for (int al = 1; al <= kAlMaxChroma; ++al) {
+    for (int al = 1; al <= kAlMaxChroma; ++al)
+    {
         unsigned long cost = 0;
-        if (!eval({kDcAllInterleaved, best_al_luma, best_split_luma, al, 2}, &cost)) {
+        if (!eval({kDcAllInterleaved, best_al_luma, best_split_luma, al, 2}, &cost))
+        {
             return false;
         }
-        if (cost < best_phase_cost) {
+        if (cost < best_phase_cost)
+        {
             best_phase_cost = cost;
             best_al_chroma = al;
         }
-        else {
+        else
+        {
             break;
         }
     }
@@ -1000,15 +1111,18 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
     result.error_code = 0;
     std::memset(result.error_message, 0, JIXELLI_JPEG_ERR_MSG_LEN);
 
-    if (pixels == nullptr || config == nullptr) {
+    if (pixels == nullptr || config == nullptr)
+    {
         fail(&result, JIXELLI_ERR_BAD_INPUT, "Invalid input, got nullptr");
         return result;
     }
-    if (config->width <= 0 || config->height <= 0) {
+    if (config->width <= 0 || config->height <= 0)
+    {
         fail(&result, JIXELLI_ERR_BAD_INPUT, "Image dimensions must be non-zero");
         return result;
     }
-    if (config->width > 65500 || config->height > 65500) {
+    if (config->width > 65500 || config->height > 65500)
+    {
         fail(&result, JIXELLI_ERR_BAD_INPUT, "Image dimensions must not exceed 65500");
         return result;
     }
@@ -1020,27 +1134,33 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
     }
 
     const J_COLOR_SPACE colorspace = to_jpeg_colorspace(config->colorspace);
-    if (colorspace == JCS_UNKNOWN) {
+    if (colorspace == JCS_UNKNOWN)
+    {
         fail(&result, JIXELLI_ERR_BAD_COLORSPACE, "Unsupported colorspace");
         return result;
     }
     const int components = input_components(colorspace);
-    if (components == 0) {
+    if (components == 0)
+    {
         fail(&result, JIXELLI_ERR_BAD_COLORSPACE, "Unsupported colorspace");
         return result;
     }
-    if (config->rgb_colorspace) {
-        if (colorspace == JCS_GRAYSCALE || colorspace == JCS_CMYK || colorspace == JCS_YCCK) {
+    if (config->rgb_colorspace)
+    {
+        if (colorspace == JCS_GRAYSCALE || colorspace == JCS_CMYK || colorspace == JCS_YCCK)
+        {
             fail(&result, JIXELLI_ERR_BAD_COLORSPACE,
                  "RGB output requires a 3 or 4 channel RGB input");
             return result;
         }
     }
-    if (config->x_dpi > 65535 || config->y_dpi > 65535) {
+    if (config->x_dpi > 65535 || config->y_dpi > 65535)
+    {
         fail(&result, JIXELLI_ERR_BAD_DPI, "DPI values cannot exceed 65535");
         return result;
     }
-    if (config->x_dpi < 0 || config->y_dpi < 0) {
+    if (config->x_dpi < 0 || config->y_dpi < 0)
+    {
         fail(&result, JIXELLI_ERR_BAD_DPI, "DPI values must be non-negative");
         return result;
     }
@@ -1050,17 +1170,21 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
         fail(&result, JIXELLI_ERR_BAD_INPUT, "Metadata pointer is null");
         return result;
     }
-    if (config->icc_len > 0xffffffffull) {
+    if (config->icc_len > 0xffffffffull)
+    {
         fail(&result, JIXELLI_ERR_BAD_INPUT, "ICC profile is too large");
         return result;
     }
 
-    if (config->scans != nullptr) {
-        if (config->num_scans <= 0 || config->num_scans > JIXELLI_JPEG_MAX_SCANS) {
+    if (config->scans != nullptr)
+    {
+        if (config->num_scans <= 0 || config->num_scans > JIXELLI_JPEG_MAX_SCANS)
+        {
             fail(&result, JIXELLI_ERR_BAD_INPUT, "Invalid scan script length");
             return result;
         }
-        for (int scan_idx = 0; scan_idx < config->num_scans; ++scan_idx) {
+        for (int scan_idx = 0; scan_idx < config->num_scans; ++scan_idx)
+        {
             const jixelli_jpeg_scan &scan = config->scans[scan_idx];
             if (scan.num_components < 1 || scan.num_components > MAX_COMPS_IN_SCAN || scan.ss < 0 ||
                 scan.se < scan.ss || scan.se >= DCTSIZE2 || scan.ah < 0 || scan.al < 0)
@@ -1072,41 +1196,50 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
     }
 
     int quality = config->quality;
-    if (quality < 1 || quality > 100) {
+    if (quality < 1 || quality > 100)
+    {
         quality = 0;
     }
     float distance = config->distance;
-    if (!std::isfinite(distance) || distance < 0.0f) {
+    if (!std::isfinite(distance) || distance < 0.0f)
+    {
         distance = -1.0f;
     }
-    if (quality == 0 && distance < 0.0f && !(config->psnr_target > 0.0f)) {
+    if (quality == 0 && distance < 0.0f && !(config->psnr_target > 0.0f))
+    {
         quality = kDefaultQuality;
         distance = kDefaultDistance;
     }
 
     int progressive_level = config->progressive_level;
-    if (progressive_level < 0 || progressive_level > 2) {
+    if (progressive_level < 0 || progressive_level > 2)
+    {
         progressive_level = kDefaultProgressiveLevel;
     }
-    if (config->progressive_search) {
-        if (config->scans != nullptr) {
+    if (config->progressive_search)
+    {
+        if (config->scans != nullptr)
+        {
             fail(&result, JIXELLI_ERR_BAD_INPUT,
                  "progressive_search cannot be combined with scan_script");
             return result;
         }
-        if (progressive_level == 0) {
+        if (progressive_level == 0)
+        {
             fail(&result, JIXELLI_ERR_BAD_INPUT,
                  "progressive_search needs progressive_level greater than 0");
             return result;
         }
-        if (config->psnr_target > 0.0f) {
+        if (config->psnr_target > 0.0f)
+        {
             fail(&result, JIXELLI_ERR_BAD_INPUT,
                  "progressive_search cannot be combined with psnr_target");
             return result;
         }
     }
     int smoothing_factor = config->smoothing_factor;
-    if (smoothing_factor < 0 || smoothing_factor > 100) {
+    if (smoothing_factor < 0 || smoothing_factor > 100)
+    {
         smoothing_factor = 0;
     }
 
@@ -1123,13 +1256,15 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
     cinfo.err = jpegli_std_error(&jerr.pub);
     jerr.pub.error_exit = jixelli_error_exit;
 
-    if (setjmp(jerr.jump_buffer)) {
+    if (setjmp(jerr.jump_buffer))
+    {
         result.success = JIXELLI_ERROR;
         result.error_code = jerr.pub.msg_code;
         strcopy(result.error_message,
                 jerr.last_error_msg[0] != '\0' ? jerr.last_error_msg : "jpegli encoding failed");
         jpegli_destroy_compress(&cinfo);
-        if (outbuffer != nullptr) {
+        if (outbuffer != nullptr)
+        {
             std::free(outbuffer);
         }
         return result;
@@ -1145,12 +1280,14 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
     cinfo.in_color_space = colorspace;
 
     jpegli_set_input_format(&cinfo, to_jpegli_datatype(config->datatype), JPEGLI_NATIVE_ENDIAN);
-    if (config->std_quant) {
+    if (config->std_quant)
+    {
         jpegli_use_standard_quant_tables(&cinfo);
     }
     {
         int transfer = config->cicp_transfer_function;
-        if (transfer < 0) {
+        if (transfer < 0)
+        {
             transfer = (config->icc_len > 0)
                            ? cicp_transfer_function_from_icc(config->icc,
                                                              static_cast<size_t>(config->icc_len))
@@ -1165,40 +1302,49 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
      * a random 4:2:0 choice). We set the factors explicitly below, so tell
      * jpegli the subsampling was chosen by us. */
     cinfo.master->chroma_subsampling_set_by_cli = true;
-    if (config->rgb_colorspace) {
+    if (config->rgb_colorspace)
+    {
         jpegli_set_colorspace(&cinfo, JCS_RGB);
     }
 
-    if (config->aq_mode >= 0) {
+    if (config->aq_mode >= 0)
+    {
         jpegli_set_adaptive_quantization_mode(&cinfo, config->aq_mode);
     }
-    if (config->visual_energy_correction >= 0) {
+    if (config->visual_energy_correction >= 0)
+    {
         jpegli_enable_visual_energy_correction(&cinfo,
                                                config->visual_energy_correction ? TRUE : FALSE);
     }
-    if (config->energy_based_rdoq >= 0) {
+    if (config->energy_based_rdoq >= 0)
+    {
         jpegli_enable_energy_based_rdoq(&cinfo, config->energy_based_rdoq ? TRUE : FALSE);
     }
     jpegli_enable_wasserstein_quant(&cinfo, config->wasserstein_quant ? TRUE : FALSE);
-    if (config->aq_scale >= 0.0f) {
+    if (config->aq_scale >= 0.0f)
+    {
         jpegli_set_adaptive_quantization_scale(&cinfo, config->aq_scale);
     }
-    if (config->sharp_yuv) {
+    if (config->sharp_yuv)
+    {
         jpegli_set_sharp_yuv(&cinfo, TRUE);
     }
 
     {
         float correction = config->color_shift_correction;
-        if (!std::isfinite(correction) || correction < 0.0f) {
+        if (!std::isfinite(correction) || correction < 0.0f)
+        {
             correction = auto_color_shift_correction(pixels, config, components);
         }
-        else {
+        else
+        {
             correction = std::min(1.0f, std::max(0.0f, correction));
         }
         jpegli_set_color_shift_correction(&cinfo, correction);
     }
 
-    if (config->psnr_target > 0.0f) {
+    if (config->psnr_target > 0.0f)
+    {
         const float tolerance = config->psnr_tolerance > 0.0f ? config->psnr_tolerance : 0.01f;
         const float min_distance =
             config->psnr_min_distance > 0.0f ? config->psnr_min_distance : 0.1f;
@@ -1206,23 +1352,28 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
             config->psnr_max_distance > 0.0f ? config->psnr_max_distance : 25.0f;
         jpegli_set_psnr(&cinfo, config->psnr_target, tolerance, min_distance, max_distance);
     }
-    else if (quality > 0) {
+    else if (quality > 0)
+    {
         jpegli_set_distance(&cinfo, jpegli_quality_to_distance(quality), TRUE);
     }
-    else {
+    else
+    {
         jpegli_set_distance(&cinfo, distance, TRUE);
     }
 
     const float heuristic_distance = quality > 0 ? jpegli_quality_to_distance(quality) : distance;
     apply_explicit_subsampling(&cinfo, config->subsampling, heuristic_distance);
 
-    if (config->scans != nullptr) {
-        for (int scan_idx = 0; scan_idx < config->num_scans; ++scan_idx) {
+    if (config->scans != nullptr)
+    {
+        for (int scan_idx = 0; scan_idx < config->num_scans; ++scan_idx)
+        {
             const jixelli_jpeg_scan &in = config->scans[scan_idx];
             jpeg_scan_info &out = scan_infos[scan_idx];
             std::memset(&out, 0, sizeof(out));
             out.comps_in_scan = in.num_components;
-            for (int comp = 0; comp < in.num_components; ++comp) {
+            for (int comp = 0; comp < in.num_components; ++comp)
+            {
                 out.component_index[comp] = in.components[comp];
             }
             out.Ss = in.ss;
@@ -1239,9 +1390,11 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
 
     jpegli_start_compress(&cinfo, TRUE);
 
-    if (!write_extra_markers(&cinfo, config)) {
+    if (!write_extra_markers(&cinfo, config))
+    {
         jpegli_destroy_compress(&cinfo);
-        if (outbuffer != nullptr) {
+        if (outbuffer != nullptr)
+        {
             std::free(outbuffer);
         }
         fail(&result, JIXELLI_ERR_BAD_INPUT, "Invalid APP marker segments");
@@ -1252,7 +1405,8 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
     const size_t row_bytes =
         static_cast<size_t>(config->width) * static_cast<size_t>(components) * sample_size;
     const auto *base = static_cast<const unsigned char *>(pixels);
-    while (cinfo.next_scanline < cinfo.image_height) {
+    while (cinfo.next_scanline < cinfo.image_height)
+    {
         const unsigned char *row = base + static_cast<size_t>(cinfo.next_scanline) * row_bytes;
         JSAMPROW row_pointer[1];
         row_pointer[0] = const_cast<JSAMPROW>(reinterpret_cast<const JSAMPLE *>(row));
@@ -1270,13 +1424,12 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
     DecompressState search_state;
     jvirt_barray_ptr *search_coeffs = nullptr;
     if (config->progressive_search &&
-        (encoded_components == 1 ||
-         (encoded_components == 3 && encoded_colorspace == JCS_YCbCr)))
+        (encoded_components == 1 || (encoded_components == 3 && encoded_colorspace == JCS_YCbCr)))
     {
-        if (!decode_coefficients(best_buf, best_size, &search_state, &search_coeffs, 0,
-                                 &result))
+        if (!decode_coefficients(best_buf, best_size, &search_state, &search_coeffs, 0, &result))
         {
-            if (best_buf != nullptr) {
+            if (best_buf != nullptr)
+            {
                 std::free(best_buf);
             }
             return result;
@@ -1285,7 +1438,8 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
         if (!run_mozjpeg_search(&search_state.dinfo, search_coeffs, config, smoothing_factor,
                                 nullptr, &best_buf, &best_size, &result))
         {
-            if (best_buf != nullptr) {
+            if (best_buf != nullptr)
+            {
                 std::free(best_buf);
             }
             return result;
@@ -1306,12 +1460,12 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
  * pixels are unchanged, and markers (ICC, Exif, XMP, comments) are copied
  * verbatim.
  */
-extern "C" jixelli_jpeg_result jixelli_jpeg_optimize(const unsigned char *data,
-                                                     size_t size,
+extern "C" jixelli_jpeg_result jixelli_jpeg_optimize(const unsigned char *data, size_t size,
                                                      const jixelli_optimize_config *options)
 {
     const jixelli_optimize_config defaults = {1, 2, nullptr, 0, 1, 0, 1, 1, 1, 1};
-    if (options == nullptr) {
+    if (options == nullptr)
+    {
         options = &defaults;
     }
     jixelli_jpeg_result result;
@@ -1321,37 +1475,41 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_optimize(const unsigned char *data,
     result.error_code = 0;
     std::memset(result.error_message, 0, JIXELLI_JPEG_ERR_MSG_LEN);
 
-    if (data == nullptr || size < 4) {
+    if (data == nullptr || size < 4)
+    {
         fail(&result, JIXELLI_ERR_BAD_INPUT, "Invalid input, empty or missing JPEG data");
         return result;
     }
-    if (data[0] != 0xff || data[1] != 0xd8) {
+    if (data[0] != 0xff || data[1] != 0xd8)
+    {
         fail(&result, JIXELLI_ERR_BAD_INPUT, "Input is not a JPEG file");
         return result;
     }
 
     DecompressState state;
     jvirt_barray_ptr *coef_arrays = nullptr;
-    if (!decode_coefficients(data, static_cast<unsigned long>(size), &state, &coef_arrays,
-                             1, &result))
+    if (!decode_coefficients(data, static_cast<unsigned long>(size), &state, &coef_arrays, 1,
+                             &result))
     {
         return result;
     }
 
     const int ncomps = state.dinfo.num_components;
-    if (ncomps != 1 && ncomps != 3) {
+    if (ncomps != 1 && ncomps != 3)
+    {
         fail(&result, JIXELLI_ERR_BAD_INPUT,
              "Only grayscale and three-component JPEGs can be optimized");
         return result;
     }
-    if (ncomps == 3 && state.dinfo.jpeg_color_space != JCS_YCbCr) {
-        fail(&result, JIXELLI_ERR_BAD_INPUT,
-             "Only YCbCr JPEGs can be optimized");
+    if (ncomps == 3 && state.dinfo.jpeg_color_space != JCS_YCbCr)
+    {
+        fail(&result, JIXELLI_ERR_BAD_INPUT, "Only YCbCr JPEGs can be optimized");
         return result;
     }
 
     MarkerBlob *markers = capture_markers(&state.dinfo, options);
-    if (state.dinfo.marker_list != nullptr && markers == nullptr) {
+    if (state.dinfo.marker_list != nullptr && markers == nullptr)
+    {
         fail(&result, JIXELLI_ERR_BAD_INPUT, "Out of memory while copying markers");
         return result;
     }
@@ -1369,23 +1527,28 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_optimize(const unsigned char *data,
     unsigned char *best_buf = nullptr;
     unsigned long best_size = static_cast<unsigned long>(-1);
     bool ok = false;
-    if (options->progressive_search != 0) {
+    if (options->progressive_search != 0)
+    {
         ok = run_mozjpeg_search(&state.dinfo, coef_arrays, &config, 0, markers, &best_buf,
                                 &best_size, &result);
     }
-    else {
+    else
+    {
         const int num_scans = options->num_scans;
         jpeg_scan_info scan_infos[JIXELLI_JPEG_MAX_SCANS];
         bool valid = num_scans >= 0 && num_scans <= JIXELLI_JPEG_MAX_SCANS;
-        for (int i = 0; valid && i < num_scans; ++i) {
+        for (int i = 0; valid && i < num_scans; ++i)
+        {
             const jixelli_jpeg_scan &scan = options->scans[i];
             valid = scan.num_components >= 1 && scan.num_components <= 4;
-            if (!valid) {
+            if (!valid)
+            {
                 break;
             }
             std::memset(&scan_infos[i], 0, sizeof(jpeg_scan_info));
             scan_infos[i].comps_in_scan = scan.num_components;
-            for (int c = 0; c < 4; ++c) {
+            for (int c = 0; c < 4; ++c)
+            {
                 scan_infos[i].component_index[c] = scan.components[c];
             }
             scan_infos[i].Ss = scan.ss;
@@ -1393,18 +1556,21 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_optimize(const unsigned char *data,
             scan_infos[i].Ah = scan.ah;
             scan_infos[i].Al = scan.al;
         }
-        if (!valid) {
+        if (!valid)
+        {
             free_markers(markers);
             fail(&result, JIXELLI_ERR_BAD_INPUT, "Invalid scan script");
             return result;
         }
         ok = repack_coefficients(&state.dinfo, coef_arrays, &config, 0, markers,
-                                 num_scans > 0 ? scan_infos : nullptr, num_scans,
-                                 &best_buf, &best_size, &result);
+                                 num_scans > 0 ? scan_infos : nullptr, num_scans, &best_buf,
+                                 &best_size, &result);
     }
     free_markers(markers);
-    if (!ok) {
-        if (best_buf != nullptr) {
+    if (!ok)
+    {
+        if (best_buf != nullptr)
+        {
             std::free(best_buf);
         }
         return result;
@@ -1419,7 +1585,8 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_optimize(const unsigned char *data,
 
 extern "C" void jixelli_jpeg_free_result(jixelli_jpeg_result result)
 {
-    if (result.data != nullptr) {
+    if (result.data != nullptr)
+    {
         std::free(result.data);
     }
 }
@@ -1427,10 +1594,12 @@ extern "C" void jixelli_jpeg_free_result(jixelli_jpeg_result result)
 extern "C" float jixelli_jpeg_quality_to_distance(int quality)
 {
     int clamped = quality;
-    if (clamped < 1) {
+    if (clamped < 1)
+    {
         clamped = 1;
     }
-    else if (clamped > 100) {
+    else if (clamped > 100)
+    {
         clamped = 100;
     }
     return jpegli_quality_to_distance(clamped);
@@ -1438,7 +1607,8 @@ extern "C" float jixelli_jpeg_quality_to_distance(int quality)
 
 extern "C" void jixelli_jpeg_get_version(jixelli_jpeg_version *out_version)
 {
-    if (out_version == nullptr) {
+    if (out_version == nullptr)
+    {
         return;
     }
     /* Keep in sync with lib/CMakeLists.txt (JPEGLI_MAJOR/MINOR/PATCH_VERSION). */

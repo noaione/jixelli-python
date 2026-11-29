@@ -115,8 +115,8 @@ typedef struct jixelli_jpeg_config {
 /* Options for jixelli_jpeg_optimize. Zero optimise_huffman/keep_* default to
  * the safe values in the bridge when `config` is NULL. */
 typedef struct jixelli_optimize_config {
-    int progressive_search; /* 0/1: run the mozjpeg-style scan search */
-    int progressive_level;  /* 0..2, used when the search is off */
+    int progressive_search;         /* 0/1: run the mozjpeg-style scan search */
+    int progressive_level;          /* 0..2, used when the search is off */
     const jixelli_jpeg_scan *scans; /* NULL = use progressive_level */
     int num_scans;
     int optimize_huffman; /* 0/1 */

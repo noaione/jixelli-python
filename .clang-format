@@ -17,7 +17,7 @@ BreakBeforeBraces: Custom
 BraceWrapping:
   # Modified Mozilla style
   AfterFunction: true
-  AfterControlStatement: MultiLine
+  AfterControlStatement: Always
   AfterEnum: true
   AfterUnion: true
   AfterClass: true
