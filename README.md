@@ -139,6 +139,24 @@ transcoded = jixelli.transcode_jpeg_lossless(jpeg_bytes, jpeg_reconstruction=Tru
 - **Typed API:** Frozen dataclasses, `StrEnum` choices, structured exceptions
   (`EncodeError`, `JxlEncodeError`, `JpegliError`), and complete `.pyi` stubs.
 
+## Metrics
+
+`jixelli.ssimulacra2` scores two decoded RGB images with
+[SSIMULACRA2](https://github.com/awxkee/ssimu2-lite) — the same metric `jixel`
+tunes for when `arbiter="ssimulacra2"`. It is encoder agnostic, so it
+scores JPEG XL output, JPEG output, or anything you decoded elsewhere.
+
+```python
+import jixelli
+
+score = jixelli.ssimulacra2(reference, distorted, width, height)          # rgb8
+score = jixelli.ssimulacra2(ref16, dist16, width, height, format="rgb16")  # or rgb_f32
+```
+
+100 is identical, ~90 visually lossless, ~70 high quality. Both images need
+the same size, at least 8x8 pixels, and three interleaved channels (composite
+alpha first).
+
 ## Options at a glance
 
 | Option | Encoder | Default | What it does |
@@ -164,6 +182,7 @@ for the complete option reference.
 | [Pixel formats](https://github.com/noaione/jixelli-python/blob/master/docs/formats.md) | All 24 JXL and 21 JPEG layouts and buffer sizing |
 | [Metadata & HDR](https://github.com/noaione/jixelli-python/blob/master/docs/metadata.md) | EXIF, XMP, ICC, Brotli boxes, HDR signalling, and gain maps |
 | [How it works](https://github.com/noaione/jixelli-python/blob/master/docs/how-it-works.md) | Crate architecture, C++ bridge, GIL handling, and wheel flavours |
+| [Metrics](https://github.com/noaione/jixelli-python/blob/master/docs/metrics.md) | SSIMULACRA2 scoring of decoded images |
 | [Releasing](https://github.com/noaione/jixelli-python/blob/master/docs/releasing.md) | CI workflows, index configuration, and release checklist |
 
 ## Good to know
@@ -183,6 +202,11 @@ for the complete option reference.
   `app_markers`.
 - **Wheels only (no sdist):** `jpegli-redux` and its nested dependencies live
   in git submodules, so only prebuilt wheels are published.
+
+- **x86-64 requires AVX2:** x86-64 wheels and local x86-64 builds target the
+  AVX2 baseline (Haswell, 2013+), configured in `.cargo/config.toml`. The
+  SIMD paths in `jixel` and `ssimu2-lite` still dispatch at runtime; drop the
+  flags to build for older CPUs.
 
 ## Building from source
 

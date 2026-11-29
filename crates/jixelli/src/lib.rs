@@ -8,6 +8,7 @@ mod buffer;
 mod errors;
 mod jpegli;
 mod jxl;
+mod metrics;
 mod options;
 mod sample;
 
@@ -32,6 +33,7 @@ fn _jixelli(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("__build_info__", build_info(module.py())?)?;
     jxl::register(module)?;
     jpegli::register(module)?;
+    metrics::register(module)?;
     errors::register(module)?;
     Ok(())
 }

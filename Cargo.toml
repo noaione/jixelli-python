@@ -28,6 +28,11 @@ jixel = { version = "0.5.14", default-features = false, features = [
     "splines",
     "sse"
 ] }
+ssimu2-lite = { version = "0.1.4", default-features = false, features = [
+    "avx",
+    "neon",
+    "sse"
+] }
 
 # Error handling
 thiserror = "2.0.21"

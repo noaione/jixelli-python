@@ -23,8 +23,9 @@ pillow, anything else).
 
 these are direct instructions from the maintainer. follow them literally.
 
-- **commit as you go.** this repository expects the agent to commit its own work
-  without asking. do not batch a session into one commit.
+- **commit as you go, never push.** commit your own work without asking, one
+  topic per commit, but leave pushing to the maintainer. do not run
+  `git push`; they review and push.
 - **no conventional commits.** the subject is `stuff: changed thing` or
   `stuff/specific: changed thing`, lowercase words, no type prefixes like `feat:`.
   no body unless the change needs an explanation.
@@ -58,8 +59,12 @@ these are direct instructions from the maintainer. follow them literally.
   a code plus a message. nothing throws across the boundary.
 - `crates/jpegli-bridge/src/`: the safe Rust side. `ffi.rs` mirrors the C structs
   with `#[repr(C)]`, `config.rs` validates and drives the encode.
-- `crates/jixelli/src/lib.rs`: the `#[pymodule]`, registers the jxl, jpegli, errors and
-  version items.
+- `crates/jixelli/src/lib.rs`: the `#[pymodule]`, registers the jxl, jpegli,
+  metrics, errors and version items.
+- `crates/jixelli/src/metrics.rs`: `ssimulacra2` over decoded RGB via
+  `ssimu2-lite`; encoder agnostic, shares the paired-buffer helpers.
+- `.cargo/config.toml`: per-target `rustflags`. x86-64 builds use the AVX2
+  baseline (see the pitfalls).
 - `crates/jixelli/src/buffer.rs`: `with_u8`/`with_u16`/`with_f32`. checks length,
   contiguity and dtype, then runs the encode outside the GIL. read-only buffers are
   read in place, writable ones are copied once.
@@ -151,7 +156,7 @@ cd crates/jixelli
 - `README.md` is for users: what the package is, install, quickstart, limits,
   building from source.
 - `docs/` holds the guides: `quickstart.md`, `options.md`, `formats.md`,
-  `metadata.md`, `how-it-works.md`, `releasing.md`.
+  `metadata.md`, `metrics.md`, `how-it-works.md`, `releasing.md`.
 - `docs/options.md` must list every key in `JXL_KEYS` and `JPEG_KEYS`. when you add
   an option, add the row, the dataclass field and, if it changes output, a changelog line.
 - verify code from the docs by running it. the examples are part of the contract.
@@ -193,3 +198,10 @@ cd crates/jixelli
   right before editing it and never revert their changes.
 - the sandbox may block uv's default cache. set `UV_CACHE_DIR` inside the workspace
   when a command fails on cache permissions.
+- x86-64 builds get the AVX2 baseline from `.cargo/config.toml`
+  (`-C target-feature=+avx2,+fma,+bmi1,+bmi2,+popcnt`). that makes the wheels
+  AVX2-only. aarch64 needs nothing because NEON is its baseline. the SIMD
+  kernels in `jixel` and `ssimu2-lite` still dispatch at runtime.
+- metrics: both images need the same size, at least 8x8, and three channels.
+  `ssimulacra2` returns 100 for identical images; never clip or round it before
+  comparing thresholds.

@@ -13,7 +13,7 @@ import importlib
 from typing import TYPE_CHECKING
 
 from jixelli import _jixelli
-from jixelli._jixelli import __build_info__, __version__, quality_to_distance
+from jixelli._jixelli import __build_info__, __version__, quality_to_distance, ssimulacra2
 from jixelli.enums import (
     Arbiter,
     ChromaSubsampling,
@@ -98,5 +98,6 @@ __all__ = [
     "encode_jxl",
     "jpegli_version",
     "quality_to_distance",
+    "ssimulacra2",
     "transcode_jpeg_lossless",
 ]

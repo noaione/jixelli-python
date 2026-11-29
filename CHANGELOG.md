@@ -6,7 +6,20 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **Metrics (`ssimu2-lite`):**
+  - `ssimulacra2(reference, distorted, width, height, format=...)` scores two
+    decoded RGB images (8-bit, 16-bit, or float) on the same scale `jixel`
+    tunes for with `arbiter="ssimulacra2"`.
+  - Documentation guide under `docs/metrics.md`.
+
+### Changed
+
+- **x86-64 builds use the AVX2 baseline** (Haswell, 2013+) through
+  `.cargo/config.toml` (`-C target-feature=+avx2,+fma,+bmi1,+bmi2,+popcnt`).
+  Wheels and local x86-64 builds therefore require AVX2; `jixel` and
+  `ssimu2-lite` still dispatch their SIMD paths at runtime.
 
 ## [0.0.1] - 2026-11-29
 
