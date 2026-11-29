@@ -70,3 +70,6 @@ docs/_build/
 
 # Generated release notes
 CHANGELOG-GENERATED.md
+
+# gh CLI cache used by agents
+.gh-*
