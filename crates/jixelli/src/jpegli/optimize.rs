@@ -1,18 +1,103 @@
 //! Lossless JPEG optimization.
 
+use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
-use pyo3::types::PyBytes;
+use pyo3::types::{PyBytes, PyDict};
+
+use jpegli_bridge::{OptimizeConfig, Scan};
 
 use crate::jpegli::encode::map_error;
+use crate::options;
+
+const OPTIMIZE_KEYS: &[&str] = &[
+    "progressive_search",
+    "progressive_level",
+    "scan_script",
+    "optimize_huffman",
+    "restart_interval",
+    "keep_icc",
+    "keep_exif",
+    "keep_xmp",
+    "keep_comments",
+];
+
+fn parse_scan_script(value: &Bound<'_, PyAny>) -> PyResult<Vec<Scan>> {
+    let parsed = value
+        .extract::<Vec<(Vec<u8>, u8, u8, u8, u8)>>()
+        .map_err(|_| {
+            PyTypeError::new_err(
+                "option 'scan_script' must be a list of (components, ss, se, ah, al) tuples",
+            )
+        })?;
+    if parsed.is_empty() {
+        return Err(PyValueError::new_err(
+            "option 'scan_script' must not be empty",
+        ));
+    }
+    Ok(parsed
+        .into_iter()
+        .map(|(components, ss, se, ah, al)| Scan {
+            components,
+            spectral: (ss, se),
+            approximation: (ah, al),
+        })
+        .collect())
+}
+
+fn build_config(options_dict: &Bound<'_, PyDict>) -> PyResult<OptimizeConfig> {
+    options::check_unknown(options_dict, OPTIMIZE_KEYS, "jpeg optimizer")?;
+    let mut config = OptimizeConfig::default();
+
+    if let Some(value) = options::bool_opt(options_dict, "progressive_search")? {
+        config.progressive_search = value;
+    }
+    if let Some(value) = options::u8_opt(options_dict, "progressive_level")? {
+        if value > 2 {
+            return Err(PyValueError::new_err(
+                "option 'progressive_level' must be 0, 1 or 2",
+            ));
+        }
+        config.progressive_level = value;
+    }
+    if let Some(value) = options::get(options_dict, "scan_script")? {
+        config.scans = Some(parse_scan_script(&value)?);
+        // A custom script replaces the search: there is nothing to choose.
+        config.progressive_search = false;
+    }
+    if let Some(value) = options::bool_opt(options_dict, "optimize_huffman")? {
+        config.optimize_huffman = value;
+    }
+    if let Some(value) = options::u16_opt(options_dict, "restart_interval")? {
+        config.restart_interval = value;
+    }
+    if let Some(value) = options::bool_opt(options_dict, "keep_icc")? {
+        config.keep_icc = value;
+    }
+    if let Some(value) = options::bool_opt(options_dict, "keep_exif")? {
+        config.keep_exif = value;
+    }
+    if let Some(value) = options::bool_opt(options_dict, "keep_xmp")? {
+        config.keep_xmp = value;
+    }
+    if let Some(value) = options::bool_opt(options_dict, "keep_comments")? {
+        config.keep_comments = value;
+    }
+    Ok(config)
+}
 
 /// Re-encodes an existing JPEG losslessly with optimized tables and scans.
 #[pyfunction]
-#[pyo3(signature = (data))]
-pub(crate) fn optimize_jpeg(py: Python<'_>, data: &Bound<'_, PyBytes>) -> PyResult<Py<PyBytes>> {
+#[pyo3(signature = (data, options))]
+pub(crate) fn optimize_jpeg(
+    py: Python<'_>,
+    data: &Bound<'_, PyBytes>,
+    options: &Bound<'_, PyDict>,
+) -> PyResult<Py<PyBytes>> {
+    let config = build_config(options)?;
     let owned = data.as_bytes().to_vec();
     let original = owned.clone();
     let output = py
-        .detach(move || jpegli_bridge::optimize_jpeg(&owned))
+        .detach(move || jpegli_bridge::optimize_jpeg(&owned, &config))
         .map_err(|error| map_error(py, error))?;
     let best = if output.len() < original.len() {
         output

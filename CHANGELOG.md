@@ -9,13 +9,21 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - **Lossless optimizers:**
-  - `optimize_png(data, level=2)` re-compresses an existing PNG with oxipng,
-    keeps ancillary chunks and returns the original when it cannot shrink.
-  - `optimize_jpeg(data)` is the `jpegtran -optimize` equivalent: the
-    quantized coefficients and markers of an existing JPEG are rewritten with
-    optimized Huffman tables and the smallest progressive script, so the
-    decoded pixels do not change. Arithmetic-coded, 12-bit and CMYK files are
-    rejected.
+  - `optimize_png(data, options=None, **overrides)` re-compresses an existing
+    PNG with oxipng and returns the original when it cannot shrink. Every
+    oxipng knob is available: `level`, `filters`, `interlace`,
+    `optimize_alpha`, the four reductions, `idat_recoding`, `scale_16`,
+    `strip`, `deflate` (`libdeflater` or `zopfli`), `compression`,
+    `zopfli_iterations`, `fast_evaluation`, `timeout`,
+    `max_decompressed_size` and `fix_errors`.
+  - `optimize_jpeg(data, options=None, **overrides)` is the `jpegtran
+    -optimize` equivalent: the quantized coefficients of an existing JPEG are
+    rewritten with optimized Huffman tables and the smallest progressive
+    script, so the decoded pixels do not change. Options cover
+    `progressive_search`, `progressive_level`, `scan_script`,
+    `optimize_huffman`, `restart_interval` and per-category marker copying
+    (`keep_icc`, `keep_exif`, `keep_xmp`, `keep_comments`). Arithmetic-coded,
+    12-bit and CMYK files are rejected.
 
 ## [0.0.2] - 2026-11-29
 

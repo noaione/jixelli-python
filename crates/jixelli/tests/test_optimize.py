@@ -93,3 +93,138 @@ def test_jpeg_rejects_arithmetic() -> None:
     source = jixelli.encode_jhm17(rgb_image(16, 16), 16, 16, arithmetic_coding=True)
     with pytest.raises(jixelli.JpegliError):
         jixelli.optimize_jpeg(source)
+
+
+def png_chunks(data: bytes) -> list[tuple[bytes, bytes]]:
+    """Splits a PNG into (chunk type, payload) pairs."""
+    chunks: list[tuple[bytes, bytes]] = []
+    position = 8
+    while position < len(data):
+        length = int.from_bytes(data[position : position + 4], "big")
+        kind = data[position + 4 : position + 8]
+        chunks.append((kind, data[position + 8 : position + 8 + length]))
+        position += 12 + length
+    return chunks
+
+
+def test_png_strip_all_drops_ancillary_chunks() -> None:
+    from PIL.PngImagePlugin import PngInfo
+
+    image = Image.frombytes("RGB", (48, 48), smooth_rgb_image(48, 48))
+    info = PngInfo()
+    info.add_text("Comment", "jixelli")
+    buffer = io.BytesIO()
+    image.save(buffer, "PNG", pnginfo=info)
+    source = buffer.getvalue()
+    assert any(kind == b"tEXt" for kind, _ in png_chunks(source))
+    stripped = jixelli.optimize_png(source, strip="all")
+    assert not any(kind == b"tEXt" for kind, _ in png_chunks(stripped))
+    assert Image.open(io.BytesIO(stripped)).tobytes() == image.tobytes()
+
+
+def test_png_filters_and_deflate_options() -> None:
+    image = Image.frombytes("RGB", (48, 48), smooth_rgb_image(48, 48))
+    source = png_bytes(image)
+    for optimized in (
+        jixelli.optimize_png(source, filters=("none", "sub")),
+        jixelli.optimize_png(source, filters=("entropy", "bigrams")),
+        jixelli.optimize_png(source, deflate="zopfli", zopfli_iterations=1),
+        jixelli.optimize_png(source, compression=12),
+        jixelli.optimize_png(source, interlace=True),
+    ):
+        assert Image.open(io.BytesIO(optimized)).tobytes() == image.tobytes()
+
+
+def test_png_interlace_option_sets_adam7() -> None:
+    source = png_bytes(Image.frombytes("RGB", (256, 256), smooth_rgb_image(256, 256)))
+    optimized = jixelli.optimize_png(source, interlace=True)
+    ihdr = next(payload for kind, payload in png_chunks(optimized) if kind == b"IHDR")
+    assert ihdr[12] == 1
+
+
+def test_png_rejects_unknown_and_out_of_range_options() -> None:
+    source = png_bytes(Image.frombytes("RGB", (32, 32), rgb_image(32, 32)))
+    with pytest.raises(TypeError):
+        jixelli.optimize_png(source, bogus=1)
+    with pytest.raises(ValueError):
+        jixelli.optimize_png(source, compression=13)
+    with pytest.raises(ValueError):
+        jixelli.optimize_png(source, filters=("bogus",))
+
+
+def test_png_options_object() -> None:
+    image = Image.frombytes("RGB", (32, 32), smooth_rgb_image(32, 32))
+    source = png_bytes(image)
+    options = jixelli.PngOptimizeOptions(level=1)
+    assert Image.open(io.BytesIO(options.optimize(source))).tobytes() == image.tobytes()
+    with pytest.raises(TypeError):
+        jixelli.optimize_png(source, options, level=3)
+
+
+def test_jpeg_sequential_layout() -> None:
+    image = Image.frombytes("RGB", (48, 48), smooth_rgb_image(48, 48))
+    source = jpeg_bytes(image, quality=90)
+    optimized = jixelli.optimize_jpeg(source, progressive_search=False, progressive_level=0)
+    marker, *_ = frame_info(optimized)
+    assert marker == 0xC0
+    assert count_scans(optimized) == 1
+    assert Image.open(io.BytesIO(optimized)).tobytes() == Image.open(io.BytesIO(source)).tobytes()
+
+
+def test_jpeg_fixed_progressive_level() -> None:
+    image = Image.frombytes("RGB", (48, 48), smooth_rgb_image(48, 48))
+    source = jpeg_bytes(image, quality=90)
+    optimized = jixelli.optimize_jpeg(source, progressive_search=False, progressive_level=1)
+    marker, *_ = frame_info(optimized)
+    assert marker == 0xC2
+    assert count_scans(optimized) >= 3
+
+
+def test_jpeg_custom_scan_script() -> None:
+    pixels = smooth_rgb_image(48, 48)
+    source = jixelli.encode_jpeg(pixels, 48, 48, quality=90)
+    optimized = jixelli.optimize_jpeg(source, scan_script=(((0, 1, 2), 0, 63, 0, 0),))
+    marker, *_ = frame_info(optimized)
+    assert marker == 0xC0
+    assert Image.open(io.BytesIO(optimized)).tobytes() == Image.open(io.BytesIO(source)).tobytes()
+    forced = jixelli.optimize_jpeg(source, scan_script=(((0, 1, 2), 0, 63, 0, 0),), progressive_search=True)
+    marker, *_ = frame_info(forced)
+    assert marker == 0xC0
+
+
+def test_jpeg_restart_interval() -> None:
+    image = Image.frombytes("RGB", (48, 48), smooth_rgb_image(48, 48))
+    source = jpeg_bytes(image, quality=90)
+    optimized = jixelli.optimize_jpeg(source, restart_interval=2)
+    segments = list(jpeg_segments(optimized))
+    assert any(marker == 0xDD for marker, _ in segments)
+    assert Image.open(io.BytesIO(optimized)).tobytes() == Image.open(io.BytesIO(source)).tobytes()
+
+
+def test_jpeg_drops_selected_markers() -> None:
+    image = Image.frombytes("RGB", (48, 48), smooth_rgb_image(48, 48))
+    icc = b"jixelli-test-icc" * 8
+    comment = b"jixelli test comment"
+    source = jpeg_bytes(image, quality=88, icc_profile=icc, comment=comment)
+    optimized = jixelli.optimize_jpeg(source, keep_icc=False, keep_comments=False)
+    segments = list(jpeg_segments(optimized))
+    assert not any(marker == 0xE2 for marker, _ in segments)
+    assert not any(marker == 0xFE for marker, _ in segments)
+    assert Image.open(io.BytesIO(optimized)).tobytes() == Image.open(io.BytesIO(source)).tobytes()
+
+
+def test_jpeg_optimize_huffman_off_and_unknown_option() -> None:
+    pixels = smooth_rgb_image(48, 48)
+    source = jixelli.encode_jpeg(pixels, 48, 48, quality=90)
+    plain = jixelli.optimize_jpeg(source, optimize_huffman=False)
+    optimized = jixelli.optimize_jpeg(source)
+    assert len(optimized) <= len(plain)
+    with pytest.raises(TypeError):
+        jixelli.optimize_jpeg(source, bogus=True)
+
+
+def test_jpeg_options_object() -> None:
+    image = Image.frombytes("RGB", (32, 32), smooth_rgb_image(32, 32))
+    source = jpeg_bytes(image, quality=88)
+    options = jixelli.JpegOptimizeOptions(keep_comments=False)
+    assert Image.open(io.BytesIO(options.optimize(source))).tobytes() == Image.open(io.BytesIO(source)).tobytes()

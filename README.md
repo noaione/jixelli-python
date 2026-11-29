@@ -162,14 +162,20 @@ transcoded = jixelli.transcode_jpeg_lossless(jpeg_bytes, jpeg_reconstruction=Tru
 
 ### Optimizers
 
-- **`optimize_png(data, level=2)`:** re-compresses an existing PNG with
-  [oxipng](https://github.com/oxipng/oxipng), losslessly. Never returns a
-  larger file.
-- **`optimize_jpeg(data)`:** the `jpegtran -optimize` equivalent, built on
-  the jpegli coefficient transcoder: optimized Huffman tables plus the
-  smallest progressive script, with every marker copied verbatim.
-  jixelli's own output usually comes back unchanged because it is already
-  optimal.
+- **`optimize_png(data, options=None, **overrides)`:** re-compresses an
+  existing PNG with [oxipng](https://github.com/oxipng/oxipng), losslessly.
+  Every oxipng knob is exposed: `level`, `filters`, `interlace`, the four
+  reductions, `strip`, `deflate` (`libdeflater`/`zopfli`), `compression`,
+  `timeout` and more. Never returns a larger file.
+- **`optimize_jpeg(data, options=None, **overrides)`:** the
+  `jpegtran -optimize` equivalent, built on the jpegli coefficient
+  transcoder: optimized Huffman tables plus the smallest progressive
+  script, with marker copying per category (`keep_icc`, `keep_exif`,
+  `keep_xmp`, `keep_comments`), `restart_interval`, `progressive_level` and
+  custom `scan_script`. jixelli's own output usually comes back unchanged
+  because it is already optimal.
+- Both take an options object (`PngOptimizeOptions` / `JpegOptimizeOptions`)
+  or keyword arguments, like the encoders.
 
 See [docs/optimize.md](docs/optimize.md).
 

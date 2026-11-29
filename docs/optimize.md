@@ -2,7 +2,8 @@
 
 jixelli is an encoder, but it also ships two lossless optimizers for files you
 already have. Both return `bytes` and never change the decoded pixels, so they
-are safe to run as a post-pass on an archive.
+are safe to run as a post-pass on an archive. Both also return the original
+bytes when the rewrite would be larger.
 
 ```python
 import jixelli
@@ -14,36 +15,76 @@ with open("scan.png", "rb") as handle:
     optimized = jixelli.optimize_png(handle.read(), level=2)
 ```
 
-## PNG: `optimize_png(data, level=2)`
+Every entry point takes either an options object or keywords:
+
+```python
+options = jixelli.JpegOptimizeOptions(progressive_search=False, progressive_level=1)
+jixelli.optimize_jpeg(data, options)
+jixelli.optimize_jpeg(data, progressive_level=1)
+```
+
+Passing both an options object and keywords is a `TypeError`, and so is an
+unknown option name.
+
+## PNG: `optimize_png(data, options=None, **overrides)`
 
 Wraps [oxipng](https://github.com/oxipng/oxipng) and re-compresses the image
-chunks without touching the pixel data:
+chunks without touching the pixel data. `level` applies an oxipng preset
+first; every other option left as `None` keeps the preset's value.
 
-- `level` runs from 0 (fastest) to 6 (smallest, and slow); 2 is a good default.
-- Ancillary chunks (ICC, EXIF, text) are kept.
-- The original bytes are returned when the optimizer cannot make the file
-  smaller, so the result never grows.
-- An invalid PNG raises `ValueError`.
+| Option | Default | Effect |
+| --- | --- | --- |
+| `level` | `2` | oxipng preset, 0 (fastest) to 6 (smallest). |
+| `filters` | preset | Filter strategies: `none`, `sub`, `up`, `average`, `paeth`, `min_sum`, `entropy`, `bigrams`, `big_entropy`, `brute_force`. |
+| `interlace` | preset | Force Adam7 on or off; `None` keeps the source layout. |
+| `optimize_alpha` | preset | Allow rewriting fully transparent pixels. |
+| `bit_depth_reduction` | preset | Try 16-bit to 8-bit reduction. |
+| `color_type_reduction` | preset | Try dropping the alpha or palette channel. |
+| `palette_reduction` | preset | Try converting to a palette. |
+| `grayscale_reduction` | preset | Try converting to grayscale. |
+| `idat_recoding` | preset | Recode the compressed image data. |
+| `scale_16` | preset | Forcibly scale 16-bit channels to 8-bit. |
+| `strip` | `"none"` | Chunks to drop: `"none"`, `"safe"`, `"all"` or a tuple of chunk names. |
+| `deflate` | `"libdeflater"` | Backend: `"libdeflater"` (fast) or `"zopfli"` (smallest). |
+| `compression` | preset | libdeflater level, 0 to 12. |
+| `zopfli_iterations` | `15` | Zopfli iteration count. |
+| `fast_evaluation` | preset | Use the fast filter heuristic instead of trying every filter. |
+| `timeout` | none | Seconds before further optimizations are skipped. |
+| `max_decompressed_size` | none | Reject inputs whose IDAT would expand past this size. |
+| `fix_errors` | preset | Try to repair malformed PNGs. |
 
-Typical results on a Pillow-written RGB screenshot or photo are 5-20%; a file
-that already went through oxipng or a similar tool barely changes.
+An invalid PNG raises `ValueError`.
 
-## JPEG: `optimize_jpeg(data)`
+## JPEG: `optimize_jpeg(data, options=None, **overrides)`
 
 The equivalent of `jpegtran -optimize`, implemented with the jpegli
 coefficient transcoder that the encoder already uses:
 
-1. the quantized DCT coefficients and every marker are read from the source,
-2. the coefficients are written back with optimized Huffman tables and the
-   smallest progressive script found by the same scan search as
-   `JpegOptions(progressive_search=True)`,
-3. markers (ICC, EXIF, XMP, comments) are copied byte-for-byte.
+1. the quantized DCT coefficients and the selected markers are read from the
+   source,
+2. the coefficients are written back with optimized Huffman tables and a scan
+   script chosen by the same search as `progressive_search=True`,
+3. markers are copied byte-for-byte.
 
 Because the coefficients are copied instead of re-quantized, decoding the
-result yields exactly the same pixels. Nothing is re-encoded from RGB.
+result yields exactly the same pixels.
 
-- The original bytes are returned when the rewrite would be larger, so
-  jixelli's own progressive output usually comes back unchanged.
+| Option | Default | Effect |
+| --- | --- | --- |
+| `progressive_search` | `True` | Search for the smallest progressive scan script. |
+| `progressive_level` | `2` | Layout used when the search is off: 0 sequential, 1 or 2 progressive. |
+| `scan_script` | none | Custom `(components, ss, se, ah, al)` list; disables the search. |
+| `optimize_huffman` | `True` | Rewrite the Huffman tables. |
+| `restart_interval` | `0` | MCU restart interval; 0 disables restart markers. |
+| `keep_icc` | `True` | Copy the ICC profile (APP2 `ICC_PROFILE`). |
+| `keep_exif` | `True` | Copy the Exif payload (APP1 `Exif`). |
+| `keep_xmp` | `True` | Copy the XMP payload (APP1 XMP). |
+| `keep_comments` | `True` | Copy the COM comments. |
+
+Notes:
+
+- `scan_script` wins over `progressive_search`: a custom script replaces the
+  search, because there is nothing left to choose.
 - Grayscale and YCbCr files are supported. CMYK/YCCK, 12-bit and
   arithmetic-coded (SOF9/SOF10) files raise `JpegliError`.
 - Markers are preserved exactly; the JFIF and Adobe markers are not

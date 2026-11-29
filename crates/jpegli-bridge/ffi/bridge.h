@@ -112,6 +112,21 @@ typedef struct jixelli_jpeg_config {
     int progressive_search; /* 0/1: run mozjpeg-style scan-script search */
 } jixelli_jpeg_config;
 
+/* Options for jixelli_jpeg_optimize. Zero optimise_huffman/keep_* default to
+ * the safe values in the bridge when `config` is NULL. */
+typedef struct jixelli_optimize_config {
+    int progressive_search; /* 0/1: run the mozjpeg-style scan search */
+    int progressive_level;  /* 0..2, used when the search is off */
+    const jixelli_jpeg_scan *scans; /* NULL = use progressive_level */
+    int num_scans;
+    int optimize_huffman; /* 0/1 */
+    int restart_interval; /* 0..65535 */
+    int keep_icc;         /* copy APP2 ICC_PROFILE markers */
+    int keep_exif;        /* copy APP1 Exif markers */
+    int keep_xmp;         /* copy APP1 XMP markers */
+    int keep_comments;    /* copy COM markers */
+} jixelli_optimize_config;
+
 typedef struct jixelli_jpeg_result {
     unsigned char *data; /* malloc'ed JPEG bytes, freed by jixelli_jpeg_free_result */
     size_t size;
@@ -139,7 +154,8 @@ jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels, const jixelli_jpeg_c
  * copied, the Huffman tables are optimized and the smallest progressive
  * script found by the scan search is used. Decoded pixels are unchanged.
  */
-jixelli_jpeg_result jixelli_jpeg_optimize(const unsigned char *data, size_t size);
+jixelli_jpeg_result jixelli_jpeg_optimize(const unsigned char *data, size_t size,
+                                          const jixelli_optimize_config *config);
 /* Frees the buffer owned by a successful result. Safe on failed results. */
 void jixelli_jpeg_free_result(jixelli_jpeg_result result);
 

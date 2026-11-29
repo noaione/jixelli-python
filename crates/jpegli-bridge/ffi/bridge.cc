@@ -482,13 +482,43 @@ void free_markers(MarkerBlob *markers)
     }
 }
 
-MarkerBlob *capture_markers(j_decompress_ptr dinfo)
+bool marker_starts_with(const jpeg_saved_marker_ptr saved, const char *prefix, size_t length)
+{
+    return saved->data_length >= length && std::memcmp(saved->data, prefix, length) == 0;
+}
+
+/* Decides whether an optimizer keeps a marker, by category. */
+bool keep_marker(const jpeg_saved_marker_ptr saved, const jixelli_optimize_config *config)
+{
+    if (saved->marker == JPEG_COM) {
+        return config->keep_comments != 0;
+    }
+    if (saved->marker == JPEG_APP0 + 2 &&
+        marker_starts_with(saved, "ICC_PROFILE\0", 12))
+    {
+        return config->keep_icc != 0;
+    }
+    if (saved->marker == JPEG_APP0 + 1) {
+        if (marker_starts_with(saved, "Exif\0\0", 6)) {
+            return config->keep_exif != 0;
+        }
+        if (marker_starts_with(saved, "http://ns.adobe.com/xap/1.0/", 29)) {
+            return config->keep_xmp != 0;
+        }
+    }
+    return true;
+}
+
+MarkerBlob *capture_markers(j_decompress_ptr dinfo, const jixelli_optimize_config *config)
 {
     MarkerBlob *head = nullptr;
     MarkerBlob **tail = &head;
     for (jpeg_saved_marker_ptr saved = dinfo->marker_list; saved != nullptr;
          saved = saved->next)
     {
+        if (config != nullptr && !keep_marker(saved, config)) {
+            continue;
+        }
         MarkerBlob *blob = static_cast<MarkerBlob *>(std::calloc(1, sizeof(MarkerBlob)));
         if (blob == nullptr) {
             free_markers(head);
@@ -509,7 +539,6 @@ MarkerBlob *capture_markers(j_decompress_ptr dinfo)
     }
     return head;
 }
-
 jpeg_scan_info make_scan_single(int comp, int ss, int se, int ah, int al)
 {
     jpeg_scan_info scan;
@@ -738,12 +767,14 @@ bool repack_coefficients(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
         dstinfo.write_Adobe_marker = FALSE;
     }
 
-    for (int i = 0; i < num_scans; ++i) {
-        scan_infos[i] = scans[i];
+    if (num_scans > 0) {
+        for (int i = 0; i < num_scans; ++i) {
+            scan_infos[i] = scans[i];
+        }
+        dstinfo.scan_info = scan_infos;
+        dstinfo.num_scans = num_scans;
     }
-    dstinfo.scan_info = scan_infos;
-    dstinfo.num_scans = num_scans;
-    jpegli_set_progressive_level(&dstinfo, 2);
+    jpegli_set_progressive_level(&dstinfo, config->progressive_level);
 
     jpegli_write_coefficients(&dstinfo, coef_arrays);
     if (markers != nullptr) {
@@ -1260,8 +1291,13 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
  * verbatim.
  */
 extern "C" jixelli_jpeg_result jixelli_jpeg_optimize(const unsigned char *data,
-                                                     size_t size)
+                                                     size_t size,
+                                                     const jixelli_optimize_config *options)
 {
+    const jixelli_optimize_config defaults = {1, 2, nullptr, 0, 1, 0, 1, 1, 1, 1};
+    if (options == nullptr) {
+        options = &defaults;
+    }
     jixelli_jpeg_result result;
     result.data = nullptr;
     result.size = 0;
@@ -1298,7 +1334,7 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_optimize(const unsigned char *data,
         return result;
     }
 
-    MarkerBlob *markers = capture_markers(&state.dinfo);
+    MarkerBlob *markers = capture_markers(&state.dinfo, options);
     if (state.dinfo.marker_list != nullptr && markers == nullptr) {
         fail(&result, JIXELLI_ERR_BAD_INPUT, "Out of memory while copying markers");
         return result;
@@ -1308,14 +1344,48 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_optimize(const unsigned char *data,
     std::memset(&config, 0, sizeof(config));
     config.width = static_cast<int>(state.dinfo.image_width);
     config.height = static_cast<int>(state.dinfo.image_height);
-    config.optimize_coding = 1;
+    config.optimize_coding = options->optimize_huffman != 0;
+    config.restart_interval = options->restart_interval;
+    config.progressive_level = options->progressive_level;
     config.write_jfif = -1;
     config.density_unit = -1;
 
     unsigned char *best_buf = nullptr;
     unsigned long best_size = static_cast<unsigned long>(-1);
-    const bool ok = run_mozjpeg_search(&state.dinfo, coef_arrays, &config, 0, markers,
-                                       &best_buf, &best_size, &result);
+    bool ok = false;
+    if (options->progressive_search != 0) {
+        ok = run_mozjpeg_search(&state.dinfo, coef_arrays, &config, 0, markers, &best_buf,
+                                &best_size, &result);
+    }
+    else {
+        const int num_scans = options->num_scans;
+        jpeg_scan_info scan_infos[JIXELLI_JPEG_MAX_SCANS];
+        bool valid = num_scans >= 0 && num_scans <= JIXELLI_JPEG_MAX_SCANS;
+        for (int i = 0; valid && i < num_scans; ++i) {
+            const jixelli_jpeg_scan &scan = options->scans[i];
+            valid = scan.num_components >= 1 && scan.num_components <= 4;
+            if (!valid) {
+                break;
+            }
+            std::memset(&scan_infos[i], 0, sizeof(jpeg_scan_info));
+            scan_infos[i].comps_in_scan = scan.num_components;
+            for (int c = 0; c < 4; ++c) {
+                scan_infos[i].component_index[c] = scan.components[c];
+            }
+            scan_infos[i].Ss = scan.ss;
+            scan_infos[i].Se = scan.se;
+            scan_infos[i].Ah = scan.ah;
+            scan_infos[i].Al = scan.al;
+        }
+        if (!valid) {
+            free_markers(markers);
+            fail(&result, JIXELLI_ERR_BAD_INPUT, "Invalid scan script");
+            return result;
+        }
+        ok = repack_coefficients(&state.dinfo, coef_arrays, &config, 0, markers,
+                                 num_scans > 0 ? scan_infos : nullptr, num_scans,
+                                 &best_buf, &best_size, &result);
+    }
     free_markers(markers);
     if (!ok) {
         if (best_buf != nullptr) {

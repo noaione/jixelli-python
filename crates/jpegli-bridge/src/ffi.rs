@@ -63,6 +63,39 @@ pub(crate) struct Scan {
     pub al: c_int,
 }
 
+/// JPEG optimizer configuration (mirrors jixelli_optimize_config).
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct OptimizeConfig {
+    pub progressive_search: c_int,
+    pub progressive_level: c_int,
+    pub scans: *const Scan,
+    pub num_scans: c_int,
+    pub optimize_huffman: c_int,
+    pub restart_interval: c_int,
+    pub keep_icc: c_int,
+    pub keep_exif: c_int,
+    pub keep_xmp: c_int,
+    pub keep_comments: c_int,
+}
+
+impl Default for OptimizeConfig {
+    fn default() -> Self {
+        Self {
+            progressive_search: 1,
+            progressive_level: 2,
+            scans: std::ptr::null(),
+            num_scans: 0,
+            optimize_huffman: 1,
+            restart_interval: 0,
+            keep_icc: 1,
+            keep_exif: 1,
+            keep_xmp: 1,
+            keep_comments: 1,
+        }
+    }
+}
+
 /// Encoder configuration (mirrors jixelli_jpeg_config).
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -127,7 +160,11 @@ pub struct RawVersion {
 
 unsafe extern "C" {
     fn jixelli_jpeg_encode(pixels: *const c_void, config: *const Config) -> RawResult;
-    fn jixelli_jpeg_optimize(data: *const u8, size: usize) -> RawResult;
+    fn jixelli_jpeg_optimize(
+        data: *const u8,
+        size: usize,
+        config: *const OptimizeConfig,
+    ) -> RawResult;
     fn jixelli_jpeg_free_result(result: RawResult);
     fn jixelli_jpeg_get_version(out_version: *mut RawVersion);
     fn jixelli_jpeg_quality_to_distance(quality: c_int) -> f32;
@@ -174,12 +211,11 @@ pub(crate) fn encode(pixels: *const u8, config: &Config) -> Result<Vec<u8>, Jpeg
     Ok(bytes)
 }
 
-/// Losslessly re-encodes a JPEG with optimized Huffman tables and the
-/// smallest progressive script the scan search finds.
-pub(crate) fn optimize(data: &[u8]) -> Result<Vec<u8>, JpegError> {
+/// Losslessly re-encodes a JPEG with the given optimizer settings.
+pub(crate) fn optimize(data: &[u8], config: &OptimizeConfig) -> Result<Vec<u8>, JpegError> {
     // SAFETY: data points at a valid slice for the duration of the call;
     // the bridge copies everything it needs and returns an owned buffer.
-    let result = unsafe { jixelli_jpeg_optimize(data.as_ptr(), data.len()) };
+    let result = unsafe { jixelli_jpeg_optimize(data.as_ptr(), data.len(), config) };
     let success = result.success != 0;
     let error_code = result.error_code;
     let message = if success {

@@ -16,8 +16,6 @@ from jixelli import _jixelli
 from jixelli._jixelli import (
     __build_info__,
     __version__,
-    optimize_jpeg,
-    optimize_png,
     quality_to_distance,
     ssimulacra2,
 )
@@ -63,6 +61,12 @@ from jixelli.jxl import (
 from jixelli.jxl import (
     encode as encode_jxl,
 )
+from jixelli.optimize import (
+    JpegOptimizeOptions,
+    PngOptimizeOptions,
+    optimize_jpeg,
+    optimize_png,
+)
 from jixelli.version import JpegliVersion, jpegli_version
 
 if TYPE_CHECKING:
@@ -97,6 +101,7 @@ __all__ = [
     "Jhm17Polish",
     "Jhm17Progressive",
     "Jhm17QuantizationTable",
+    "JpegOptimizeOptions",
     "JpegOptions",
     "JpegPixelFormat",
     "JpegliError",
@@ -106,6 +111,7 @@ __all__ = [
     "LossyModular",
     "Orientation",
     "PixelFormat",
+    "PngOptimizeOptions",
     "Primaries",
     "RenderingIntent",
     "Speed",

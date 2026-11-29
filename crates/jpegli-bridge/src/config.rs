@@ -748,11 +748,84 @@ pub fn quality_to_distance(quality: u8) -> f32 {
     ffi::quality_to_distance(quality)
 }
 
-/// Losslessly re-encodes a JPEG with optimized Huffman tables and the
-/// smallest progressive script the scan search finds.
+/// Settings for [`optimize_jpeg`].
 ///
-/// The quantized coefficients and every marker (ICC, Exif, XMP, comments)
-/// are copied verbatim, so decoding the result yields the same pixels.
-pub fn optimize_jpeg(data: &[u8]) -> Result<Vec<u8>, JpegError> {
-    ffi::optimize(data)
+/// The defaults reproduce `jpegtran -optimize`: the scan search is enabled,
+/// the Huffman tables are optimized and every marker is copied.
+#[derive(Debug, Clone)]
+pub struct OptimizeConfig {
+    /// Search for the smallest progressive scan script.
+    pub progressive_search: bool,
+    /// Progressive level used when the search is disabled (0 sequential, 1/2
+    /// progressive).
+    pub progressive_level: u8,
+    /// Custom scan script; it disables the search.
+    pub scans: Option<Vec<Scan>>,
+    /// Rewrite the Huffman tables.
+    pub optimize_huffman: bool,
+    /// Restart interval, 0 disables restart markers.
+    pub restart_interval: u16,
+    /// Copy the ICC profile (APP2 `ICC_PROFILE`).
+    pub keep_icc: bool,
+    /// Copy the Exif payload (APP1 `Exif`).
+    pub keep_exif: bool,
+    /// Copy the XMP payload (APP1 `http://ns.adobe.com/xap/1.0/`).
+    pub keep_xmp: bool,
+    /// Copy comments (COM).
+    pub keep_comments: bool,
+}
+
+impl Default for OptimizeConfig {
+    fn default() -> Self {
+        Self {
+            progressive_search: true,
+            progressive_level: 2,
+            scans: None,
+            optimize_huffman: true,
+            restart_interval: 0,
+            keep_icc: true,
+            keep_exif: true,
+            keep_xmp: true,
+            keep_comments: true,
+        }
+    }
+}
+
+impl OptimizeConfig {
+    fn to_raw(&self, scans: &[ffi::Scan]) -> ffi::OptimizeConfig {
+        let num_scans = i32::try_from(scans.len()).unwrap_or(0);
+        ffi::OptimizeConfig {
+            progressive_search: i32::from(self.progressive_search),
+            progressive_level: i32::from(self.progressive_level),
+            scans: scans.as_ptr(),
+            num_scans,
+            optimize_huffman: i32::from(self.optimize_huffman),
+            restart_interval: i32::from(self.restart_interval),
+            keep_icc: i32::from(self.keep_icc),
+            keep_exif: i32::from(self.keep_exif),
+            keep_xmp: i32::from(self.keep_xmp),
+            keep_comments: i32::from(self.keep_comments),
+        }
+    }
+}
+
+/// Losslessly re-encodes a JPEG with the given optimizer settings.
+///
+/// The quantized coefficients are copied, so decoding the result yields the
+/// same pixels; only the Huffman tables, the scan script and the markers of
+/// the output change.
+///
+/// # Errors
+///
+/// Returns [`JpegError::InvalidInput`] for data that is not a JPEG, and
+/// [`JpegError::Jpegli`] when jpegli cannot read the file (arithmetic-coded,
+/// 12-bit or CMYK JPEGs).
+pub fn optimize_jpeg(data: &[u8], config: &OptimizeConfig) -> Result<Vec<u8>, JpegError> {
+    let scans: Vec<ffi::Scan> = config
+        .scans
+        .as_ref()
+        .map(|script| script.iter().map(Scan::to_ffi).collect())
+        .unwrap_or_default();
+    let raw = config.to_raw(&scans);
+    ffi::optimize(data, &raw)
 }
