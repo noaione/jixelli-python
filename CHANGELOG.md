@@ -35,6 +35,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
     scan-script search over the quantized DCT coefficients in the C++ bridge
     and keeps the smallest output, preserving identical pixels.
 
+### Fixed
+
+- **Automatic JPEG chroma subsampling is deterministic again.** jpegli-redux
+  reads an uninitialised `chroma_subsampling_set_by_cli` flag, so the auto
+  path could pick 4:2:0 or 4:4:4 per call (Windows was failing the pixel
+  equality check in the scan-script search test). The bridge now always sets
+  the sampling factors itself: 4:2:0 at distance 1.9 and above, 4:4:4 below.
+
 ### Changed
 
 - **x86-64 builds use the AVX2 baseline** (Haswell, 2013+) through

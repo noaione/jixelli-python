@@ -310,21 +310,23 @@ void recompute_max_sampling(j_compress_ptr cinfo)
  */
 void apply_auto_subsampling(j_compress_ptr cinfo, float distance)
 {
-    if (!std::isfinite(distance) || distance < 1.9f) {
-        return;
-    }
     if (cinfo->num_components < 3) {
         return;
     }
     if (cinfo->jpeg_color_space == JCS_RGB || cinfo->jpeg_color_space == JCS_GRAYSCALE) {
         return;
     }
+    /* Always set the factors ourselves: relying on jpegli's distance
+     * heuristic reintroduces the uninitialised-byte randomness, and a
+     * distance that sits exactly on the 1.9 threshold flips per platform. */
     reset_sampling_factors(cinfo);
-    cinfo->comp_info[0].h_samp_factor = 2;
-    cinfo->comp_info[0].v_samp_factor = 2;
-    if (cinfo->jpeg_color_space == JCS_YCCK && cinfo->num_components == 4) {
-        cinfo->comp_info[3].h_samp_factor = 2;
-        cinfo->comp_info[3].v_samp_factor = 2;
+    if (std::isfinite(distance) && distance >= 1.9f) {
+        cinfo->comp_info[0].h_samp_factor = 2;
+        cinfo->comp_info[0].v_samp_factor = 2;
+        if (cinfo->jpeg_color_space == JCS_YCCK && cinfo->num_components == 4) {
+            cinfo->comp_info[3].h_samp_factor = 2;
+            cinfo->comp_info[3].v_samp_factor = 2;
+        }
     }
     recompute_max_sampling(cinfo);
 }
