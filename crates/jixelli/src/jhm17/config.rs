@@ -388,7 +388,7 @@ impl Jhm17Settings {
         // butteraugli of 4:4:4 up to q98 (and beats Pillow's q98 at the same
         // SSIMULACRA2), so only the top two qualities keep 4:4:4.
         let subsampling = self.subsampling.or_else(|| {
-            (self.format.channels() >= 3).then(|| {
+            (self.format.channels() >= 3).then_some({
                 if self.quality <= 98 {
                     Subsampling::S420
                 } else {
