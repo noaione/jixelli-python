@@ -1,78 +1,67 @@
 # Changelog
 
 All notable changes to this project are documented in this file.
-The format follows Keep a Changelog, and the project adheres to Semantic Versioning.
+The format follows [Keep a Changelog](https://keepachangelog.com/), and the
+project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
 Nothing yet.
 
-## [0.0.1]
+## [0.0.1] - 2026-11-29
 
 Initial release.
 
 ### Added
 
-#### JPEG XL (jixel)
-
-- 24 pixel layouts: RGB, RGBA, grayscale and gray-alpha at 8, 10, 12 and 16 bits,
-  float and half-float, plus 8/16-bit CMYK.
-- Lossless, near-lossless and lossy (VarDCT) encoding, including forced modular
-  lossy encoding.
-- All seven jixel effort tiers, from `ultra_fast` to `extra_slow`, with quality
-  given as a libjpeg-style quality or a butteraugli distance.
-- Progressive multi-pass encoding, patches, glyph templates, splines, edge
-  splines, dots, ink layers, vector layers, crop frames, function fields and
-  learned rate modelling.
-- Metadata: EXIF, XMP, ICC profiles, Brotli-compressed `brob` boxes, HDR intensity
-  and tone mapping, film grain synthesis and photon noise.
-- HDR gain maps with ISO 21496-1 metadata, written into a `jhgm` container box.
-- Fast lossless encoding and lossless JPEG to JPEG XL transcoding with optional
-  reconstruction data.
-
-#### JPEG (jpegli-redux)
-
-- 21 input layouts mirroring libjpeg-turbo's colour spaces, at 8 bits, 16 bits
-  and float, with alpha channels accepted and dropped.
-- Quality by libjpeg-style quality, butteraugli distance, target file size or PSNR
-  search with a configurable tolerance and distance range.
-- 4:4:4, 4:4:0, 4:2:2 and 4:2:0 chroma subsampling, automatic RGB output at high
-  quality, progressive scan levels and Huffman optimisation.
-- Adaptive quantization, visual energy correction, energy-based RDOQ, Wasserstein
-  quantisation, sharp YUV downsampling, standard Annex K tables, colour-shift
-  correction and libjpeg smoothing.
-- ICC profiles, CICP transfer function detection, custom APP segments, JFIF and
-  Adobe markers, DPI and density units, restart intervals.
-
-#### Python package
-
-- Dict-based native module (`jixelli._jixelli`) with a typed layer on top: keyword-only
-  dataclasses, string enums, exceptions with error codes and complete type stubs.
-- Optional `pillow` extra that infers the layout from a PIL image mode, with lazy
-  Pillow and NumPy imports so the base package never requires them.
-- Buffers are read in place when read-only and copied once when writable; the GIL
-  is released for the encode.
-- `cp312-abi3`, `cp314-cp314t` and `cp315-abi3.abi3t` wheels for Linux (glibc and
-  musl), macOS arm64 and Windows x64.
-
-#### Documentation
-
-- A new README plus guides for the quickstart, every option, pixel formats,
-  metadata and HDR, the internal architecture and the release process.
-
-#### Tooling
-
-- Pytest suite covering formats, options, metadata, gain maps, transcoding,
-  buffers, validation, threads and determinism; round-trip tests use libjxl's
-  `djxl` when it is installed and skip otherwise.
-- `ruff` and `pyrefly` configuration, with both enforced in CI.
-- GitHub Actions: reusable Rust tests, Python linting, a pytest matrix, wheel
-  builds for every platform and interpreter, private-index publishing and
-  GitHub releases whose body is generated from this file.
+- **JPEG XL encoding (`jixel`):**
+  - 24 interleaved pixel layouts: RGB, RGBA, grayscale, and gray-alpha at 8, 10,
+    12, and 16 bits, `float32`, and half-float (`f16`), plus 8/16-bit CMYK.
+  - Lossy VarDCT, modular lossless, near-lossless, and `encode_fast_lossless`
+    modes, with quality specified via `quality` or butteraugli `distance`.
+  - All seven `jixel` effort tiers (`ultra_fast` to `extra_slow`), progressive
+    encoding, and coding tools (patches, glyph templates, splines, dots,
+    ink/vector layers, crop frames, and learned rate modelling).
+  - EXIF, XMP, and ICC metadata support with optional Brotli (`brob`) box
+    compression, HDR signalling, film grain / photon noise synthesis, and
+    ISO 21496-1 HDR gain maps (`jhgm`).
+  - Lossless JPEG-to-JPEG XL transcoding (`transcode_jpeg_lossless`) with
+    optional byte-exact reconstruction data.
+- **JPEG encoding (`jpegli-redux`):**
+  - 21 input layouts matching `libjpeg-turbo` colour spaces at 8-bit, 16-bit,
+    and `float32` (alpha channels are accepted and dropped).
+  - Rate control by libjpeg `quality`, butteraugli `distance`, `target_size` in
+    bytes, or `psnr_target` search.
+  - Chroma subsampling (`444`, `440`, `422`, `420`, or `auto`), high-quality RGB
+    output, progressive scan levels, Huffman optimization, adaptive quantization,
+    sharp YUV, Wasserstein quantization, and Annex K tables.
+  - ICC profiles, CICP transfer function detection, custom `APPn` segments,
+    DPI/density units, restart intervals, and JFIF/Adobe markers.
+- **Python package & Pillow integration:**
+  - Dict-based native extension (`jixelli._jixelli`) paired with a typed Python
+    layer (`JxlOptions`, `JpegOptions`, `FastLosslessOptions`, `TranscodeOptions`,
+    `GainMap`, `GainMapMetadata`, `StrEnum` choices, structured `EncodeError`
+    subclasses, and `.pyi` stubs).
+  - Optional `jixelli[pillow]` extra (`jixelli.pillow`) that infers pixel
+    formats from `PIL.Image.Image` modes while keeping Pillow and NumPy imports
+    lazy.
+  - Zero-copy reads on read-only buffers (`bytes`, read-only NumPy arrays),
+    single-copy handling for writable buffers, and GIL release during encoding
+    for safe multithreading.
+- **Wheels, documentation & CI:**
+  - Prebuilt wheels (`cp312-abi3`, `cp314-cp314t`, `cp315-abi3.abi3t`) for
+    Linux (`manylinux_2_28` and `musllinux_1_2`), macOS `arm64`, and Windows
+    `x64`.
+  - README and documentation guides under `docs/` (`quickstart`, `options`,
+    `formats`, `metadata`, `how-it-works`, `releasing`).
+  - Pytest suite (with optional `djxl` round-trip verification), `ruff` and
+    `pyrefly` checks, and GitHub Actions CI and release workflows.
 
 ### Notes
 
-- `jfif` defaults to `True`, unlike cjpegli which only writes the marker when asked.
-- JPEG XYB (`cjpegli --xyb`) is not supported: the fork never writes the XYB ICC
-  profile.
-- No source distribution is published; the encoder sources are a git submodule.
+- `jfif` defaults to `True`, unlike `cjpegli` which only writes the JFIF marker
+  when requested.
+- JPEG XYB (`cjpegli --xyb`) is not supported because `jpegli-redux` never
+  writes the XYB ICC profile.
+- No source distribution (`sdist`) is published because the vendored encoders
+  live in git submodules.
