@@ -45,6 +45,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
   marker from the final colour space exactly like jpegli: CMYK, YCCK and
   RGB output write it, YCbCr and grayscale do not. `app_markers` still
   suppresses it because the caller owns the segment list.
+- **jhm17 defaults now follow the q90-q100 measurements**: automatic chroma
+  subsampling switches at quality 98 (4:2:0 up to q98, 4:4:4 above), and the
+  quantization table switches at q98 too (improved detection tables below,
+  `psnr_hvs` above, about 10% smaller at the same SSIMULACRA2).
 
 ## [0.0.1] - 2026-11-29
 

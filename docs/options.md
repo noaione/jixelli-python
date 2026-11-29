@@ -25,10 +25,10 @@ Enumerated options accept the enum member or its string value, for example
 ```python
 jixelli.JxlOptions(
     format="rgb8",
-    distance=1.0,          # or quality=90, never both
+    distance=1.0,  # or quality=90, never both
     lossless=False,
     near_lossless=0,
-    speed=None,            # jixel's default: the "fast" tier
+    speed=None,  # jixel's default: the "fast" tier
     num_threads=None,
     alpha_distance=None,
     fill_invisible=None,
@@ -174,18 +174,18 @@ model, grain takes the strengths from the image.
 import jixelli
 
 gain = jixelli.GainMap(
-    pixels=gain_map_samples,     # gray8 samples here
+    pixels=gain_map_samples,  # gray8 samples here
     width=width,
     height=height,
-    format="gray8",              # gray8/rgb8, 10/12/16-bit variants
+    format="gray8",  # gray8/rgb8, 10/12/16-bit variants
     metadata=jixelli.GainMapMetadata(
-        max=(1.0, 1.0, 1.0),             # log2 of the largest gain
+        max=(1.0, 1.0, 1.0),  # log2 of the largest gain
         gamma=(1.0, 1.0, 1.0),
-        alternate_hdr_headroom=2.0,      # log2, the HDR rendition
+        alternate_hdr_headroom=2.0,  # log2, the HDR rendition
     ),
-    distance=1.0,                # None inherits the primary image's distance
+    distance=1.0,  # None inherits the primary image's distance
     lossless=False,
-    color_space=None,            # encoding of the gain map samples
+    color_space=None,  # encoding of the gain map samples
     alternate_color_space="bt2020_pq",
     alternate_icc_profile=None,
 )
@@ -343,7 +343,7 @@ jixelli.encode_jhm17(pixels, width, height, jixelli.Jhm17Options(quality=90))
 | --- | --- | --- | --- |
 | `quality` | int | `90` | 1..=100, the only rate control |
 | `rdo` | bool | `True` | rate-distortion optimized quantization; `False` writes ~9% larger files |
-| `quantization_table` | str | `improved_detection_model` | table preset, see below |
+| `quantization_table` | str | `improved`/`psnr_hvs` | improved detection tables up to q97, `psnr_hvs` from q98 |
 | `quantization_table_chroma` | str | luma table | separate chroma table |
 
 The default quality was chosen against jpegli on a 4660x2537 photograph: q90
@@ -377,7 +377,10 @@ adds the tuning knobs below.
 | `restart_interval` | int | `0` | MCUs between restart markers, 0..=65535 |
 | `sample_precision` | str | `all` | `integer`, `luma` or `all` RGB to YCbCr precision |
 
-Automatic subsampling is 4:2:0 below quality 90 and 4:4:4 from 90 upwards. The
+Automatic subsampling is 4:2:0 up to quality 98 and 4:4:4 above it: measured
+on the sandbox photograph 4:2:0 stays within +0.13 butteraugli of 4:4:4 up
+to q98 (and beats Pillow's 4:2:0 q98 at the same SSIMULACRA2), while the
+penalty grows at q99 and q100. The
 optimized script is about 3.5% smaller than sequential at the same quality and
 matches what `JpegOptions.progressive_level=2` does for jpegli. 4:1:1 and
 4:1:0 (`411`, `410`) are legal but not decodable by every reader.

@@ -41,13 +41,14 @@ class Jhm17Options:
     format: Jhm17PixelFormat | str = Jhm17PixelFormat.RGB
     #: libjpeg-style quality (1..=100).
     quality: int = 90
-    #: Chroma subsampling; "auto" picks 4:2:0 below quality 90 and 4:4:4 above.
+    #: Chroma subsampling; "auto" picks 4:2:0 up to quality 98 and 4:4:4 above.
     chroma_subsampling: Jhm17ChromaSubsampling | str = Jhm17ChromaSubsampling.AUTO
     #: How a chroma block becomes one sample: "average" (libjpeg) or "nearest".
     chroma_subsampling_method: str | None = None
     #: Precision of the RGB to YCbCr conversion: "integer", "luma" or "all".
     sample_precision: str | None = None
-    #: Quantization table for both components; None keeps the encoder default.
+    #: Quantization table for both components; None uses improved detection
+    #: tables up to q97 and psnr_hvs from q98 upwards.
     quantization_table: Jhm17QuantizationTable | str | None = None
     #: Quantization table for chroma; None reuses the luma table.
     quantization_table_chroma: Jhm17QuantizationTable | str | None = None

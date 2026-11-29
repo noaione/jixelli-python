@@ -57,7 +57,7 @@ def test_default_is_progressive_optimized() -> None:
     marker, width, height, components, sampling = frame_info(data)
     assert marker == 0xC2
     assert (width, height, components) == (16, 16, 3)
-    assert sampling[0] == (1, 1)
+    assert sampling[0] == (2, 2)
     assert count_scans(data) >= 2
 
 
@@ -123,8 +123,10 @@ def test_subsampling_factors() -> None:
 
 def test_auto_subsampling_follows_quality() -> None:
     low = frame_info(jixelli.encode_jhm17(rgb_image(), 16, 16, quality=50, progressive="off"))[4]
-    high = frame_info(jixelli.encode_jhm17(rgb_image(), 16, 16, quality=95, progressive="off"))[4]
+    mid = frame_info(jixelli.encode_jhm17(rgb_image(), 16, 16, quality=95, progressive="off"))[4]
+    high = frame_info(jixelli.encode_jhm17(rgb_image(), 16, 16, quality=99, progressive="off"))[4]
     assert low[0] == (2, 2)
+    assert mid[0] == (2, 2)
     assert high[0] == (1, 1)
 
 
@@ -169,6 +171,15 @@ def test_quantization_table_changes_output() -> None:
     visual = jixelli.encode_jhm17(rgb_image(), 16, 16, quantization_table="visual_detection_model")
     assert annex != default
     assert visual != default
+
+
+def test_default_table_follows_quality() -> None:
+    low = jixelli.encode_jhm17(rgb_image(), 16, 16, quality=90)
+    low_explicit = jixelli.encode_jhm17(rgb_image(), 16, 16, quality=90, quantization_table="improved_detection_model")
+    high = jixelli.encode_jhm17(rgb_image(), 16, 16, quality=98)
+    high_explicit = jixelli.encode_jhm17(rgb_image(), 16, 16, quality=98, quantization_table="psnr_hvs")
+    assert low == low_explicit
+    assert high == high_explicit
 
 
 def test_rdo_can_be_disabled() -> None:
