@@ -425,8 +425,8 @@ jixelli.encode_libaom(pixels, width, height, jixelli.LibaomOptions(quality=60, s
 | --- | --- | --- | --- |
 | `format` | str | `"rgb"` | `gray`, `graya`, `rgb`, `rgba`; alpha is a separate monochrome image |
 | `bit_depth` | int | `8` | 8, 10 or 12 |
-| `quality` | int | `60` | 1..=100, libavif's scale: quantizer `(100 - quality) * 63 / 100` |
-| `alpha_quality` | int | follows `quality` | 1..=100 |
+| `quality` | int | `60` | 1..=100 on libavif's scale: with `tune="iq"` (the default) its lookup table, where 60 is quantizer 30, and `(100 - quality) * 63 / 100` for every other tune |
+| `alpha_quality` | int | follows `quality` | 1..=100; alpha is always tuned for psnr and uses the linear map, as in libavif |
 | `chroma` | str | `"420"` | `420`, `422`, `444`; ignored for gray |
 | `speed` | int | `6` | libaom cpu-used, 0 (slowest) to 9 |
 | `threads` | int | all cores | libaom worker threads; the colour conversion is single-threaded |

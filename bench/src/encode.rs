@@ -73,7 +73,7 @@ fn encode_libaom(src: &Source, p: &Params) -> Result<Vec<u8>> {
         ..Tuning::default()
     };
     libaom_flags(&mut tuning, p.extra)?;
-    let quantizer = quality_to_quantizer(p.quality);
+    let quantizer = quality_to_quantizer(p.quality, tuning.tune);
     let params = AvifParams {
         width: src.w,
         height: src.h,

@@ -153,8 +153,9 @@ impl LibaomSettings {
                 format,
                 subsampling,
                 color,
-                quantizer: quality_to_quantizer(quality_value),
-                alpha_quantizer: quality_to_quantizer(alpha_quality),
+                quantizer: quality_to_quantizer(quality_value, tuning.tune),
+                // alpha is always tuned for psnr, so it uses the linear map
+                alpha_quantizer: quality_to_quantizer(alpha_quality, None),
                 speed,
                 threads,
                 tuning,

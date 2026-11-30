@@ -39,7 +39,7 @@ class LibaomOptions:
     bit_depth: int = 8
     """Sample depth: 8 (bytes), 10 or 12 (16-bit samples)."""
     quality: int = 60
-    """Visual quality, 1 to 100 (libavif's scale and default)."""
+    """Visual quality, 1 to 100 on libavif's scale (its iq table when tune is "iq")."""
     alpha_quality: int | None = None
     """Alpha quality, 1 to 100; None follows quality."""
     chroma: LibaomChroma | str = LibaomChroma.S420

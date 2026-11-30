@@ -111,6 +111,8 @@ conversion, so both live in Rust:
   faster than a scalar fixed-point loop at 8-bit and 5x at 10-bit, within one
   level of it. The identity matrix, gray and the alpha plane are plain copies
   done in `csc.rs`.
+- `quality` becomes a libaom quantizer the way libavif does it: its own lookup table for `tune=iq` (the default) and
+  a linear map for other tunes. Alpha is always tuned for psnr.
 - libaom codes the planes as one all-intra frame with a constant quantizer;
   alpha is a second, monochrome encode.
 - `isobmff.rs` writes the AVIF boxes (`ftyp`, `meta` with `iloc`, `iinf`,

@@ -135,9 +135,32 @@ pub struct AvifParams {
     pub content_light_level: Option<(u16, u16)>,
 }
 
-/// Maps a 0..=100 quality to libaom's 63..=0 quantizer, as libavif does.
-pub fn quality_to_quantizer(quality: u8) -> u8 {
-    ((u32::from(100 - quality.min(100)) * 63 + 50) / 100) as u8
+/// libavif's quality to quantizer table for `tune=iq` (codec_aom.c, 1.4.2): each segment was fitted to keep the bitrate
+/// curve of iq in step with the other tunes, so quality 60 is quantizer 30 rather than 25.
+#[rustfmt::skip]
+const IQ_QUALITY_TO_QUANTIZER: [u8; 101] = [
+    63, 63, 63, 62, 62, 62, 61, 61, 60, 60,
+    59, 59, 58, 58, 57, 57, 56, 56, 55, 55,
+    54, 54, 53, 53, 52, 52, 51, 51, 50, 50,
+    49, 49, 48, 48, 47, 46, 46, 45, 45, 44,
+    43, 43, 42, 42, 41, 40, 40, 39, 39, 38,
+    37, 37, 36, 36, 35, 34, 33, 33, 32, 31,
+    30, 30, 29, 28, 27, 27, 26, 25, 24, 24,
+    23, 22, 21, 21, 20, 19, 18, 18, 17, 16,
+    15, 15, 14, 13, 12, 12, 11, 10,  9,  9,
+     8,  7,  6,  6,  5,  4,  3,  3,  2,  1,
+     0,
+];
+
+/// Maps a 0..=100 quality to libaom's 63..=0 quantizer the way libavif does: its own table for `tune=iq`, the linear
+/// `(100 - quality) * 63 / 100` for every other tune.
+pub fn quality_to_quantizer(quality: u8, tune: Option<Tune>) -> u8 {
+    let quality = quality.min(100);
+    if tune == Some(Tune::Iq) {
+        IQ_QUALITY_TO_QUANTIZER[usize::from(quality)]
+    } else {
+        ((u32::from(100 - quality) * 63 + 50) / 100) as u8
+    }
 }
 
 /// libaom's version string.
@@ -290,6 +313,8 @@ pub fn encode_avif<T: Sample>(source: &[T], params: &AvifParams) -> Result<Vec<u
             let mut alpha_params = params.clone();
             alpha_params.color.full_range = true;
             alpha_params.color.matrix_coefficients = 2;
+            // libavif tunes alpha for psnr to minimise ringing, whatever the colour image uses.
+            alpha_params.tuning.tune = Some(Tune::Psnr);
             encode_plane_set(
                 &alpha_params,
                 params.alpha_quantizer,
@@ -346,9 +371,21 @@ mod tests {
 
     #[test]
     fn quality_maps_to_the_libavif_quantizer() {
-        assert_eq!(quality_to_quantizer(100), 0);
-        assert_eq!(quality_to_quantizer(0), 63);
-        assert_eq!(quality_to_quantizer(60), 25);
+        assert_eq!(quality_to_quantizer(100, None), 0);
+        assert_eq!(quality_to_quantizer(0, None), 63);
+        assert_eq!(quality_to_quantizer(60, None), 25);
+        assert_eq!(quality_to_quantizer(60, Some(Tune::Ssim)), 25);
+        // libavif's iq table: quality 60 is quantizer 30, and iq never uses a lower quantizer than the linear map
+        assert_eq!(quality_to_quantizer(60, Some(Tune::Iq)), 30);
+        assert_eq!(quality_to_quantizer(100, Some(Tune::Iq)), 0);
+        assert_eq!(quality_to_quantizer(0, Some(Tune::Iq)), 63);
+        for quality in 0..=100 {
+            assert!(
+                quality_to_quantizer(quality, Some(Tune::Iq))
+                    >= quality_to_quantizer(quality, None),
+                "{quality}"
+            );
+        }
     }
 
     #[test]
