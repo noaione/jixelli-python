@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/jpegli-bridge",
     "crates/libaom-bridge",
+    "bench",
     "crates/jixelli",
 ]
 

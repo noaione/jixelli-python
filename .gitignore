@@ -78,3 +78,9 @@ CHANGELOG-GENERATED.md
 
 # Testing stuff
 sandbox/
+datasets/
+dataset/
+
+# Bench outputs (encoded files, decoded images, raw result rows); run from bench/
+bench/out/
+bench/results/

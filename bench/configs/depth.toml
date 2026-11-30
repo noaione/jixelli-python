@@ -1,0 +1,37 @@
+# Bit-depth comparison (8 vs 10 vs 12). NOT run automatically: start it yourself with
+#   cargo run --release -- run configs/depth.toml
+# Sources are 8-bit PNGs, scaled up to N bits; the decoded result is always compared at 8-bit (avifdec --depth 8), so what
+# you measure is whether the higher internal precision buys bytes or quality at the same 8-bit output.
+# ravif has no 12-bit (10 max). Default depth for every other config is [8] (explicit; ravif's own default is 10).
+[run]
+id = "depth"
+repeats = 1
+
+[[dataset]]
+path = "datasets/manga"
+tags = ["manga"]
+limit = 1
+[[dataset]]
+path = "datasets/tecnick"
+tags = ["photo"]
+limit = 2
+
+[sweep]
+quality = [40, 60, 80, 90]
+
+[[encoder]]
+name = "maroontree"
+speeds = ["slow"]
+profiles = ["gray", "444"]
+depths = [8, 10, 12]
+[[encoder]]
+name = "libaom"
+speeds = [6]
+profiles = ["gray", "444"]
+depths = [8, 10, 12]
+dedupe_gray = true
+[[encoder]]
+name = "ravif"
+speeds = [4]
+profiles = ["444"]
+depths = [8, 10]

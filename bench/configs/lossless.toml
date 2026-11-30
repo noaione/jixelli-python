@@ -1,0 +1,31 @@
+# Lossless: sizes vs original file, timing, bit-exact check (cargo run --release -- lossless configs/lossless.toml).
+# ravif is left out: its RGB + quality 100 path is NOT lossless (see docs/benchmark-config.md section 10).
+[run]
+id = "lossless"
+repeats = 1
+
+[[dataset]]
+path = "datasets/manga"
+tags = ["manga"]
+limit = 4
+[[dataset]]
+path = "datasets/anime"
+tags = ["anime"]
+limit = 8
+[[dataset]]
+path = "datasets/tecnick"
+tags = ["photo"]
+limit = 3
+[[dataset]]
+path = "datasets/cid22_valid"
+tags = ["photo"]
+limit = 3
+
+[[encoder]]
+name = "maroontree"
+speeds = ["fast", "medium", "slow"]
+profiles = ["gray", "444"]
+[[encoder]]
+name = "libaom"
+speeds = [8, 6, 4]
+profiles = ["gray", "444"]

@@ -1,0 +1,356 @@
+use crate::source::Source;
+use anyhow::{Result, bail};
+use std::path::Path;
+use std::process::Command;
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Profile {
+    Gray,
+    Yuv444,
+    Yuv420,
+}
+
+impl Profile {
+    pub fn parse(s: &str) -> Result<Self> {
+        Ok(match s {
+            "gray" => Self::Gray,
+            "444" => Self::Yuv444,
+            "420" => Self::Yuv420,
+            _ => bail!("unknown profile {s}"),
+        })
+    }
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Gray => "gray",
+            Self::Yuv444 => "444",
+            Self::Yuv420 => "420",
+        }
+    }
+}
+
+pub struct Params<'a> {
+    pub encoder: &'a str,
+    pub profile: Profile,
+    pub speed: &'a str,
+    pub quality: u8,
+    pub depth: u8,
+    pub threads: usize,
+    pub extra: &'a [String],
+}
+
+/// Does this encoder support the profile? (ravif: 4:4:4 only, so no gray/420; on gray sources its 444 curve stands in for gray)
+pub fn supported(encoder: &str, profile: Profile) -> bool {
+    !(encoder == "ravif" && profile != Profile::Yuv444)
+}
+
+/// One matrix for everyone: BT.601 full range (ravif and maroontree use it internally; avifenc told via --cicp).
+pub fn encode(src: &Source, p: &Params) -> Result<Vec<u8>> {
+    match p.encoder {
+        "maroontree" => encode_maroontree(src, p),
+        "ravif" => encode_ravif(src, p),
+        "libaom" => encode_libaom(src, p),
+        e => bail!("unknown encoder {e}"),
+    }
+}
+
+/// libaom through libaom-bridge (in process, no PNG round trip). Same settings as the avifenc arm: BT.601 full range,
+/// libavif's quality->quantizer map, tune=iq.
+fn encode_libaom(src: &Source, p: &Params) -> Result<Vec<u8>> {
+    use libaom_bridge::{
+        AvifParams, Color, SourceFormat, Subsampling, Tuning, quality_to_quantizer,
+    };
+    let (format, subsampling) = match p.profile {
+        Profile::Gray => (SourceFormat::Gray, Subsampling::S420),
+        Profile::Yuv444 => (SourceFormat::Rgb, Subsampling::S444),
+        Profile::Yuv420 => (SourceFormat::Rgb, Subsampling::S420),
+    };
+    if p.profile == Profile::Gray && src.gray.is_none() {
+        bail!("gray profile needs a grayscale source");
+    }
+    let mut tuning = Tuning {
+        tune: Some(libaom_bridge::Tune::Iq),
+        ..Tuning::default()
+    };
+    libaom_flags(&mut tuning, p.extra)?;
+    let quantizer = quality_to_quantizer(p.quality);
+    let params = AvifParams {
+        width: src.w,
+        height: src.h,
+        bit_depth: p.depth,
+        format,
+        subsampling,
+        color: Color::srgb_ycbcr(),
+        quantizer,
+        alpha_quantizer: quantizer,
+        speed: p.speed.parse()?,
+        threads: p.threads,
+        tuning,
+        icc_profile: None,
+        exif: None,
+        orientation: 1,
+        content_light_level: None,
+    };
+    let plane8 = match (p.profile, &src.gray) {
+        (Profile::Gray, Some(gray)) => gray,
+        _ => &src.rgb,
+    };
+    Ok(if p.depth == 8 {
+        libaom_bridge::encode_avif(plane8, &params)?
+    } else {
+        libaom_bridge::encode_avif(&scale_up(plane8, p.depth), &params)?
+    })
+}
+
+/// Extra flags for the libaom arm: `key=value`, keys as in the Python options (`tune`, `sharpness`, `deltaq_mode`,
+/// `enable_qm`, `qm_min`, `qm_max`, `row_mt`, `tile_columns_log2`, `tile_rows_log2`).
+fn libaom_flags(tuning: &mut libaom_bridge::Tuning, flags: &[String]) -> Result<()> {
+    use libaom_bridge::Tune;
+    for flag in flags {
+        let Some((key, value)) = flag.split_once('=') else {
+            bail!("libaom flag {flag} must be key=value");
+        };
+        let on = || -> Result<bool> { Ok(value.parse::<u8>()? != 0) };
+        match key {
+            "tune" => {
+                tuning.tune = Some(match value {
+                    "psnr" => Tune::Psnr,
+                    "ssim" => Tune::Ssim,
+                    "butteraugli" => Tune::Butteraugli,
+                    "iq" => Tune::Iq,
+                    "ssimulacra2" => Tune::Ssimulacra2,
+                    v => bail!("libaom tune {v}"),
+                })
+            }
+            "sharpness" => tuning.sharpness = Some(value.parse()?),
+            "deltaq_mode" => tuning.deltaq_mode = Some(value.parse()?),
+            "enable_qm" => tuning.enable_qm = Some(on()?),
+            "qm_min" => tuning.qm_min = Some(value.parse()?),
+            "qm_max" => tuning.qm_max = Some(value.parse()?),
+            "row_mt" => tuning.row_mt = Some(on()?),
+            "tile_columns_log2" => tuning.tile_columns_log2 = Some(value.parse()?),
+            "tile_rows_log2" => tuning.tile_rows_log2 = Some(value.parse()?),
+            _ => bail!("unknown libaom flag {flag}"),
+        }
+    }
+    Ok(())
+}
+
+fn encode_maroontree(src: &Source, p: &Params) -> Result<Vec<u8>> {
+    use maroontree::*;
+    let speed = match p.speed {
+        "fast" => Speed::Fast,
+        "medium" => Speed::Medium,
+        "slow" => Speed::Slow,
+        "extraslow" => Speed::ExtraSlow,
+        s => bail!("maroontree speed {s}"),
+    };
+    let chroma = match p.profile {
+        // encode_gray8 forces 4:0:0 and ignores this; set it anyway (lossless gray *requires* Monochrome)
+        Profile::Gray => ChromaFormat::Monochrome,
+        Profile::Yuv444 => ChromaFormat::Yuv444,
+        Profile::Yuv420 => ChromaFormat::Yuv420,
+    };
+    let mut cfg = EncodeConfig::new()
+        .with_quality(p.quality)
+        .with_speed(speed)
+        .with_threads(p.threads)
+        .with_cicp(Cicp::srgb_ycbcr())
+        .with_chroma(chroma);
+    cfg = maroontree_flags(cfg, p.extra)?;
+    let (w, h) = (src.w, src.h);
+    if p.profile == Profile::Gray && src.gray.is_none() {
+        bail!("gray profile needs a grayscale source");
+    }
+    let out = if p.depth == 8 {
+        match (p.profile, &src.gray) {
+            (Profile::Gray, Some(g)) => {
+                encode_gray8(&PlanarImage::from_luma(w, h, BitDepth::Eight, g)?, &cfg)
+            }
+            _ => encode_rgb8(
+                &PlanarImage::from_interleaved_rgb(w, h, BitDepth::Eight, &src.rgb)?,
+                &cfg,
+            ),
+        }
+    } else {
+        let bd = match p.depth {
+            10 => BitDepth::Ten,
+            12 => BitDepth::Twelve,
+            d => bail!("depth {d}"),
+        };
+        match (p.profile, &src.gray) {
+            (Profile::Gray, Some(g)) => encode_gray10_12(
+                &PlanarImage::from_luma(w, h, bd, &scale_up(g, p.depth))?,
+                &cfg,
+                p.depth,
+            ),
+            _ => encode_rgb10_12(
+                &PlanarImage::from_interleaved_rgb(w, h, bd, &scale_up(&src.rgb, p.depth))?,
+                &cfg,
+                p.depth,
+            ),
+        }
+    };
+    Ok(out?)
+}
+
+/// 8-bit -> N-bit by bit replication (255 -> 2^N - 1), the usual full-range promotion.
+fn scale_up(v: &[u8], depth: u8) -> Vec<u16> {
+    let s = depth - 8;
+    v.iter()
+        .map(|&x| ((x as u16) << s) | ((x as u16) >> (8 - s)))
+        .collect()
+}
+
+fn encode_gray10_12(
+    img: &maroontree::PlanarImage<u16>,
+    cfg: &maroontree::EncodeConfig,
+    depth: u8,
+) -> Result<Vec<u8>, maroontree::EncodeError> {
+    if depth == 10 {
+        maroontree::encode_gray10(img, cfg)
+    } else {
+        maroontree::encode_gray12(img, cfg)
+    }
+}
+
+fn encode_rgb10_12(
+    img: &maroontree::PlanarImage<u16>,
+    cfg: &maroontree::EncodeConfig,
+    depth: u8,
+) -> Result<Vec<u8>, maroontree::EncodeError> {
+    if depth == 10 {
+        maroontree::encode_rgb10(img, cfg)
+    } else {
+        maroontree::encode_rgb12(img, cfg)
+    }
+}
+
+/// Extra flags: `name`, `no_name` or `name=N`. Defaults in maroontree 0.1.18: aq, variance_boost, dark_aq, qm,
+/// screen_content, intrabc are all ON; cdef is on at slow+ only; wiener is off. So `no_*` is the useful form for most.
+fn maroontree_flags(
+    mut cfg: maroontree::EncodeConfig,
+    flags: &[String],
+) -> Result<maroontree::EncodeConfig> {
+    for a in flags {
+        let (neg, name) = a
+            .strip_prefix("no_")
+            .map_or((false, a.as_str()), |n| (true, n));
+        let on = !neg;
+        cfg = match name.split_once('=') {
+            Some(("qm_level", n)) => cfg.with_qmatrix_level(n.parse()?),
+            _ => match name {
+                "aq" => cfg.with_adaptive_quant(on),
+                "variance_boost" => cfg.with_variance_boost(on),
+                "dark_aq" => cfg.with_dark_aq(on),
+                "qm" => cfg.with_quantization_matrices(on),
+                "screen_content" => cfg.with_screen_content(on),
+                "intrabc" => cfg.with_intrabc(on),
+                "cdef" => cfg.with_cdef(on),
+                "wiener" => cfg.with_wiener(on),
+                _ => bail!("unknown maroontree flag {a}"),
+            },
+        };
+    }
+    Ok(cfg)
+}
+
+fn encode_ravif(src: &Source, p: &Params) -> Result<Vec<u8>> {
+    use ravif::*;
+    use rgb::FromSlice;
+    let speed: u8 = p.speed.parse()?;
+    // ravif's default is BitDepth::Auto = 10-bit, so be explicit (results before 2026-11-30 were ravif at 10-bit)
+    let depth = match p.depth {
+        8 => BitDepth::Eight,
+        10 => BitDepth::Ten,
+        d => bail!("ravif has no {d}-bit"),
+    };
+    let enc = Encoder::new()
+        .with_bit_depth(depth)
+        .with_quality(p.quality as f32)
+        .with_speed(speed)
+        .with_num_threads(Some(p.threads))
+        .with_internal_color_model(ColorModel::YCbCr);
+    let img = imgref::Img::new(src.rgb.as_rgb(), src.w, src.h);
+    Ok(enc.encode_rgb(img)?.avif_file)
+}
+
+/// Decode with avifdec (libavif+dav1d) for every encoder, always to 8-bit so every depth is scored on the same footing. Returns RGB, ms.
+pub fn decode(avif: &Path, png: &Path) -> Result<(Vec<u8>, usize, usize, f64)> {
+    let t = std::time::Instant::now();
+    let st = Command::new("avifdec")
+        .args(["--png-compress", "0", "-j", "1", "--depth", "8"])
+        .arg(avif)
+        .arg(png)
+        .output()?;
+    let ms = t.elapsed().as_secs_f64() * 1e3;
+    if !st.status.success() {
+        bail!("avifdec: {}", String::from_utf8_lossy(&st.stderr));
+    }
+    let img = image::open(png)?.to_rgb8();
+    Ok((
+        img.as_raw().clone(),
+        img.width() as usize,
+        img.height() as usize,
+        ms,
+    ))
+}
+
+/// Lossless encode (profiles gray / 444 only). Quality is ignored. Round trip must be bit-exact; the caller checks.
+pub fn encode_lossless(src: &Source, p: &Params) -> Result<Vec<u8>> {
+    match p.encoder {
+        "maroontree" => {
+            use maroontree::*;
+            let speed = match p.speed {
+                "fast" => Speed::Fast,
+                "medium" => Speed::Medium,
+                "slow" => Speed::Slow,
+                "extraslow" => Speed::ExtraSlow,
+                s => bail!("maroontree speed {s}"),
+            };
+            let cfg = EncodeConfig::new()
+                .with_speed(speed)
+                .with_threads(p.threads);
+            let cfg = maroontree_flags(cfg, p.extra)?;
+            let (w, h) = (src.w, src.h);
+            Ok(match (p.profile, &src.gray) {
+                (Profile::Gray, Some(g)) => {
+                    let cfg = cfg.with_chroma(ChromaFormat::Monochrome);
+                    encode_lossless_gray(&PlanarImage::from_luma(w, h, BitDepth::Eight, g)?, &cfg)?
+                }
+                (Profile::Gray, None) => bail!("gray profile needs a grayscale source"),
+                // default CICP is BT.601; lossless codes G,B,R planes, so it must be signaled as identity RGB
+                _ => encode_lossless(
+                    &PlanarImage::from_interleaved_rgb(w, h, BitDepth::Eight, &src.rgb)?,
+                    &cfg.with_cicp(Cicp::identity_rgb())
+                        .with_chroma(ChromaFormat::Yuv444),
+                )?,
+            })
+        }
+        "ravif" => {
+            // untested assumption: quality 100 -> quantizer 0, RGB model -> identity matrix => AV1 lossless
+            use ravif::*;
+            use rgb::FromSlice;
+            let enc = Encoder::new()
+                .with_bit_depth(BitDepth::Eight)
+                .with_quality(100.)
+                .with_speed(p.speed.parse()?)
+                .with_num_threads(Some(p.threads))
+                .with_internal_color_model(ColorModel::RGB);
+            Ok(enc
+                .encode_rgb(imgref::Img::new(src.rgb.as_rgb(), src.w, src.h))?
+                .avif_file)
+        }
+        "libaom" => bail!("libaom-bridge has no lossless mode"),
+        e => bail!("unknown encoder {e}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::scale_up;
+    #[test]
+    fn scale_up_keeps_endpoints() {
+        assert_eq!(scale_up(&[0, 255, 128], 10), vec![0, 1023, 514]);
+        assert_eq!(scale_up(&[0, 255], 12), vec![0, 4095]);
+    }
+}
