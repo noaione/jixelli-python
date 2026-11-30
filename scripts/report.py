@@ -3,6 +3,8 @@ Usage: uv run scripts/report.py results/<run>   -> results/<run>/report.html
 Hover a point for encoder/speed/quality/numbers, click a legend entry to hide/show it,
 pick dataset / profile / one image (or the mean) at the top."""
 
+from __future__ import annotations
+
 import json
 import pathlib
 import sys
@@ -180,7 +182,8 @@ onDs();
 </script>"""  # ruff: ignore[ambiguous-unicode-character-string, line-too-long]
 # bytes is not in `keep` mean path above; it is, via val(p,"bytes")
 out = (
-    HTML.replace("__TITLE__", f"AVIF bench: {run.name}")
+    HTML
+    .replace("__TITLE__", f"AVIF bench: {run.name}")
     .replace("__DATA__", json.dumps(data, separators=(",", ":")))
     .replace("__META__", json.dumps(meta))
 )

@@ -4,6 +4,8 @@
 """Lossless bars from results/<run>/lossless.jsonl -> results/<run>/plots/lossless_<dataset>.svg
 Usage: uv run scripts/plot_lossless.py results/<run>. Rows that failed the bit-exact check are dropped and reported."""
 
+from __future__ import annotations
+
 import collections
 import json
 import pathlib
@@ -21,7 +23,8 @@ rows = [json.loads(r) for r in (run / "lossless.jsonl").read_text().splitlines()
 bad = [r for r in rows if not r["exact"]]
 for r in bad:
     print(
-        f"NOT EXACT (dropped): {r['dataset']}/{r['image']} {r['encoder']} {r['profile']} s{r['speed']} {r['error'] or r['mismatched_samples']}"
+        f"NOT EXACT (dropped): {r['dataset']}/{r['image']} {r['encoder']} {r['profile']} s{r['speed']} "
+        f"{r['error'] or r['mismatched_samples']}"
     )
 rows = [r for r in rows if r["exact"]]
 (run / "plots").mkdir(exist_ok=True)
@@ -47,14 +50,9 @@ PANELS = [
 ]
 for ds, rs in by_ds.items():
     keys = sorted({(r["encoder"], r["profile"], r["speed"]) for r in rs})
-    fig, axes = plt.subplots(
-        1, len(PANELS), figsize=(6 * len(PANELS), 5), squeeze=False
-    )
-    for ax, (_, label, f, log) in zip(axes[0], PANELS):
-        vals = [
-            np.mean([f(r) for r in rs if (r["encoder"], r["profile"], r["speed"]) == k])
-            for k in keys
-        ]
+    fig, axes = plt.subplots(1, len(PANELS), figsize=(6 * len(PANELS), 5), squeeze=False)
+    for ax, (_, label, f, log) in zip(axes[0], PANELS, strict=False):
+        vals = [np.mean([f(r) for r in rs if (r["encoder"], r["profile"], r["speed"]) == k]) for k in keys]
         ax.bar(
             range(len(keys)),
             vals,

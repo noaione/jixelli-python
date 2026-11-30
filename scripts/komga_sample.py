@@ -2,6 +2,8 @@
 """Sample original manga images from explicitly selected Komga series (Python 3.10+)."""
 
 # SPDX-License-Identifier: MPL-2.0
+from __future__ import annotations
+
 import argparse
 import hashlib
 import json
@@ -38,7 +40,7 @@ MIMES = {
 }
 
 
-class SkipPage(Exception):
+class SkipPageError(Exception):
     pass
 
 
@@ -52,17 +54,8 @@ class Komga:
     def __init__(self, base, key, user, password):
         self.base = base.rstrip("/")
         u = urlsplit(self.base)
-        if (
-            u.scheme not in ("http", "https")
-            or not u.hostname
-            or u.username
-            or u.password
-            or u.query
-            or u.fragment
-        ):
-            raise ValueError(
-                "Use an HTTP(S) Komga base URL without credentials, query or fragment"
-            )
+        if u.scheme not in ("http", "https") or not u.hostname or u.username or u.password or u.query or u.fragment:
+            raise ValueError("Use an HTTP(S) Komga base URL without credentials, query or fragment")
         self.s = requests.Session()
         self.s.headers["User-Agent"] = "komga-benchmark-sampler/1.0"
         if key:
@@ -115,16 +108,10 @@ class Komga:
                         "POST",
                         "/books/list",
                         params=params,
-                        json={
-                            "condition": {"seriesId": {"operator": "is", "value": sid}}
-                        },
+                        json={"condition": {"seriesId": {"operator": "is", "value": sid}}},
                     )
             except requests.HTTPError as e:
-                if (
-                    not legacy
-                    and page == 0
-                    and e.response.status_code in (400, 404, 405)
-                ):
+                if not legacy and page == 0 and e.response.status_code in (400, 404, 405):
                     legacy = True
                     continue
                 raise
@@ -132,9 +119,7 @@ class Komga:
             for b in items:
                 bid = safe_id(str(b["id"]))
                 if b.get("seriesId", sid) != sid:
-                    raise ValueError(
-                        "Server returned a book outside the requested series"
-                    )
+                    raise ValueError("Server returned a book outside the requested series")
                 if bid not in seen:
                     seen.add(bid)
                     yield b
@@ -167,17 +152,17 @@ class Komga:
                 "application/json",
                 "application/pdf",
             ):
-                raise SkipPage("Server did not return an image")
+                raise SkipPageError("Server did not return an image")
             length = r.headers.get("Content-Length")
             if length and int(length) > max_bytes:
-                raise SkipPage("File exceeds size limit")
+                raise SkipPageError("File exceeds size limit")
             h = hashlib.sha256()
             size = 0
             with target.open("wb") as f:
                 for chunk in r.iter_content(256 * 1024):
                     size += len(chunk)
                     if size > max_bytes:
-                        raise SkipPage("File exceeds size limit")
+                        raise SkipPageError("File exceeds size limit")
                     h.update(chunk)
                     f.write(chunk)
         return h.hexdigest(), size
@@ -195,7 +180,7 @@ def inspect_image(path):
     with Image.open(path) as im:
         ext = FORMATS.get(im.format)
         if not ext or getattr(im, "n_frames", 1) != 1:
-            raise SkipPage("Unsupported or animated image")
+            raise SkipPageError("Unsupported or animated image")
         meta = {"format": ext, "width": im.width, "height": im.height, "mode": im.mode}
         if im.format == "PNG":
             with path.open("rb") as f:
@@ -230,20 +215,17 @@ def restore(api, out, rec, max_bytes):
     dest.parent.mkdir(parents=True, exist_ok=True)
     temp = dest.with_suffix(dest.suffix + ".part")
     try:
-        sha, _ = api.download(
-            safe_id(rec["book_id"]), int(rec["page_number"]), temp, max_bytes
-        )
+        sha, _ = api.download(safe_id(rec["book_id"]), int(rec["page_number"]), temp, max_bytes)
         if sha != rec["sha256"]:
-            raise ValueError(
-                f"Original page changed: {rec['book_id']}/{rec['page_number']}"
-            )
+            raise ValueError(f"Original page changed: {rec['book_id']}/{rec['page_number']}")
         temp.replace(dest)
     finally:
         temp.unlink(missing_ok=True)
 
 
 def sample_series(api, sid, args, out, manifest, existing, hashes):
-    rng = random.Random(f"{args.seed}:{sid}")
+    # sampling, not security: a seeded generator keeps the sample reproducible
+    rng = random.Random(f"{args.seed}:{sid}")  # ruff: ignore[suspicious-non-cryptographic-random-usage]
     series = api.json("GET", f"/series/{sid}")
     title = series.get("metadata", {}).get("title") or series.get("name") or sid
     prior = [r for r in existing if r["series_id"] == sid]
@@ -275,10 +257,7 @@ def sample_series(api, sid, args, out, manifest, existing, hashes):
                 p
                 for p in all_pages[args.skip_first : max(args.skip_first, end)]
                 if (bid, int(p["number"])) not in used
-                and (
-                    not p.get("mediaType")
-                    or MIMES.get(p["mediaType"].lower()) in args.formats
-                )
+                and (not p.get("mediaType") or MIMES.get(p["mediaType"].lower()) in args.formats)
             ]
             rng.shuffle(pages)
         if not pages:
@@ -291,20 +270,20 @@ def sample_series(api, sid, args, out, manifest, existing, hashes):
         try:
             sha, size = api.download(bid, number, tmp, args.max_mib * 1024 * 1024)
             if sha in hashes:
-                raise SkipPage("Duplicate image")
+                raise SkipPageError("Duplicate image")
             try:
                 meta = inspect_image(tmp)
             except (OSError, ValueError, Image.DecompressionBombError) as e:
-                raise SkipPage(f"Invalid image: {e}") from e
+                raise SkipPageError(f"Invalid image: {e}") from e
             if meta["format"] not in args.formats:
-                raise SkipPage("Format not selected")
+                raise SkipPageError("Format not selected")
             expected = MIMES.get(str(page.get("mediaType", "")).lower())
             if expected and expected != meta["format"]:
-                raise SkipPage("Response format differs from source metadata")
+                raise SkipPageError("Response format differs from source metadata")
             if min(meta["width"], meta["height"]) < args.min_side:
-                raise SkipPage("Image too small")
+                raise SkipPageError("Image too small")
             if args.portrait_only and meta["width"] >= meta["height"]:
-                raise SkipPage("Not a portrait page")
+                raise SkipPageError("Not a portrait page")
             dest = tmp.with_suffix("." + meta["format"])
             rec = {
                 "source": "komga",
@@ -332,7 +311,7 @@ def sample_series(api, sid, args, out, manifest, existing, hashes):
                 f"  {count}/{target} {dest.name} ({meta['width']}x{meta['height']})",
                 flush=True,
             )
-        except SkipPage as e:
+        except SkipPageError as e:
             print(f"  Skip {bid}/{number}: {e}", file=sys.stderr)
         except requests.HTTPError as e:
             if e.response.status_code not in (404, 415, 422):
@@ -351,52 +330,32 @@ def sample_series(api, sid, args, out, manifest, existing, hashes):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("series_ids", nargs="*", help="Explicit Komga series IDs")
-    p.add_argument(
-        "--series-file", type=Path, help="One series ID per line; # comments allowed"
-    )
-    p.add_argument(
-        "--url", default=os.getenv("KOMGA_URL"), help="Komga base URL (or KOMGA_URL)"
-    )
+    p.add_argument("--series-file", type=Path, help="One series ID per line; # comments allowed")
+    p.add_argument("--url", default=os.getenv("KOMGA_URL"), help="Komga base URL (or KOMGA_URL)")
     p.add_argument("--out", type=Path, default=Path("dataset/manga"))
-    p.add_argument(
-        "--count", type=int, default=20, help="Target pages PER series (default 20)"
-    )
+    p.add_argument("--count", type=int, default=20, help="Target pages PER series (default 20)")
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--skip-first", type=int, default=2)
     p.add_argument("--skip-last", type=int, default=2)
-    p.add_argument(
-        "--max-per-book", type=int, default=0, help="Maximum per book; 0 = unlimited"
-    )
-    p.add_argument(
-        "--formats", default="png,jpeg,webp", help="Comma-separated source formats"
-    )
+    p.add_argument("--max-per-book", type=int, default=0, help="Maximum per book; 0 = unlimited")
+    p.add_argument("--formats", default="png,jpeg,webp", help="Comma-separated source formats")
     p.add_argument("--min-side", type=int, default=512)
     p.add_argument("--max-mib", type=int, default=128)
     p.add_argument("--portrait-only", action="store_true")
     p.add_argument("--category", default="manga")
-    p.add_argument(
-        "--replay", type=Path, help="Restore exact files from a previous manifest"
-    )
+    p.add_argument("--replay", type=Path, help="Restore exact files from a previous manifest")
     a = p.parse_args()
     if not a.url:
         p.error("Specify --url or KOMGA_URL")
-    if (
-        min(a.count, a.min_side, a.max_mib) < 1
-        or min(a.skip_first, a.skip_last, a.max_per_book) < 0
-    ):
+    if min(a.count, a.min_side, a.max_mib) < 1 or min(a.skip_first, a.skip_last, a.max_per_book) < 0:
         p.error("Invalid count, dimensions, size or skip arguments")
-    a.formats = {
-        "jpg" if x.strip().lower() == "jpeg" else x.strip().lower()
-        for x in a.formats.split(",")
-    }
+    a.formats = {"jpg" if x.strip().lower() == "jpeg" else x.strip().lower() for x in a.formats.split(",")}
     if not a.formats or not a.formats <= set(FORMATS.values()):
         p.error("Unknown image format")
     ids = list(a.series_ids)
     if a.series_file:
         ids += [
-            s
-            for line in a.series_file.read_text(encoding="utf-8").splitlines()
-            if (s := line.split("#", 1)[0].strip())
+            s for line in a.series_file.read_text(encoding="utf-8").splitlines() if (s := line.split("#", 1)[0].strip())
         ]
     ids = list(dict.fromkeys(safe_id(s) for s in ids))
     if not ids and not a.replay:

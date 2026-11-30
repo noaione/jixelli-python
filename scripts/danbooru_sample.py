@@ -34,7 +34,7 @@ DEFAULT_EXCLUDE = {
 }
 
 
-class HTTPFailure(RuntimeError):
+class HTTPFailureError(RuntimeError):
     def __init__(self, code, url, message):
         self.code = code
         super().__init__(f"HTTP {code}: {url} {message}")
@@ -44,7 +44,8 @@ class Client:
     def __init__(self, args):
         self.delay = args.delay
         self.api_base = args.api_base
-        self.rng = random.Random(args.seed)
+        # sampling, not security: a seeded generator keeps the sample reproducible
+        self.rng = random.Random(args.seed)  # ruff: ignore[suspicious-non-cryptographic-random-usage]
         self.max_ids = {}
         self.relaxed_queries = set()
         self.last_request = None
@@ -52,9 +53,7 @@ class Client:
         self.session.headers["User-Agent"] = args.user_agent
         login, key = os.getenv("DANBOORU_LOGIN"), os.getenv("DANBOORU_API_KEY")
         if bool(login) != bool(key):
-            raise ValueError(
-                "Set both DANBOORU_LOGIN and DANBOORU_API_KEY, or neither."
-            )
+            raise ValueError("Set both DANBOORU_LOGIN and DANBOORU_API_KEY, or neither.")
         self.auth = (login, key) if login else None
 
     def get(self, url, *, api=False, **kwargs):
@@ -63,30 +62,26 @@ class Client:
                 time.sleep(max(0, self.delay - (time.monotonic() - self.last_request)))
             self.last_request = time.monotonic()
             try:
-                response = self.session.get(
-                    url, auth=self.auth if api else None, timeout=(15, 90), **kwargs
-                )
+                response = self.session.get(url, auth=self.auth if api else None, timeout=(15, 90), **kwargs)
             except (requests.ConnectionError, requests.Timeout):
                 if attempt == 4:
                     raise
                 time.sleep(2**attempt)
                 continue
             if api and response.status_code == 500:
-                error = HTTPFailure(500, response.url, response.text[:500])
+                error = HTTPFailureError(500, response.url, response.text[:500])
                 response.close()
                 raise error
             if response.status_code not in (429, 500, 502, 503, 504):
                 if not response.ok:
                     message = response.text[:300] if api else ""
-                    error = HTTPFailure(response.status_code, response.url, message)
+                    error = HTTPFailureError(response.status_code, response.url, message)
                     response.close()
                     raise error
                 return response
             retry = response.headers.get("Retry-After")
             code = response.status_code
-            error = HTTPFailure(
-                code, response.url, response.text[:500] if api else "after retries"
-            )
+            error = HTTPFailureError(code, response.url, response.text[:500] if api else "after retries")
             response.close()
             if attempt == 4:
                 raise error
@@ -98,10 +93,7 @@ class Client:
                     try:
                         wait = max(
                             wait,
-                            (
-                                parsedate_to_datetime(retry)
-                                - datetime.now(timezone.utc)
-                            ).total_seconds(),
+                            (parsedate_to_datetime(retry) - datetime.now(timezone.utc)).total_seconds(),
                         )
                     except (ValueError, TypeError):
                         pass
@@ -113,9 +105,7 @@ class Client:
         params = {"tags": query, "limit": limit}
         if page is not None:
             params["page"] = page
-        with self.get(
-            self.api_base + "/posts.json", api=True, params=params
-        ) as response:
+        with self.get(self.api_base + "/posts.json", api=True, params=params) as response:
             data = response.json()
         if not isinstance(data, list):
             raise RuntimeError(f"Unexpected API response: {str(data)[:300]}")
@@ -130,7 +120,7 @@ class Client:
         active = relaxed if query in self.relaxed_queries else query
         try:
             return self._sample(active, limit)
-        except HTTPFailure as exc:
+        except HTTPFailureError as exc:
             if exc.code != 500 or active == relaxed:
                 raise
             print(
@@ -156,11 +146,7 @@ class Client:
 def read_manifest(path):
     if not path.exists():
         return []
-    return [
-        json.loads(line)
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 def append_manifest(path, row):
@@ -245,9 +231,7 @@ def download(client, row, root, max_bytes):
     if (
         parsed.scheme != "https"
         or not parsed.hostname
-        or not (
-            parsed.hostname == "donmai.us" or parsed.hostname.endswith(".donmai.us")
-        )
+        or not (parsed.hostname == "donmai.us" or parsed.hostname.endswith(".donmai.us"))
     ):
         raise ValueError("Original URL is not on a Danbooru HTTPS host")
     tmp = path.with_suffix(".png.part")
@@ -313,22 +297,14 @@ def parse_group(value):
             raise ValueError
         return tag.strip(), int(count)
     except ValueError:
-        raise argparse.ArgumentTypeError(
-            "Expected TAG=COUNT, e.g. flat_color=20"
-        ) from None
+        raise argparse.ArgumentTypeError("Expected TAG=COUNT, e.g. flat_color=20") from None
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter
-    )
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument("--out", type=Path, default=Path("danbooru-corpus"))
-    parser.add_argument(
-        "--tags", default="", help="Danbooru search tags (single-group mode)"
-    )
-    parser.add_argument(
-        "--count", type=int, default=50, help="Target total in single-group mode"
-    )
+    parser.add_argument("--tags", default="", help="Danbooru search tags (single-group mode)")
+    parser.add_argument("--count", type=int, default=50, help="Target total in single-group mode")
     parser.add_argument(
         "--group",
         action="append",
@@ -351,9 +327,7 @@ def main():
         default=[],
         help="Additional exact tag to skip; repeatable",
     )
-    parser.add_argument(
-        "--batch", type=int, default=20, help="API results per cursor query (max 200)"
-    )
+    parser.add_argument("--batch", type=int, default=20, help="API results per cursor query (max 200)")
     parser.add_argument(
         "--seed",
         type=int,
@@ -365,9 +339,7 @@ def main():
         default=BASE,
         help="Danbooru API host",
     )
-    parser.add_argument(
-        "--max-rounds", type=int, default=100, help="Maximum sampling rounds per group"
-    )
+    parser.add_argument("--max-rounds", type=int, default=100, help="Maximum sampling rounds per group")
     parser.add_argument(
         "--delay",
         type=float,
@@ -436,12 +408,8 @@ def main():
     incomplete = False
     for category, target in groups:
         tags = "" if category == "all" else category
-        if any(
-            t.startswith(("order:", "random:", "limit:", "id:")) for t in tags.split()
-        ):
-            parser.error(
-                "Cursor sampling does not support order:, random:, limit: or id: tags"
-            )
+        if any(t.startswith(("order:", "random:", "limit:", "id:")) for t in tags.split()):
+            parser.error("Cursor sampling does not support order:, random:, limit: or id: tags")
         query = f"{tags} rating:g filetype:png mpixels:{args.min_mp:g}..{args.max_mp:g}".strip()
         attempted = set()
         print(f"\n[{category}] {counts[category]}/{target}: {query}", flush=True)
@@ -450,7 +418,7 @@ def main():
                 break
             try:
                 posts = client.posts(query, args.batch)
-            except HTTPFailure as exc:
+            except HTTPFailureError as exc:
                 print(f"Search failed: {exc}", file=sys.stderr)
                 break
             if not posts:
@@ -458,9 +426,7 @@ def main():
             for post in posts:
                 if counts[category] >= target:
                     break
-                if post.get("id") in attempted or not eligible(
-                    post, args, exclude, seen_ids, seen_md5
-                ):
+                if post.get("id") in attempted or not eligible(post, args, exclude, seen_ids, seen_md5):
                     continue
                 attempted.add(post["id"])
                 try:
