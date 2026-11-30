@@ -13,6 +13,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
   yields to an explicit value. The old meaning (shift-split AC passes, or the Squeeze
   transform for lossless) is the new `qprogressive_ac` option, so
   `progressive=True` now also writes a progressive DC frame and center-first groups.
+- **jpegli:** Re-pin to commit `4f4283de4c8a9fa18069017cf5e0b96a7534d78a`
 
 ### Added
 

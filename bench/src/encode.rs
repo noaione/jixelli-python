@@ -116,6 +116,7 @@ fn encode_jixel(src: &Source, p: &Params, lossless: bool) -> Result<Vec<u8>> {
     let mut config = jixel::EncodeConfig::default()
         .with_quality(f32::from(p.quality))
         .with_lossless(lossless)
+        .with_function_fields_portable(true)
         .with_speed(speed)
         .with_num_threads(p.threads);
     jixel_flags(&mut config, p.extra)?;
