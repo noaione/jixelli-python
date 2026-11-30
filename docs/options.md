@@ -410,6 +410,42 @@ the metadata options; alpha is always lossless and CDEF is always searched, so
 `color="srgb"` signals the identity matrix, so use it only with
 `chroma="444"`; the default matches the encoder's BT.601 conversion.
 
+## AVIF (libaom)
+
+libaom is the reference AV1 encoder. jixelli converts the colour and writes the
+container, so the options below are the encoder controls plus the container
+metadata. 10 and 12-bit input is a buffer of 16-bit samples with values below
+`2**bit_depth`.
+
+```python
+jixelli.encode_libaom(pixels, width, height, jixelli.LibaomOptions(quality=60, speed=6))
+```
+
+| Option | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `format` | str | `"rgb"` | `gray`, `graya`, `rgb`, `rgba`; alpha is a separate monochrome image |
+| `bit_depth` | int | `8` | 8, 10 or 12 |
+| `quality` | int | `60` | 1..=100, libavif's scale: quantizer `(100 - quality) * 63 / 100` |
+| `alpha_quality` | int | follows `quality` | 1..=100 |
+| `chroma` | str | `"420"` | `420`, `422`, `444`; ignored for gray |
+| `speed` | int | `6` | libaom cpu-used, 0 (slowest) to 9 |
+| `threads` | int | all cores | used for the colour conversion and libaom |
+| `tune` | str | libaom default | `psnr`, `ssim`, `butteraugli`, `iq`, `ssimulacra2`; `iq` and `ssimulacra2` are meant for stills |
+| `row_mt` | bool | libaom default | row based multithreading |
+| `tile_columns_log2` / `tile_rows_log2` | int | libaom default | 0..=6 |
+| `sharpness` | int | libaom default | 0..=7 |
+| `deltaq_mode` | int | libaom default | 0..=5 |
+| `enable_qm` | bool | libaom default | quantization matrices |
+| `qm_min` / `qm_max` | int | libaom default | 0..=15 |
+| `color` | str | `"srgb_ycbcr"` | `srgb_ycbcr` (BT.601), `srgb` (identity, 4:4:4 only), `bt709`, `bt2020_pq` |
+| `icc_profile` | bytes | none | embedded; replaces the CICP box |
+| `exif` | bytes | none | embedded Exif |
+| `orientation` | str | none | container orientation, pixels are not rotated |
+| `content_light_level` | (int, int) | none | max content and max frame average light level |
+
+The conversion always uses full range. `quality` 100 is a quantizer of 0, which
+is high quality but not a lossless encode.
+
 ## JPEG (jhm17): layout and progression
 
 | Option | Type | Default | Notes |
@@ -484,6 +520,10 @@ image that does not fit its read buffer (it failed at 1024x1024 even for
 | maroontree `bit_depth` | 8, 10 or 12; 10/12 samples must be below `2**bit_depth` |
 | maroontree `qmatrix_level` | 0..=15 |
 | maroontree | width/height non-zero; upper bound 16383 |
+| libaom `quality` / `alpha_quality` | 1..=100 |
+| libaom `speed` | 0..=9 |
+| libaom `bit_depth` | 8, 10 or 12; 10/12 samples must be below `2**bit_depth` |
+| libaom | width/height non-zero; upper bound 65536 |
 
 ## Relation to cjxl and cjpegli
 

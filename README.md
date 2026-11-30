@@ -9,7 +9,7 @@
 Encode **JPEG XL** and **JPEG** images directly from Python pixel buffers — fast,
 deterministic, and self-contained.
 
-`jixelli` wraps four modern still-image encoders in a single typed Python package:
+`jixelli` wraps five modern still-image encoders in a single typed Python package:
 
 | Format | Encoder | Upstream |
 | --- | --- | --- |
@@ -17,6 +17,7 @@ deterministic, and self-contained.
 | JPEG (`.jpg`) | [jpegli-redux](https://github.com/awxkee/jpegli-redux) | Maintained C++ fork of Google's jpegli |
 | JPEG (`.jpg`) | [jhm17](https://github.com/awxkee/jhm17) | Pure-Rust JPEG encoder with RDO |
 | AVIF (`.avif`) | [maroontree](https://github.com/awxkee/maroontree) | Pure-Rust AV1 still-image encoder |
+| AVIF (`.avif`) | [libaom](https://aomedia.googlesource.com/aom) | The reference AV1 encoder, with colour conversion and the container done in Rust |
 
 Everything is **encoding only**: you pass an interleaved pixel buffer (or a Pillow
 `Image`) and get `bytes` back. If you need decoding, pair it with `libjxl`,
@@ -100,12 +101,19 @@ or 16-bit samples for `bit_depth=10` and `12`):
 ```python
 avif_bytes = jixelli.encode_maroontree(pixels, width, height, quality=60, format="rgb")
 ```
+
+libaom is the second AVIF encoder, with its own option set (`speed` 0 to 9,
+`tune="iq"` for stills):
+
+```python
+avif_bytes = jixelli.encode_libaom(pixels, width, height, quality=60, speed=6)
+```
 (butteraugli distance, where lower means higher fidelity) — never both.
 
 ### Reusable options and JPEG transcoding
 
 Every entry point accepts either keyword arguments or a reusable dataclass
-(`JxlOptions`, `JpegOptions`, `Jhm17Options`, `MaroontreeOptions`, `FastLosslessOptions`,
+(`JxlOptions`, `JpegOptions`, `Jhm17Options`, `MaroontreeOptions`, `LibaomOptions`, `FastLosslessOptions`,
 `TranscodeOptions`):
 
 ```python
@@ -265,9 +273,11 @@ for the complete option reference.
   SIMD paths in `jixel` and `ssimu2-lite` still dispatch at runtime; drop the
   flags to build for older CPUs.
 - **maroontree is pinned to a git revision:** the AVIF encoder is a git
-  dependency at a fixed commit because its API still moves. It is fast but its
-  files are larger than libaom's at the same quality, and gain maps are not
-  exposed yet.
+  dependency at a fixed commit because its API still moves, and gain maps are
+  not exposed yet.
+- **libaom needs nasm on x86-64:** the vendored libaom assembles its x86
+  kernels with nasm (arm64 needs nothing). Install it before building from
+  source on x86-64 Linux or Windows.
 - **jhm17 is 8-bit only:** the pure-Rust JPEG encoder
   takes byte buffers and dimensions up to 65535; use `encode_jpeg` for 16-bit
   and float input.
@@ -279,13 +289,13 @@ for the complete option reference.
 
 ## Building from source
 
-**Prerequisites:** CMake 3.20+, a C++20 compiler, Rust 1.95+, and Python 3.12+.
+**Prerequisites:** CMake 3.20+, a C++20 compiler, Rust 1.95+, and Python 3.12+; nasm on x86-64.
 
 ```bash
 git clone --recurse-submodules https://github.com/noaione/jixelli-python
 cd jixelli-python
 
-# If you cloned without --recurse-submodules, pull jpegli-redux, highway, lcms, and libjpeg-turbo:
+# If you cloned without --recurse-submodules, pull jpegli-redux, highway, lcms, libjpeg-turbo, and libaom:
 git submodule update --init --recursive
 
 uv venv .venv --python 3.12
@@ -311,6 +321,7 @@ for the bundled libraries are collected in `licenses/` (and inside every
 wheel's `.dist-info/licenses/` directory):
 
 - `jixel`, `jhm17`, `maroontree`, `ssimu2-lite`, `cvvdp-lite`, `msssim-lite`: **BSD-3-Clause OR Apache-2.0**
+- `libaom`: **BSD-2-Clause** with the AOM patent license (see `licenses/libaom.txt`)
 - `jpegli-redux`: **BSD-3-Clause** (see `third_party/jpegli-redux/LICENSE`)
 - `highway`: **Apache-2.0 OR BSD-3-Clause**
 - `libjpeg-turbo`: **IJG / Modified BSD-3-Clause** (this software is based in part on the work of the Independent JPEG Group)

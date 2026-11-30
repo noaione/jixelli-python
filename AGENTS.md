@@ -2,21 +2,25 @@
 
 ## project
 
-`jixelli` is the Python front end for three encoders:
+`jixelli` is the Python front end for five encoders:
 
 - `jixel` (pure Rust) writes JPEG XL.
 - `jpegli-redux` (a C++ maintained fork of Google jpegli) writes JPEG.
 - `jhm17` (pure Rust) writes JPEG with rate-distortion optimized quantization.
+- `maroontree` (pure Rust, a git dependency pinned to one commit) writes AVIF.
+- `libaom` (C, vendored) writes AVIF; colour conversion and the AVIF container
+  are done in Rust in `crates/libaom-bridge`.
 
 everything is encoding only. the input is an interleaved pixel buffer through the
 buffer protocol, the output is `bytes`. decoding belongs to the caller (libjxl,
 pillow, anything else).
 
-- rust workspace: `crates/jpegli-bridge` (C++ bridge and CMake build) and
-  `crates/jixelli` (the pyo3 module).
+- rust workspace: `crates/jpegli-bridge` (C++ bridge and CMake build),
+  `crates/libaom-bridge` (C bridge, CMake build, colour conversion and the
+  AVIF writer) and `crates/jixelli` (the pyo3 module).
 - python distribution: `jixelli`, sources in `crates/jixelli/src-maturin/jixelli`.
 - vendored encoder: `third_party/jpegli-redux` as a git submodule with its own
-  submodules (highway, lcms, libjpeg-turbo).
+  submodules (highway, lcms, libjpeg-turbo), and `third_party/libaom` (v3.15.3).
 - python 3.12 or newer. the module is stable-ABI (`abi3-py312`) plus a
   free-threaded `abi3t-py315` build, so a wheel is version independent.
 
@@ -33,7 +37,8 @@ these are direct instructions from the maintainer. follow them literally.
 - **no co-author.** no need for that, just commit as usual.
 - **split by encoder.** jxl specific code goes in `crates/jixelli/src/jxl/`, jpegli
   specific code in `crates/jixelli/src/jpegli/`, jhm17 specific code in
-  `crates/jixelli/src/jhm17/`. shared helpers (buffers, options, samples, errors)
+  `crates/jixelli/src/jhm17/`, maroontree in `crates/jixelli/src/maroontree/`,
+  libaom in `crates/jixelli/src/libaom/`. shared helpers (buffers, options, samples, errors)
   live directly in `crates/jixelli/src/`.
 - **format with the project tools.** clang-format for C/C++ (`.clang-format` at the
   root, `third_party/*` ignored), `cargo fmt --all` for Rust, `ruff check` and

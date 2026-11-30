@@ -16,12 +16,14 @@ The package is two encoders, two languages, one Python module.
           jpegli/             jpegli-specific: formats, config, encode
           jhm17/              jhm17-specific: formats, config, encode
           maroontree/         AVIF-specific: config, encode
+          libaom/             libaom AVIF: config, encode
           buffer.rs           buffer-protocol helpers
           options.rs          dict option helpers
           metrics.rs          ssimulacra2 over decoded RGB
         src-maturin/jixelli/  the Python package (dataclasses, enums, stubs)
         tests/                pytest suite, decodes with djxl when available
     third_party/jpegli-redux  git submodule (with its own submodules)
+    third_party/libaom        git submodule (AV1 encoder, pinned to v3.15.3)
     scripts/                  release tooling
     docs/                     this documentation
 
@@ -96,6 +98,29 @@ container, so there is no C bridge and no muxer here.
 - The encoder wants planar input in G, B, R (then A) order, so the interleaved
   buffer is split once inside the encode, after the GIL is released.
 
+## AVIF: libaom
+
+`crates/libaom-bridge` builds libaom with CMake (encoder only: no decoder,
+tools, tests or examples, position-independent, static) and wraps it with a
+small C bridge (`ffi/bridge.c`). libaom has no AVIF container and no colour
+conversion, so both live in Rust:
+
+- `csc.rs` converts the interleaved RGB(A) or gray(A) buffer straight into
+  planar YCbCr (BT.601, BT.709 or BT.2020, full range) with fixed-point math,
+  splitting the rows over threads, and extracts alpha as its own plane.
+- libaom codes the planes as one all-intra frame with a constant quantizer;
+  alpha is a second, monochrome encode.
+- `isobmff.rs` writes the AVIF boxes (`ftyp`, `meta` with `iloc`, `iinf`,
+  `iref`, `iprp`, then `mdat`) from the HEIF and AVIF specs, including `colr`
+  (nclx or ICC), `irot`/`imir`, `clli`, Exif and the alpha auxiliary item. The
+  `av1C` level and tier are read from the sequence header libaom emits.
+- The AV1 profile follows from the sampling and depth (0 for 4:2:0, 1 for
+  4:4:4, 2 for 4:2:2 and 12-bit), so the bridge picks it.
+- libaom drops its packet queue at the start of each encode call, so the bridge
+  collects the frame after the encode and again after the flush.
+- x86-64 builds pass `ENABLE_NASM=ON` so libaom builds its assembly kernels,
+  which means nasm has to be installed there.
+
 ## Rust layers in `crates/jixelli`
 
 | File | Role |
@@ -103,12 +128,13 @@ container, so there is no C bridge and no muxer here.
 | `lib.rs` | the `#[pymodule]` entry point, registers the JXL, JPEG, metric, error and version items |
 | `buffer.rs` | `with_u8`/`with_u16`/`with_f32`: length, contiguity and dtype checks, then the encode |
 | `options.rs` | dict accessors, unknown-option detection, choice tables |
-| `errors.rs` | `EncodeError`, `JxlEncodeError`, `JpegliError`, `Jhm17Error`, `MaroontreeError` |
+| `errors.rs` | `EncodeError`, `JxlEncodeError`, `JpegliError`, `Jhm17Error`, `MaroontreeError`, `LibaomError` |
 | `sample.rs` | sample type enum |
 | `jxl/` | formats, config, encode, gain maps, Brotli, transcoding, fast lossless |
 | `jpegli/` | jpegli formats, config and the C bridge encode |
 | `jhm17/` | jhm17 formats, config and encode |
 | `maroontree/` | AVIF config and encode |
+| `libaom/` | libaom AVIF config and encode |
 | `metrics.rs` | `ssimulacra2` over two decoded RGB buffers |
 | `jpegli/` | formats, config, encode, version |
 

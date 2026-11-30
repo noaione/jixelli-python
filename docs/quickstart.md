@@ -118,6 +118,20 @@ fast = jixelli.encode_maroontree(pixels, 32, 32, speed="fast", chroma="444")
 
 See [options.md](options.md) for the full list.
 
+## Encode AVIF with libaom
+
+The reference AV1 encoder takes the same buffers:
+
+```python
+import jixelli
+
+avif = jixelli.encode_libaom(pixels, 32, 32, quality=60)
+sharp = jixelli.encode_libaom(pixels, 32, 32, quality=80, speed=4, tune="iq")
+```
+
+See [options.md](options.md) for the full list. Building from source on x86-64
+needs nasm, because libaom assembles its x86 kernels.
+
 ## Encode JPEG with jhm17
 
 The pure-Rust JPEG encoder takes the same buffers, has its own option set and

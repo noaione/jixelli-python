@@ -154,6 +154,13 @@ NumPy `uint16`) with values below `2**bit_depth`.
 
 The buffer holds `width * height * channels` samples.
 
+## libaom formats
+
+The second AVIF encoder takes the same four layouts as maroontree (`gray`,
+`graya`, `rgb`, `rgba`) with `bit_depth` 8, 10 or 12. 8-bit input is bytes;
+10 and 12-bit input is 16-bit samples (`array("H")` or NumPy `uint16`) with
+values below `2**bit_depth`, and anything larger raises `ValueError`.
+
 ## 10-bit and 12-bit samples
 
 The 10-bit and 12-bit formats still use 16-bit words; the encoder reads the low
