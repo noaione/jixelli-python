@@ -45,3 +45,17 @@ profiles = ["444"]
 name = "jixel"
 speeds = ["ultra_fast", "fastest", "fast", "medium", "medium_slow", "slow", "extra_slow"]
 profiles = ["444"]
+
+[[encoder]]
+name = "cjxl"
+label = "jxl (cjxl) [progressive]"
+speeds = [1, 2, 3, 4, 5, 6, 7, 8, 9] # except last one
+profiles = ["444"]
+extra_args = ["-p"]
+
+[[encoder]]
+name = "jixel"
+label = "jxl (jixel) [progressive]"
+speeds = ["ultra_fast", "fastest", "fast", "medium", "medium_slow", "slow", "extra_slow"]
+profiles = ["444"]
+extra_args = ["progressive", "progressive_dc", "group_order=center_first", "patches=0"]

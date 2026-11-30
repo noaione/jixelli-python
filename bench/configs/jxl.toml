@@ -1,6 +1,7 @@
 # JPEG XL against AVIF on the same pages: cjxl (libjxl CLI) and jixel (pure Rust, in process) next to libaom through
 # avifenc and through libaom-bridge. Not run automatically:
 #   cargo run --release -p rust-avif-bench -- run configs/jxl.toml
+# These are plain (non-progressive) files; configs/jxl-progressive.toml has the progressive variants.
 # Compare curves at equal ssim2, not equal quality: the quality knobs mean different things per encoder.
 # - cjxl takes effort 1..10 (`speeds = [7]` is its default) and its own `-q`; jixel takes named tiers
 #   (ultra_fast, fastest, fast, medium, medium_slow, slow, extra_slow) and maps `quality` to a distance like libjxl.

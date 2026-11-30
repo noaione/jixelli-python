@@ -103,9 +103,6 @@ fn encode_cjxl(src_png: &Path, out: &Path, p: &Params, lossless: bool) -> Result
 /// way libjxl's does.
 fn encode_jixel(src: &Source, p: &Params, lossless: bool) -> Result<Vec<u8>> {
     use jixel::Speed;
-    if !p.extra.is_empty() {
-        bail!("jixel takes no extra flags");
-    }
     let speed = match p.speed {
         "ultra_fast" => Speed::UltraFast,
         "fastest" => Speed::Fastest,
@@ -116,11 +113,12 @@ fn encode_jixel(src: &Source, p: &Params, lossless: bool) -> Result<Vec<u8>> {
         "extra_slow" => Speed::ExtraSlow,
         s => bail!("jixel speed {s}"),
     };
-    let config = jixel::EncodeConfig::default()
+    let mut config = jixel::EncodeConfig::default()
         .with_quality(f32::from(p.quality))
         .with_lossless(lossless)
         .with_speed(speed)
         .with_num_threads(p.threads);
+    jixel_flags(&mut config, p.extra)?;
     Ok(match (p.profile, &src.gray) {
         (Profile::Gray, Some(gray)) => jixel::encode_image_gray(gray, src.w, src.h, &config)?,
         (Profile::Gray, None) => bail!("gray profile needs a grayscale source"),
@@ -174,6 +172,57 @@ fn encode_libaom(src: &Source, p: &Params) -> Result<Vec<u8>> {
     } else {
         libaom_bridge::encode_avif(&scale_up(plane8, p.depth), &params)?
     })
+}
+
+/// Extra flags for the jixel arm, `key` or `key=value`: the progressive modes (`progressive`, `progressive_passes=N`,
+/// `progressive_shifts=2,1,0`, `progressive_dc`, `progressive_dc_levels=N`), `group_order=scanline|center_first|diagonals`
+/// and `patches=0|1`. Without any of them the file is not progressive, which is what the default series measure.
+fn jixel_flags(config: &mut jixel::EncodeConfig, flags: &[String]) -> Result<()> {
+    for flag in flags {
+        let (key, value) = match flag.split_once('=') {
+            Some((key, value)) => (key, Some(value)),
+            None => (flag.as_str(), None),
+        };
+        let on = || -> Result<bool> {
+            Ok(match value {
+                None | Some("1" | "true") => true,
+                Some("0" | "false") => false,
+                Some(v) => bail!("jixel flag {flag}: expected 0 or 1, got {v}"),
+            })
+        };
+        let number = || -> Result<u32> {
+            value
+                .ok_or_else(|| anyhow::anyhow!("jixel flag {key} needs a value"))?
+                .parse()
+                .map_err(Into::into)
+        };
+        match key {
+            "progressive" => config.progressive = on()?,
+            "progressive_passes" => config.progressive_passes = Some(number()?),
+            "progressive_shifts" => {
+                let list =
+                    value.ok_or_else(|| anyhow::anyhow!("jixel flag {key} needs a value"))?;
+                config.progressive_shifts = Some(
+                    list.split(',')
+                        .map(|shift| shift.trim().parse())
+                        .collect::<Result<_, _>>()?,
+                );
+            }
+            "patches" => config.patches = on()?,
+            "progressive_dc" => config.progressive_dc = on()?,
+            "progressive_dc_levels" => config.progressive_dc_levels = Some(number()?),
+            "group_order" => {
+                config.group_order = match value {
+                    Some("scanline") => jixel::GroupOrder::Scanline,
+                    Some("center_first") => jixel::GroupOrder::CenterFirst,
+                    Some("diagonals") => jixel::GroupOrder::Diagonals,
+                    v => bail!("jixel group_order {v:?}"),
+                }
+            }
+            _ => bail!("unknown jixel flag {flag}"),
+        }
+    }
+    Ok(())
 }
 
 /// Extra flags for the libaom arm: `key=value`, keys as in the Python options (`tune`, `sharpness`, `deltaq_mode`,

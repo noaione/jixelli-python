@@ -1,0 +1,88 @@
+# JPEG XL progressive against non-progressive, for both encoders: what a browser can show before the whole file has
+# arrived costs some size, and this run measures how much, and what it does to encode time. Not run automatically:
+#   cargo run --release -p rust-avif-bench -- run configs/jxl-progressive.toml
+# Each encoder has its plain series (the same as configs/jxl.toml) and its progressive series, so one run gives the
+# overhead directly. Only the file layout changes, not the decoded pixels: ssim2 should match its plain series closely
+# (patches off, below, can change the pixels slightly, so it is only in the series that mirror `-p`).
+#
+# What cjxl `-p` does (libjxl v0.13.0 cjxl_main.cc): progressive_ac (frequency-split AC), progressive_dc=1, group order
+# center-first, patches off, responsive. jixel has no frequency-split AC; its `progressive` is a bit-shift split, which
+# is closer to cjxl's `--qprogressive_ac`. So the series pair up like this:
+#   cjxl -p                                   <->  jixel progressive + progressive_dc + group_order=center_first + patches=0
+#   cjxl --qprogressive_ac --progressive_dc=1 <->  jixel progressive + progressive_dc
+#   cjxl --qprogressive_ac                    <->  jixel progressive
+# - jixel flags are `key` or `key=value` (`progressive`, `progressive_passes=3`, `progressive_shifts=2,1,0`,
+#   `progressive_dc`, `progressive_dc_levels=2`, `group_order=center_first`, `patches=0`).
+# - jixel's quality scale saturates at distance 3.5 (about quality 66), so the grid stays above that.
+[run]
+id = "jxl-progressive"
+repeats = 1
+threads = 4
+
+[[dataset]]
+path = "datasets/manga"
+tags = ["manga"]
+limit = 4
+[[dataset]]
+path = "datasets/tecnick"
+tags = ["photo"]
+limit = 3
+
+[sweep]
+quality = [70, 80, 90, 95]
+
+# --- cjxl ------------------------------------------------------------------------------------------------------
+[[encoder]]
+name = "cjxl"
+speeds = [7]
+profiles = ["gray", "444"]
+dedupe_gray = true
+[[encoder]]
+name = "cjxl"
+label = "jxl (cjxl) -p"
+speeds = [7]
+profiles = ["gray", "444"]
+dedupe_gray = true
+extra_args = ["-p"]
+[[encoder]]
+name = "cjxl"
+label = "jxl (cjxl) qprogressive ac"
+speeds = [7]
+profiles = ["gray", "444"]
+dedupe_gray = true
+extra_args = ["--qprogressive_ac"]
+[[encoder]]
+name = "cjxl"
+label = "jxl (cjxl) qprogressive ac+dc"
+speeds = [7]
+profiles = ["gray", "444"]
+dedupe_gray = true
+extra_args = ["--qprogressive_ac", "--progressive_dc=1"]
+
+# --- jixel -----------------------------------------------------------------------------------------------------
+[[encoder]]
+name = "jixel"
+speeds = ["medium_slow"]
+profiles = ["gray", "444"]
+dedupe_gray = true
+[[encoder]]
+name = "jixel"
+label = "jxl (jixel) progressive ac"
+speeds = ["medium_slow"]
+profiles = ["gray", "444"]
+dedupe_gray = true
+extra_args = ["progressive"]
+[[encoder]]
+name = "jixel"
+label = "jxl (jixel) progressive ac+dc"
+speeds = ["medium_slow"]
+profiles = ["gray", "444"]
+dedupe_gray = true
+extra_args = ["progressive", "progressive_dc"]
+[[encoder]]
+name = "jixel"
+label = "jxl (jixel) like -p"
+speeds = ["medium_slow"]
+profiles = ["gray", "444"]
+dedupe_gray = true
+extra_args = ["progressive", "progressive_dc", "group_order=center_first", "patches=0"]
