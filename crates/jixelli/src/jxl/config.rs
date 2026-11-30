@@ -23,6 +23,7 @@ pub(crate) const JXL_KEYS: &[&str] = &[
     "near_lossless",
     "speed",
     "progressive",
+    "qprogressive_ac",
     "progressive_passes",
     "progressive_shifts",
     "progressive_dc",
@@ -233,9 +234,11 @@ impl JxlSettings {
             config = config.with_speed(speed);
         }
 
-        if let Some(value) = options::bool_opt(options_dict, "progressive")? {
-            config.progressive = value;
-        }
+        // `progressive` is the cjxl `-p` shortcut: shift-split AC passes, a progressive DC frame, center-first
+        // groups and no patches. Each piece yields to an explicit option of its own.
+        let progressive_shortcut = options::bool_opt(options_dict, "progressive")?.unwrap_or(false);
+        config.progressive =
+            options::bool_opt(options_dict, "qprogressive_ac")?.unwrap_or(progressive_shortcut);
         if let Some(passes) = options::u32_opt(options_dict, "progressive_passes")? {
             if !(1..=4).contains(&passes) {
                 return Err(PyValueError::new_err("progressive_passes must be in 1..=4"));
@@ -256,6 +259,8 @@ impl JxlSettings {
         }
         if let Some(value) = options::bool_opt(options_dict, "progressive_dc")? {
             config.progressive_dc = value;
+        } else if progressive_shortcut {
+            config.progressive_dc = true;
         }
         if let Some(levels) = options::u32_opt(options_dict, "progressive_dc_levels")? {
             config.progressive_dc_levels = Some(levels);
@@ -263,6 +268,8 @@ impl JxlSettings {
 
         if let Some(value) = options::bool_opt(options_dict, "patches")? {
             config.patches = value;
+        } else if progressive_shortcut {
+            config.patches = false;
         }
         if let Some(value) = options::bool_opt(options_dict, "patch_epf")? {
             config.patch_epf = value;
@@ -312,6 +319,8 @@ impl JxlSettings {
             options::str_choice_opt(options_dict, "group_order", GROUP_ORDER_CHOICES)?
         {
             config.group_order = value;
+        } else if progressive_shortcut {
+            config.group_order = GroupOrder::CenterFirst;
         }
 
         if let Some(value) = options::f32_opt(options_dict, "alpha_distance")? {

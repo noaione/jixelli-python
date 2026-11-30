@@ -174,10 +174,22 @@ fn encode_libaom(src: &Source, p: &Params) -> Result<Vec<u8>> {
     })
 }
 
-/// Extra flags for the jixel arm, `key` or `key=value`: the progressive modes (`progressive`, `progressive_passes=N`,
+/// Extra flags for the jixel arm, `key` or `key=value`: the progressive modes (`progressive` = the cjxl -p shortcut,
+/// `qprogressive_ac`, `progressive_passes=N`,
 /// `progressive_shifts=2,1,0`, `progressive_dc`, `progressive_dc_levels=N`), `group_order=scanline|center_first|diagonals`
 /// and `patches=0|1`. Without any of them the file is not progressive, which is what the default series measure.
 fn jixel_flags(config: &mut jixel::EncodeConfig, flags: &[String]) -> Result<()> {
+    // `progressive` is the cjxl -p shortcut (what the Python option of the same name does); apply it first so the
+    // explicit flags below can still override any of its pieces.
+    if flags
+        .iter()
+        .any(|flag| flag == "progressive" || flag == "progressive=1")
+    {
+        config.progressive = true;
+        config.progressive_dc = true;
+        config.group_order = jixel::GroupOrder::CenterFirst;
+        config.patches = false;
+    }
     for flag in flags {
         let (key, value) = match flag.split_once('=') {
             Some((key, value)) => (key, Some(value)),
@@ -197,7 +209,8 @@ fn jixel_flags(config: &mut jixel::EncodeConfig, flags: &[String]) -> Result<()>
                 .map_err(Into::into)
         };
         match key {
-            "progressive" => config.progressive = on()?,
+            "progressive" => {}
+            "qprogressive_ac" => config.progressive = on()?,
             "progressive_passes" => config.progressive_passes = Some(number()?),
             "progressive_shifts" => {
                 let list =

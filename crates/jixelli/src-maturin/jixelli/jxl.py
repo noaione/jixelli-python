@@ -134,7 +134,17 @@ class JxlOptions:
     speed: Speed | str | None = None
     """Encoder effort tier."""
     progressive: bool | None = None
-    """Progressive encoding: two-pass VarDCT for lossy, Squeeze for lossless."""
+    """Shortcut for cjxl's -p: qprogressive_ac, progressive_dc, group_order="center_first" and patches=False.
+
+    Each of those four keeps its own value when you set it explicitly. For lossless it
+    selects the progressive Squeeze transform.
+    """
+    qprogressive_ac: bool | None = None
+    """Split the lossy AC data into coefficient-shift passes (two by default, see progressive_passes).
+
+    This is the shift-quantized progressive AC of cjxl's --qprogressive_ac and what progressive
+    did before it became the -p shortcut. For lossless it selects the progressive Squeeze transform.
+    """
     progressive_passes: int | None = None
     """Number of lossy VarDCT passes, 1 to 4."""
     progressive_shifts: list[int] | None = None

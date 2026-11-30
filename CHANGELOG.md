@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **JPEG XL `progressive`:** it is now the shortcut for cjxl's `-p`: `qprogressive_ac`,
+  `progressive_dc`, `group_order="center_first"` and `patches=False`, each of which still
+  yields to an explicit value. The old meaning (shift-split AC passes, or the Squeeze
+  transform for lossless) is the new `qprogressive_ac` option, so
+  `progressive=True` now also writes a progressive DC frame and center-first groups.
+
 ### Added
 
 - **AVIF encoding (`libaom`):**

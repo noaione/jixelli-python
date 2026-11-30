@@ -10,6 +10,7 @@ from helpers import (
     jxl_payload,
     rgb16_image,
     rgb_image,
+    smooth_rgb_image,
 )
 
 import jixelli
@@ -79,3 +80,36 @@ def test_grain_and_photon_noise() -> None:
     assert photon
     lut = jixelli.encode_jxl(pixels, 32, 32, grain_lut=[0.1] * 8)
     assert lut
+
+
+# 64x64 is a single group with a trivial DC frame, so these need a larger image to tell the options apart.
+def test_progressive_is_the_cjxl_p_shortcut() -> None:
+    pixels = smooth_rgb_image(300, 300)
+    shortcut = jixelli.encode_jxl(pixels, 300, 300, progressive=True)
+    spelled_out = jixelli.encode_jxl(
+        pixels,
+        300,
+        300,
+        qprogressive_ac=True,
+        progressive_dc=True,
+        group_order="center_first",
+        patches=False,
+    )
+    assert shortcut == spelled_out
+    assert shortcut != jixelli.encode_jxl(pixels, 300, 300)
+
+
+def test_progressive_shortcut_yields_to_explicit_options() -> None:
+    pixels = smooth_rgb_image(300, 300)
+    no_dc = jixelli.encode_jxl(pixels, 300, 300, progressive=True, progressive_dc=False)
+    spelled_out = jixelli.encode_jxl(pixels, 300, 300, qprogressive_ac=True, group_order="center_first", patches=False)
+    assert no_dc == spelled_out
+    scanline = jixelli.encode_jxl(pixels, 300, 300, progressive=True, group_order="scanline")
+    assert scanline != jixelli.encode_jxl(pixels, 300, 300, progressive=True)
+
+
+def test_qprogressive_ac_alone_is_ac_passes_only() -> None:
+    pixels = smooth_rgb_image(300, 300)
+    alone = jixelli.encode_jxl(pixels, 300, 300, qprogressive_ac=True)
+    assert alone != jixelli.encode_jxl(pixels, 300, 300)
+    assert alone != jixelli.encode_jxl(pixels, 300, 300, progressive=True)

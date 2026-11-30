@@ -67,7 +67,12 @@ uses, if you want to compare the two.
 
 ```python
 jixelli.JxlOptions(
-    progressive=True,
+    progressive=True,  # the cjxl -p shortcut, see below
+)
+
+# or the pieces one by one
+jixelli.JxlOptions(
+    qprogressive_ac=True,
     progressive_passes=3,
     progressive_shifts=[2, 1, 0],
     progressive_dc=True,
@@ -78,14 +83,20 @@ jixelli.JxlOptions(
 
 | Option | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `progressive` | bool | `False` | multi-pass VarDCT (lossy) or progressive Squeeze (lossless) |
+| `progressive` | bool | `False` | the cjxl `-p` shortcut: turns on `qprogressive_ac` and `progressive_dc`, sets `group_order="center_first"` and `patches=False`; any of those you set yourself keeps its value |
+| `qprogressive_ac` | bool | none | split the lossy AC data into coefficient-shift passes (two by default) or, for lossless, use the progressive Squeeze transform; `True` is what `progressive=True` meant before it became the shortcut |
 | `progressive_passes` | int | none | 1..=4 passes |
 | `progressive_shifts` | list[int] | none | 1..=4 shifts in 0..=3, last one must be 0 |
 | `progressive_dc` | bool | none | code the lossy DC image as its own squeezed frame |
 | `progressive_dc_levels` | int | none | cap the DC frame to its N finest squeeze levels |
 | `group_order` | str | none | `scanline`, `center_first`, `diagonals` |
 
-`progressive_passes` and `progressive_shifts` cannot be used together.
+`progressive_passes` and `progressive_shifts` cannot be used together. They shape the AC passes, so they only matter
+with `qprogressive_ac` (or `progressive`, which turns it on).
+
+The AC split here is by coefficient bit shifts, the same idea as cjxl's `--qprogressive_ac`. cjxl's own `-p` uses its
+frequency-split `--progressive_ac` instead, which jixel does not have, so `progressive=True` is the closest equivalent
+of `-p`, not the same bitstream.
 Progressive files are larger but render a usable image earlier; it has no effect on
 the final quality.
 

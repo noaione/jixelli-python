@@ -60,4 +60,4 @@ name = "jixel"
 label = "jxl (jixel) [progressive]"
 speeds = ["ultra_fast", "fastest", "fast", "medium", "medium_slow", "slow", "extra_slow"]
 profiles = ["gray"]
-extra_args = ["progressive", "progressive_dc", "group_order=center_first", "patches=0"]
+extra_args = ["progressive"]
