@@ -78,6 +78,10 @@ jobs:
       - name: cache rust dependencies
         uses: Swatinem/rust-cache@v2
 
+      - name: set up nasm
+        if: runner.os != 'macOS'
+        uses: ilammy/setup-nasm@v1
+
       - name: set up uv
         uses: astral-sh/setup-uv@v10.4.0
 

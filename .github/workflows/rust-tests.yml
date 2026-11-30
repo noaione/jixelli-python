@@ -37,7 +37,12 @@ jobs:
       - name: cache rust dependencies
         uses: Swatinem/rust-cache@v2
 
-      # build.rs configures and builds the vendored jpegli and highway with CMake.
+      # libaom assembles its x86 kernels with nasm; arm64 macOS needs nothing.
+      - name: set up nasm
+        if: runner.os != 'macOS'
+        uses: ilammy/setup-nasm@v1
+
+      # build.rs configures and builds the vendored jpegli, highway and libaom with CMake.
       - name: check that cmake is available
         run: cmake --version
 
@@ -48,4 +53,4 @@ jobs:
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
 
       - name: run the tests
-        run: cargo test --locked -p jpegli-bridge
+        run: cargo test --locked -p jpegli-bridge -p libaom-bridge
