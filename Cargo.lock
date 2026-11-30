@@ -202,6 +202,7 @@ dependencies = [
  "jhm17",
  "jixel",
  "jpegli-bridge",
+ "libaom-bridge",
  "maroontree",
  "oxipng",
  "pyo3",
@@ -210,6 +211,15 @@ dependencies = [
 
 [[package]]
 name = "jpegli-bridge"
+version = "0.0.3"
+dependencies = [
+ "cc",
+ "cmake",
+ "thiserror",
+]
+
+[[package]]
+name = "libaom-bridge"
 version = "0.0.3"
 dependencies = [
  "cc",

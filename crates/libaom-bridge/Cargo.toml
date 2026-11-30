@@ -1,0 +1,16 @@
+[package]
+name = "libaom-bridge"
+version = "0.0.3"
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Safe bridge to libaom for AVIF still images"
+
+[dependencies]
+thiserror.workspace = true
+
+[build-dependencies]
+cc.workspace = true
+cmake.workspace = true
