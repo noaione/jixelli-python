@@ -1,5 +1,7 @@
 """Fast lossless encoding."""
 
+from __future__ import annotations
+
 import pytest
 from conftest import requires_djxl
 from helpers import (

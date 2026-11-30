@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Nothing yet!
+
+## [0.0.4] - 2026-11-30
+
 ### Changed
 
 - **JPEG XL `progressive`:** it is now the shortcut for cjxl's `-p`: `qprogressive_ac`,

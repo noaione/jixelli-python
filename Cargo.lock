@@ -663,7 +663,7 @@ dependencies = [
 
 [[package]]
 name = "jixelli"
-version = "0.0.3"
+version = "0.0.4"
 dependencies = [
  "brotli",
  "jhm17",
@@ -688,7 +688,7 @@ dependencies = [
 
 [[package]]
 name = "jpegli-bridge"
-version = "0.0.3"
+version = "0.0.4"
 dependencies = [
  "cc",
  "cmake",
@@ -703,7 +703,7 @@ checksum = "7a79a3332a6609480d7d0c9eab957bca6b455b91bb84e66d19f5ff66294b85b8"
 
 [[package]]
 name = "libaom-bridge"
-version = "0.0.3"
+version = "0.0.2"
 dependencies = [
  "cc",
  "cmake",
