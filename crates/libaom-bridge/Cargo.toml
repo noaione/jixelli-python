@@ -11,6 +11,8 @@ description = "Safe bridge to libaom for AVIF still images"
 [dependencies]
 thiserror.workspace = true
 
+yuv.workspace = true
+
 [build-dependencies]
 cc.workspace = true
 cmake.workspace = true

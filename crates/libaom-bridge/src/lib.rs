@@ -271,7 +271,6 @@ pub fn encode_avif<T: Sample>(source: &[T], params: &AvifParams) -> Result<Vec<u
             subsampling: params.subsampling,
             matrix: params.color.matrix,
             bit_depth: params.bit_depth,
-            threads,
         },
     )?;
 

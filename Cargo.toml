@@ -21,7 +21,8 @@ categories = ["multimedia::images"]
 # Python bridge
 pyo3 = { version = "0.30.1", features = ["abi3-py312", "abi3t-py315"] }
 
-# Images
+## Images
+# JXL
 jixel = { version = "0.5.14", default-features = false, features = [
     "avx",
     "extraslow",
@@ -29,11 +30,8 @@ jixel = { version = "0.5.14", default-features = false, features = [
     "splines",
     "sse"
 ] }
-ssimu2-lite = { version = "0.1.4", default-features = false, features = [
-    "avx",
-    "neon",
-    "sse"
-] }
+
+# JPEG
 jhm17 = { version = "0.1.1", default-features = false, features = [
     "avx2",
     "neon",
@@ -45,6 +43,18 @@ jhm17 = { version = "0.1.1", default-features = false, features = [
 maroontree = { git = "https://github.com/awxkee/maroontree", rev = "20f12b22b15f9dca0f8343d2d25486cf32a5acc3", default-features = false, features = [
     "avx",
     "neon",
+] }
+yuv = { version = "0.8.21", default-features = false, features = [
+    "avx",
+    "sse",
+    "rdm"
+] }
+
+# Metrics
+ssimu2-lite = { version = "0.1.4", default-features = false, features = [
+    "avx",
+    "neon",
+    "sse"
 ] }
 
 # Optimization

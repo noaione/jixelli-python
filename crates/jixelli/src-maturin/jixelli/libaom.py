@@ -47,7 +47,7 @@ class LibaomOptions:
     speed: int = 6
     """libaom cpu-used, 0 (slowest, smallest) to 9 (fastest)."""
     threads: int = 0
-    """Worker threads for the colour conversion and libaom; 0 uses every core."""
+    """Worker threads for libaom; 0 uses every core."""
     tune: LibaomTune | str = LibaomTune.IQ
     """Tuning mode; "iq" (libavif's default) and "ssimulacra2" are meant for stills."""
     row_mt: bool | None = None

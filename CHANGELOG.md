@@ -12,7 +12,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
   - `encode_libaom(...)` and `LibaomOptions` encode through the vendored libaom
     v3.15.3 (`jixelli.__build_info__["libaom"]` reports the version). Colour
     conversion (BT.601, BT.709, BT.2020 or identity, full range) and the AVIF
-    container are done in Rust, with alpha, ICC, Exif, orientation and light
+    container are done in Rust (colour conversion through yuvutils-rs), with alpha, ICC, Exif, orientation and light
     level.
   - 8, 10 and 12-bit input in 4:2:0, 4:2:2 and 4:4:4 with `quality`, `speed`,
     `tune` (default `iq`, as in libavif; also `ssimulacra2`) and the main

@@ -429,7 +429,7 @@ jixelli.encode_libaom(pixels, width, height, jixelli.LibaomOptions(quality=60, s
 | `alpha_quality` | int | follows `quality` | 1..=100 |
 | `chroma` | str | `"420"` | `420`, `422`, `444`; ignored for gray |
 | `speed` | int | `6` | libaom cpu-used, 0 (slowest) to 9 |
-| `threads` | int | all cores | used for the colour conversion and libaom |
+| `threads` | int | all cores | libaom worker threads; the colour conversion is single-threaded |
 | `tune` | str | `"iq"` | `psnr`, `ssim`, `butteraugli`, `iq`, `ssimulacra2`; `iq` matches libavif and `ssimulacra2` optimizes the metric itself |
 | `row_mt` | bool | libaom default | row based multithreading |
 | `tile_columns_log2` / `tile_rows_log2` | int | libaom default | 0..=6 |

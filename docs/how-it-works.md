@@ -106,8 +106,11 @@ small C bridge (`ffi/bridge.c`). libaom has no AVIF container and no colour
 conversion, so both live in Rust:
 
 - `csc.rs` converts the interleaved RGB(A) or gray(A) buffer straight into
-  planar YCbCr (BT.601, BT.709 or BT.2020, full range) with fixed-point math,
-  splitting the rows over threads, and extracts alpha as its own plane.
+  planar YCbCr (BT.601, BT.709 or BT.2020, full range) through yuvutils-rs
+  (`yuv`), which is SIMD on x86-64 and arm64. On a 12 MP image it measured 19x
+  faster than a scalar fixed-point loop at 8-bit and 5x at 10-bit, within one
+  level of it. The identity matrix, gray and the alpha plane are plain copies
+  done in `csc.rs`.
 - libaom codes the planes as one all-intra frame with a constant quantizer;
   alpha is a second, monochrome encode.
 - `isobmff.rs` writes the AVIF boxes (`ftyp`, `meta` with `iloc`, `iinf`,

@@ -65,7 +65,7 @@ docs/_build/
 # PyCharm
 .idea/
 
-.uv-*
+.uv*
 .pytest*
 .ruff*
 .pyrefly*

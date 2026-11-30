@@ -320,7 +320,7 @@ Code formatting and checks use `cargo fmt` and `cargo clippy` for Rust,
 for the bundled libraries are collected in `licenses/` (and inside every
 wheel's `.dist-info/licenses/` directory):
 
-- `jixel`, `jhm17`, `maroontree`, `ssimu2-lite`, `cvvdp-lite`, `msssim-lite`: **BSD-3-Clause OR Apache-2.0**
+- `jixel`, `jhm17`, `maroontree`, `yuv` (yuvutils-rs), `ssimu2-lite`, `cvvdp-lite`, `msssim-lite`: **BSD-3-Clause OR Apache-2.0**
 - `libaom`: **BSD-2-Clause** with the AOM patent license (see `licenses/libaom.txt`)
 - `jpegli-redux`: **BSD-3-Clause** (see `third_party/jpegli-redux/LICENSE`)
 - `highway`: **Apache-2.0 OR BSD-3-Clause**
