@@ -15,8 +15,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
     container are done in Rust, with alpha, ICC, Exif, orientation and light
     level.
   - 8, 10 and 12-bit input in 4:2:0, 4:2:2 and 4:4:4 with `quality`, `speed`,
-    `tune` (including `iq` and `ssimulacra2`) and the main libaom tuning
-    controls.
+    `tune` (default `iq`, as in libavif; also `ssimulacra2`) and the main
+    libaom tuning controls.
   - `LibaomError` is raised on encoder failure; unknown options raise
     `TypeError` and out-of-range values raise `ValueError`.
   - Building on x86-64 needs nasm.

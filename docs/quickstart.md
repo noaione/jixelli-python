@@ -126,7 +126,8 @@ The reference AV1 encoder takes the same buffers:
 import jixelli
 
 avif = jixelli.encode_libaom(pixels, 32, 32, quality=60)
-sharp = jixelli.encode_libaom(pixels, 32, 32, quality=80, speed=4, tune="iq")
+sharp = jixelli.encode_libaom(pixels, 32, 32, quality=80, speed=4)
+old = jixelli.encode_libaom(pixels, 32, 32, tune="psnr")  # libaom's own default
 ```
 
 See [options.md](options.md) for the full list. Building from source on x86-64

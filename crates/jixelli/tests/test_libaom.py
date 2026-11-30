@@ -206,3 +206,10 @@ def test_out_of_range_samples_are_rejected() -> None:
 
 def test_error_hierarchy() -> None:
     assert issubclass(jixelli.LibaomError, jixelli.EncodeError)
+
+
+def test_tune_defaults_to_iq() -> None:
+    data = smooth_rgb_image()
+    default = jixelli.encode_libaom(data, 32, 32, threads=1)
+    assert default == jixelli.encode_libaom(data, 32, 32, threads=1, tune="iq")
+    assert default != jixelli.encode_libaom(data, 32, 32, threads=1, tune="psnr")

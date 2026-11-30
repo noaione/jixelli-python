@@ -31,7 +31,7 @@ PixelBuffer = Any
 class LibaomOptions:
     """Every option accepted by the libaom AVIF encoder.
 
-    None means "leave the encoder default" for the optional tuning controls.
+    None means "leave the libaom default" for the optional tuning controls.
     """
 
     format: LibaomPixelFormat | str = LibaomPixelFormat.RGB
@@ -48,8 +48,8 @@ class LibaomOptions:
     """libaom cpu-used, 0 (slowest, smallest) to 9 (fastest)."""
     threads: int = 0
     """Worker threads for the colour conversion and libaom; 0 uses every core."""
-    tune: LibaomTune | str | None = None
-    """Tuning mode; "iq" and "ssimulacra2" are meant for still images."""
+    tune: LibaomTune | str = LibaomTune.IQ
+    """Tuning mode; "iq" (libavif's default) and "ssimulacra2" are meant for stills."""
     row_mt: bool | None = None
     """Row based multithreading inside libaom."""
     tile_columns_log2: int | None = None

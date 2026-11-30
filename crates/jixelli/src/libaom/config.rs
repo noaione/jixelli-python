@@ -131,7 +131,10 @@ impl LibaomSettings {
         }
 
         let tuning = Tuning {
-            tune: options::str_choice_opt(options_dict, "tune", TUNE_CHOICES)?,
+            // libavif defaults to iq as well, and libaom documents it for stills.
+            tune: Some(
+                options::str_choice_opt(options_dict, "tune", TUNE_CHOICES)?.unwrap_or(Tune::Iq),
+            ),
             row_mt: options::bool_opt(options_dict, "row_mt")?,
             tile_columns_log2: ranged(options_dict, "tile_columns_log2", 6)?,
             tile_rows_log2: ranged(options_dict, "tile_rows_log2", 6)?,

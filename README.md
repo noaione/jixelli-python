@@ -102,8 +102,8 @@ or 16-bit samples for `bit_depth=10` and `12`):
 avif_bytes = jixelli.encode_maroontree(pixels, width, height, quality=60, format="rgb")
 ```
 
-libaom is the second AVIF encoder, with its own option set (`speed` 0 to 9,
-`tune="iq"` for stills):
+libaom is the second AVIF encoder, with its own option set (`speed` 0 to 9;
+`tune` defaults to `"iq"`, as in libavif):
 
 ```python
 avif_bytes = jixelli.encode_libaom(pixels, width, height, quality=60, speed=6)
