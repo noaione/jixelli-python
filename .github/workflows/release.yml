@@ -139,9 +139,12 @@ jobs:
       - name: cache rust dependencies
         uses: Swatinem/rust-cache@v2
 
-      - name: set up nasm
+      - name: install nasm
         if: runner.os == 'Windows'
-        uses: ilammy/setup-nasm@v1
+        shell: bash
+        run: |
+          choco install nasm --no-progress -y
+          echo 'C:\Program Files\NASM' >> "$GITHUB_PATH"
 
       - name: set up uv
         uses: astral-sh/setup-uv@v10.4.0

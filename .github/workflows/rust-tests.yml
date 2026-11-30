@@ -38,9 +38,16 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       # libaom assembles its x86 kernels with nasm; arm64 macOS needs nothing.
-      - name: set up nasm
+      - name: install nasm
         if: runner.os != 'macOS'
-        uses: ilammy/setup-nasm@v1
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            choco install nasm --no-progress -y
+            echo 'C:\Program Files\NASM' >> "$GITHUB_PATH"
+          else
+            sudo apt-get update && sudo apt-get install -y nasm
+          fi
 
       # build.rs configures and builds the vendored jpegli, highway and libaom with CMake.
       - name: check that cmake is available
