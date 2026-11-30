@@ -12,7 +12,10 @@ on:
       - docs/**
       - .gitignore
       - .vscode/**
+      - bench/configs/**
   pull_request:
+    paths-ignore:
+      - bench/configs/**
   workflow_dispatch:
 
 permissions:

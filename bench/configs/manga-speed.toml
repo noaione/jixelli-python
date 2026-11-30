@@ -1,0 +1,31 @@
+# Speed sweep on manga pages: every libaom speed (0..9) and every maroontree tier, at quality 80, 10-bit, 4:0:0.
+# Read it as time-vs-size and time-vs-ssim2 per speed. Not run automatically:
+#   cargo run --release -p rust-avif-bench -- run configs/manga-speed.toml
+# Cost is not measured. libaom -s0 was ~330 s on a 19 MP page at 8-bit (see probe.toml), and 10-bit is slower, so expect
+# the slow end of the libaom sweep to dominate; trim `limit` or the speed list to shorten it.
+# Gray profiles only run on grayscale sources, so RGB pages in the sample are skipped. ravif has no 4:0:0, so it is out.
+[run]
+id = "manga-speed"
+repeats = 1          # one timed run per point
+threads = 10         # multi thread
+
+# evenly spaced sample (see source.rs): 4 pages of mixed size
+[[dataset]]
+path = "datasets/manga"
+tags = ["manga"]
+limit = 4
+
+[sweep]
+quality = [75]
+
+[[encoder]]
+name = "libaom"
+speeds = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+profiles = ["gray"]
+depths = [10]
+
+[[encoder]]
+name = "maroontree"
+speeds = ["fast", "medium", "slow", "extraslow"]
+profiles = ["gray"]
+depths = [10]
