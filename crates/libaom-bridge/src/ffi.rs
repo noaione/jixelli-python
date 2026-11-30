@@ -25,6 +25,7 @@ pub(crate) struct RawConfig {
     pub row_mt: i32,
     pub tile_columns_log2: i32,
     pub tile_rows_log2: i32,
+    pub auto_tiles: i32,
     pub sharpness: i32,
     pub deltaq_mode: i32,
     pub enable_qm: i32,

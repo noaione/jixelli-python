@@ -213,3 +213,26 @@ def test_tune_defaults_to_iq() -> None:
     default = jixelli.encode_libaom(data, 32, 32, threads=1)
     assert default == jixelli.encode_libaom(data, 32, 32, threads=1, tune="iq")
     assert default != jixelli.encode_libaom(data, 32, 32, threads=1, tune="psnr")
+
+
+def test_tiling_options() -> None:
+    data = smooth_rgb_image(64, 64)
+    one = jixelli.encode_libaom(data, 64, 64, threads=2)
+    assert one == jixelli.encode_libaom(data, 64, 64, threads=2, tiling="none")
+    for mode in ("libavif", "libaom"):
+        assert jixelli.encode_libaom(data, 64, 64, threads=2, tiling=mode)[4:12] == b"ftypavif"
+
+
+def test_libavif_tiling_splits_a_large_frame() -> None:
+    # 1500x1500 is 4 by 2 tiles in libavif's rule, so the stream differs from one tile.
+    data = bytes(v for i in range(1500 * 1500) for v in ((i * 7) % 251, (i * 3) % 241, 90))
+    single = jixelli.encode_libaom(data, 1500, 1500, speed=9, threads=1)
+    tiled = jixelli.encode_libaom(data, 1500, 1500, speed=9, threads=1, tiling="libavif")
+    assert single != tiled
+
+
+def test_tiling_conflicts_with_explicit_tiles() -> None:
+    with pytest.raises(ValueError, match="tiling"):
+        jixelli.encode_libaom(rgb_image(), 16, 16, tiling="libavif", tile_columns_log2=1)
+    with pytest.raises(ValueError, match="tiling"):
+        jixelli.encode_libaom(rgb_image(), 16, 16, tiling="turbo")

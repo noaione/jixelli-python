@@ -17,6 +17,7 @@ from jixelli.enums import (
     LibaomChroma,
     LibaomColor,
     LibaomPixelFormat,
+    LibaomTiling,
     LibaomTune,
     Orientation,
 )
@@ -52,6 +53,11 @@ class LibaomOptions:
     """Tuning mode; "iq" (libavif's default) and "ssimulacra2" are meant for stills."""
     row_mt: bool | None = None
     """Row based multithreading inside libaom."""
+    tiling: LibaomTiling | str = LibaomTiling.NONE
+    """Automatic tile layout: "none" (one tile), "libavif" (avifenc's rule) or "libaom".
+
+    Cannot be combined with the two tile_*_log2 options.
+    """
     tile_columns_log2: int | None = None
     """log2 of the tile columns, 0 to 6."""
     tile_rows_log2: int | None = None

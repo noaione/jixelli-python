@@ -178,6 +178,7 @@ int32_t jixelli_aom_encode(const jixelli_aom_config *config,
     CONTROL_IF(&ctx, AV1E_SET_TILE_COLUMNS, config->tile_columns_log2,
                "tile columns");
     CONTROL_IF(&ctx, AV1E_SET_TILE_ROWS, config->tile_rows_log2, "tile rows");
+  CONTROL_IF(&ctx, AV1E_SET_AUTO_TILES, config->auto_tiles, "auto tiles");
     CONTROL_IF(&ctx, AOME_SET_SHARPNESS, config->sharpness, "sharpness");
     CONTROL_IF(&ctx, AV1E_SET_DELTAQ_MODE, config->deltaq_mode, "deltaq mode");
     CONTROL_IF(&ctx, AV1E_SET_ENABLE_QM, config->enable_qm,

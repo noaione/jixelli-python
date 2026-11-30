@@ -104,6 +104,8 @@ pub struct Tuning {
     pub row_mt: Option<bool>,
     pub tile_columns_log2: Option<u8>,
     pub tile_rows_log2: Option<u8>,
+    /// Let libaom choose the tiles from the thread count (it overrides the two fields above).
+    pub auto_tiles: Option<bool>,
     pub sharpness: Option<u8>,
     pub deltaq_mode: Option<u8>,
     pub enable_qm: Option<bool>,
@@ -163,6 +165,32 @@ pub fn quality_to_quantizer(quality: u8, tune: Option<Tune>) -> u8 {
     }
 }
 
+/// The tile layout `avifenc` picks on its own, as (columns log2, rows log2).
+///
+/// libavif aims for tiles of at least 512x512, no more than 8 tiles whatever the thread count, and puts more tiles
+/// along the longer side. Tiles speed up threading but cost compression, because prediction cannot cross their edges.
+pub fn libavif_tiles(width: usize, height: usize) -> (u8, u8) {
+    const MIN_TILE_AREA: u64 = 512 * 512;
+    const MAX_TILES: u64 = 8;
+    let area = width as u64 * height as u64;
+    let tiles = area.div_ceil(MIN_TILE_AREA).clamp(1, MAX_TILES);
+    let tiles_log2 = tiles.ilog2();
+    let (long, short) = if width >= height {
+        (width, height)
+    } else {
+        (height, width)
+    };
+    // The short side gets half of whatever the aspect ratio does not already cover.
+    let ratio_log2 = (long / short.max(1)).max(1).ilog2();
+    let short_log2 = tiles_log2.saturating_sub(ratio_log2) / 2;
+    let long_log2 = tiles_log2 - short_log2;
+    if width >= height {
+        (long_log2 as u8, short_log2 as u8)
+    } else {
+        (short_log2 as u8, long_log2 as u8)
+    }
+}
+
 /// libaom's version string.
 pub fn version() -> String {
     ffi::version()
@@ -201,6 +229,7 @@ fn encode_plane_set<T: Sample>(
         row_mt: tuning.row_mt.map_or(-1, i32::from),
         tile_columns_log2: optional(tuning.tile_columns_log2),
         tile_rows_log2: optional(tuning.tile_rows_log2),
+        auto_tiles: tuning.auto_tiles.map_or(-1, i32::from),
         sharpness: optional(tuning.sharpness),
         deltaq_mode: optional(tuning.deltaq_mode),
         enable_qm: tuning.enable_qm.map_or(-1, i32::from),
@@ -367,6 +396,18 @@ mod tests {
             orientation: 1,
             content_light_level: None,
         }
+    }
+
+    #[test]
+    fn libavif_tiles_follow_its_rule() {
+        assert_eq!(libavif_tiles(300, 300), (0, 0));
+        assert_eq!(libavif_tiles(512, 512), (0, 0));
+        // 1500x1500 is 9 tiles of 512x512, capped at 8: 4 columns by 2 rows.
+        assert_eq!(libavif_tiles(1500, 1500), (2, 1));
+        // wide images take the extra tiles along the long side
+        assert_eq!(libavif_tiles(4000, 1000), (3, 0));
+        assert_eq!(libavif_tiles(1000, 4000), (0, 3));
+        assert_eq!(libavif_tiles(6000, 4000), (2, 1));
     }
 
     #[test]

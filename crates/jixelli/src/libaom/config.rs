@@ -28,6 +28,7 @@ pub(crate) const LIBAOM_KEYS: &[&str] = &[
     "row_mt",
     "tile_columns_log2",
     "tile_rows_log2",
+    "tiling",
     "sharpness",
     "deltaq_mode",
     "enable_qm",
@@ -61,6 +62,23 @@ const TUNE_CHOICES: &[(&str, Tune)] = &[
     ("ssimulacra2", Tune::Ssimulacra2),
 ];
 
+/// How the frame is split into tiles when no explicit `tile_*_log2` is given.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Tiling {
+    /// One tile: the best compression, and libaom's own default.
+    None,
+    /// libavif's rule, what avifenc does by default.
+    Libavif,
+    /// libaom's `AV1E_SET_AUTO_TILES`, which follows the thread count.
+    Libaom,
+}
+
+const TILING_CHOICES: &[(&str, Tiling)] = &[
+    ("none", Tiling::None),
+    ("libavif", Tiling::Libavif),
+    ("libaom", Tiling::Libaom),
+];
+
 const COLOR_CHOICES: &[(&str, Color)] = &[
     ("srgb_ycbcr", Color::srgb_ycbcr()),
     ("srgb", Color::srgb_identity()),
@@ -82,6 +100,7 @@ const ORIENTATION_CHOICES: &[(&str, u8)] = &[
 
 pub(crate) struct LibaomSettings {
     params: AvifParams,
+    tiling: Tiling,
 }
 
 fn ranged(options_dict: &Bound<'_, PyDict>, key: &str, max: u8) -> PyResult<Option<u8>> {
@@ -143,7 +162,21 @@ impl LibaomSettings {
             enable_qm: options::bool_opt(options_dict, "enable_qm")?,
             qm_min: ranged(options_dict, "qm_min", 15)?,
             qm_max: ranged(options_dict, "qm_max", 15)?,
+            auto_tiles: None,
         };
+        let tiling = options::str_choice_opt(options_dict, "tiling", TILING_CHOICES)?
+            .unwrap_or(Tiling::None);
+        if tiling != Tiling::None
+            && (tuning.tile_columns_log2.is_some() || tuning.tile_rows_log2.is_some())
+        {
+            return Err(PyValueError::new_err(
+                "option 'tiling' cannot be combined with 'tile_columns_log2' or 'tile_rows_log2'",
+            ));
+        }
+        let mut tuning = tuning;
+        if tiling == Tiling::Libaom {
+            tuning.auto_tiles = Some(true);
+        }
 
         Ok(Self {
             params: AvifParams {
@@ -169,6 +202,7 @@ impl LibaomSettings {
                 .unwrap_or(1),
                 content_light_level: options::u16_pair_opt(options_dict, "content_light_level")?,
             },
+            tiling,
         })
     }
 
@@ -184,6 +218,11 @@ impl LibaomSettings {
         }
         self.params.width = width;
         self.params.height = height;
+        if self.tiling == Tiling::Libavif {
+            let (columns, rows) = libaom_bridge::libavif_tiles(width, height);
+            self.params.tuning.tile_columns_log2 = Some(columns);
+            self.params.tuning.tile_rows_log2 = Some(rows);
+        }
         width
             .checked_mul(height)
             .and_then(|pixels| pixels.checked_mul(self.params.format.channels()))

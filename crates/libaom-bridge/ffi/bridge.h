@@ -30,6 +30,7 @@ typedef struct {
     int32_t row_mt;
     int32_t tile_columns_log2;
     int32_t tile_rows_log2;
+  int32_t auto_tiles; /* 1 lets libaom pick the tile layout from the threads */
     int32_t sharpness;
     int32_t deltaq_mode;
     int32_t enable_qm;

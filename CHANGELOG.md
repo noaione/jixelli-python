@@ -12,6 +12,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   - `quality` follows libavif 1.4.2: its `tune=iq` lookup table by default (60 is
     quantizer 30) and the linear map for other tunes, so the same quality gives
     the same size and score as `avifenc` (within about 1% on one photo).
+  - `tiling` picks an automatic tile layout: `none` (default, best compression),
+    `libavif` (what avifenc does by default) or `libaom` (libaom's auto tiles).
   - `encode_libaom(...)` and `LibaomOptions` encode through the vendored libaom
     v3.15.3 (`jixelli.__build_info__["libaom"]` reports the version). Colour
     conversion (BT.601, BT.709, BT.2020 or identity, full range) and the AVIF

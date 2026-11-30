@@ -72,7 +72,7 @@ fn encode_libaom(src: &Source, p: &Params) -> Result<Vec<u8>> {
         tune: Some(libaom_bridge::Tune::Iq),
         ..Tuning::default()
     };
-    libaom_flags(&mut tuning, p.extra)?;
+    libaom_flags(&mut tuning, p.extra, src.w, src.h)?;
     let quantizer = quality_to_quantizer(p.quality, tuning.tune);
     let params = AvifParams {
         width: src.w,
@@ -103,8 +103,13 @@ fn encode_libaom(src: &Source, p: &Params) -> Result<Vec<u8>> {
 }
 
 /// Extra flags for the libaom arm: `key=value`, keys as in the Python options (`tune`, `sharpness`, `deltaq_mode`,
-/// `enable_qm`, `qm_min`, `qm_max`, `row_mt`, `tile_columns_log2`, `tile_rows_log2`).
-fn libaom_flags(tuning: &mut libaom_bridge::Tuning, flags: &[String]) -> Result<()> {
+/// `enable_qm`, `qm_min`, `qm_max`, `row_mt`, `tile_columns_log2`, `tile_rows_log2`, `tiling=none|libavif|libaom`).
+fn libaom_flags(
+    tuning: &mut libaom_bridge::Tuning,
+    flags: &[String],
+    width: usize,
+    height: usize,
+) -> Result<()> {
     use libaom_bridge::Tune;
     for flag in flags {
         let Some((key, value)) = flag.split_once('=') else {
@@ -112,6 +117,16 @@ fn libaom_flags(tuning: &mut libaom_bridge::Tuning, flags: &[String]) -> Result<
         };
         let on = || -> Result<bool> { Ok(value.parse::<u8>()? != 0) };
         match key {
+            "tiling" => match value {
+                "none" => {}
+                "libavif" => {
+                    let (columns, rows) = libaom_bridge::libavif_tiles(width, height);
+                    tuning.tile_columns_log2 = Some(columns);
+                    tuning.tile_rows_log2 = Some(rows);
+                }
+                "libaom" => tuning.auto_tiles = Some(true),
+                v => bail!("libaom tiling {v}"),
+            },
             "tune" => {
                 tuning.tune = Some(match value {
                     "psnr" => Tune::Psnr,

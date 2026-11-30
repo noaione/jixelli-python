@@ -23,6 +23,7 @@ __all__ = [
     "LibaomChroma",
     "LibaomColor",
     "LibaomPixelFormat",
+    "LibaomTiling",
     "LibaomTune",
     "LossyModular",
     "MaroontreeChroma",
@@ -392,6 +393,18 @@ class LibaomChroma(StrEnum):
     S420 = "420"
     S422 = "422"
     S444 = "444"
+
+
+class LibaomTiling(StrEnum):
+    """How libaom splits the frame into tiles.
+
+    Tiles help threading but cost compression, because prediction cannot cross their
+    edges. "libavif" reproduces what avifenc does by default.
+    """
+
+    NONE = "none"
+    LIBAVIF = "libavif"
+    LIBAOM = "libaom"
 
 
 class LibaomTune(StrEnum):
