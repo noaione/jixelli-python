@@ -244,6 +244,9 @@ pub struct JpegConfig {
     /// Encode in the RGB colour space (very inefficient, but lossless
     /// chroma).
     pub rgb: bool,
+    /// Stay in YCbCr at quality 100. Without it jpegli switches RGB input to an
+    /// RGB JPEG at distance 0.
+    pub yuv: bool,
     /// Use linear-light sharp YUV downsampling for 4:2:0.
     pub sharp_yuv: bool,
     /// Adaptive quantization mode: 0 = off, 1 = legacy, 2 = AQ + visual
@@ -307,6 +310,7 @@ impl JpegConfig {
             progressive_level: 2,
             optimize_coding: true,
             rgb: false,
+            yuv: false,
             sharp_yuv: false,
             aq_mode: None,
             aq_scale: None,
@@ -532,6 +536,9 @@ impl JpegConfig {
         {
             return Err(invalid("density_unit must be 0, 1 or 2"));
         }
+        if self.rgb && self.yuv {
+            return Err(invalid("rgb and yuv cannot both be set"));
+        }
         if self.rgb {
             if !self.color_space.is_rgb_family() {
                 return Err(invalid(
@@ -652,6 +659,7 @@ impl JpegConfig {
             sharp_yuv: i32::from(self.sharp_yuv),
             color_shift_correction: self.color_shift_correction.unwrap_or(-1.0),
             rgb_colorspace: i32::from(self.rgb),
+            force_yuv: i32::from(self.yuv),
             cicp_transfer_function: self.cicp_transfer_function.map(i32::from).unwrap_or(-1),
             smoothing_factor: i32::from(self.smoothing_factor),
             x_dpi: i32::from(x_dpi),

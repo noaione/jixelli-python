@@ -1306,6 +1306,12 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
     {
         jpegli_set_colorspace(&cinfo, JCS_RGB);
     }
+    else if (config->force_yuv)
+    {
+        /* At quality 100 jpegli switches RGB input to an RGB JPEG on its own;
+         * this keeps YCbCr instead. */
+        cinfo.master->force_yuv = true;
+    }
 
     if (config->aq_mode >= 0)
     {

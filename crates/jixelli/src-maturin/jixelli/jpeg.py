@@ -48,6 +48,8 @@ class JpegOptions:
     """Optimise the Huffman tables; disabling requires progressive_level 0."""
     rgb: bool = False
     """Encode in the RGB colour space rather than YCbCr."""
+    yuv: bool = False
+    """Stay in YCbCr at quality 100; jpegli otherwise writes an RGB JPEG there. Excludes rgb."""
     sharp_yuv: bool = False
     """Use linear-light sharp YUV downsampling for 4:2:0."""
     aq_mode: int | None = None

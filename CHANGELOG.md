@@ -6,7 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Nothing yet!
+### Added
+
+- **JPEG `yuv`:** with RGB input, jpegli writes an RGB JPEG (component ids R, G, B) at
+  `quality=100` on its own. `yuv=True` keeps YCbCr there, like cjpegli's `--yuv`. It cannot
+  be combined with `rgb=True`.
 
 ## [0.0.4] - 2026-11-30
 

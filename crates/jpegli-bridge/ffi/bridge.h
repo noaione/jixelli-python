@@ -96,6 +96,7 @@ typedef struct jixelli_jpeg_config {
     int sharp_yuv;                /* 0/1 */
     float color_shift_correction; /* 0..1, < 0 = auto-detect from pixels */
     int rgb_colorspace;           /* 0/1: encode in RGB rather than YCbCr */
+    int force_yuv;                /* 0/1: stay YCbCr at quality 100 instead of switching to RGB */
     int cicp_transfer_function;   /* -1 = derive from ICC / default */
     int smoothing_factor;         /* 0..100 */
     int x_dpi;                    /* 0 = leave default */

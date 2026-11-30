@@ -304,6 +304,7 @@ set. With none, quality 90 is used.
 | `progressive_search` | bool | `False` | run mozjpeg's progressive scan-script search on the quantized DCT coefficients |
 | `optimize_coding` | bool | `True` | Huffman optimisation; `False` needs `progressive_level=0` |
 | `rgb` | bool | `False` | keep RGB colours (no YCbCr); needs RGB input and 4:4:4 |
+| `yuv` | bool | `False` | stay in YCbCr at quality 100; without it jpegli writes an RGB JPEG at `quality=100` with RGB input; cannot be combined with `rgb` |
 | `restart_interval` | int | `0` | MCU rows between restart markers, 16-bit |
 
 Automatic subsampling uses 4:2:0 from distance 1.9 upwards (quality 80 and below) and

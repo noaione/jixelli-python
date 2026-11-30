@@ -22,6 +22,7 @@ const JPEG_KEYS: &[&str] = &[
     "progressive_level",
     "optimize_coding",
     "rgb",
+    "yuv",
     "sharp_yuv",
     "aq_mode",
     "aq_scale",
@@ -100,6 +101,12 @@ impl JpegSettings {
         }
         if let Some(value) = options::bool_opt(options_dict, "rgb")? {
             config.rgb = value;
+        }
+        if let Some(value) = options::bool_opt(options_dict, "yuv")? {
+            config.yuv = value;
+        }
+        if config.rgb && config.yuv {
+            return Err(PyValueError::new_err("rgb and yuv cannot both be set"));
         }
         if let Some(value) = options::bool_opt(options_dict, "sharp_yuv")? {
             config.sharp_yuv = value;

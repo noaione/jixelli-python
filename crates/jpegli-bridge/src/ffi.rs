@@ -122,6 +122,7 @@ pub(crate) struct Config {
     pub sharp_yuv: c_int,
     pub color_shift_correction: f32,
     pub rgb_colorspace: c_int,
+    pub force_yuv: c_int,
     pub cicp_transfer_function: c_int,
     pub smoothing_factor: c_int,
     pub x_dpi: c_int,

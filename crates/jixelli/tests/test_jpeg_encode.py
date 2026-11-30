@@ -14,6 +14,7 @@ from helpers import (
     jpeg_payload,
     jpeg_segments,
     rgb_image,
+    smooth_rgb_image,
 )
 from PIL import Image
 
@@ -157,3 +158,34 @@ def test_icc_profile_embedded() -> None:
     profile = bytes(range(256)) * 2
     data = jixelli.encode_jpeg(rgb_image(8, 8), 8, 8, quality=90, icc_profile=profile)
     assert b"ICC_PROFILE" in data
+
+
+def _component_ids(data: bytes) -> list[int]:
+    for marker, payload in jpeg_segments(data):
+        if marker in (0xC0, 0xC1, 0xC2):
+            return [payload[6 + 3 * index] for index in range(payload[5])]
+    raise AssertionError("no SOF marker")
+
+
+def test_quality_100_switches_rgb_input_to_an_rgb_jpeg() -> None:
+    # jpegli does this by itself at distance 0; yuv exists to turn it off.
+    pixels = smooth_rgb_image(32, 32)
+    assert _component_ids(jixelli.encode_jpeg(pixels, 32, 32, quality=99)) == [1, 2, 3]
+    assert _component_ids(jixelli.encode_jpeg(pixels, 32, 32, quality=100)) == [0x52, 0x47, 0x42]
+
+
+def test_yuv_keeps_ycbcr_at_quality_100() -> None:
+    pixels = smooth_rgb_image(32, 32)
+    data = jixelli.encode_jpeg(pixels, 32, 32, quality=100, yuv=True)
+    assert _component_ids(data) == [1, 2, 3]
+    assert jixelli.encode_jpeg(pixels, 32, 32, quality=100, yuv=True) == data
+
+
+def test_yuv_does_not_change_other_qualities() -> None:
+    pixels = smooth_rgb_image(32, 32)
+    assert jixelli.encode_jpeg(pixels, 32, 32, quality=90, yuv=True) == jixelli.encode_jpeg(pixels, 32, 32, quality=90)
+
+
+def test_yuv_conflicts_with_rgb() -> None:
+    with pytest.raises(ValueError, match="rgb and yuv"):
+        jixelli.encode_jpeg(rgb_image(), 16, 16, rgb=True, yuv=True)
