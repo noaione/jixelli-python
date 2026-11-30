@@ -15,6 +15,7 @@ The package is two encoders, two languages, one Python module.
           jxl/                jixel-specific: formats, config, gain maps, ...
           jpegli/             jpegli-specific: formats, config, encode
           jhm17/              jhm17-specific: formats, config, encode
+          maroontree/         AVIF-specific: config, encode
           buffer.rs           buffer-protocol helpers
           options.rs          dict option helpers
           metrics.rs          ssimulacra2 over decoded RGB
@@ -82,6 +83,17 @@ running a constructor, so `chroma_subsampling_set_by_cli` is uninitialised and j
 "4:2:0 at medium quality" heuristic randomly does nothing. The bridge applies that
 documented rule itself, which makes automatic subsampling deterministic.
 
+## AVIF: maroontree in pure Rust
+
+`maroontree` is a Rust AV1 still-image encoder that also writes the AVIF
+container, so there is no C bridge and no muxer here.
+
+- `crates/jixelli/src/maroontree/` holds the config and the entry point.
+- It is a git dependency pinned to one commit in the workspace `Cargo.toml`;
+  bump the `rev` deliberately because the API changes between commits.
+- The encoder wants planar input in G, B, R (then A) order, so the interleaved
+  buffer is split once inside the encode, after the GIL is released.
+
 ## Rust layers in `crates/jixelli`
 
 | File | Role |
@@ -89,11 +101,12 @@ documented rule itself, which makes automatic subsampling deterministic.
 | `lib.rs` | the `#[pymodule]` entry point, registers the JXL, JPEG, metric, error and version items |
 | `buffer.rs` | `with_u8`/`with_u16`/`with_f32`: length, contiguity and dtype checks, then the encode |
 | `options.rs` | dict accessors, unknown-option detection, choice tables |
-| `errors.rs` | `EncodeError`, `JxlEncodeError`, `JpegliError`, `Jhm17Error` |
+| `errors.rs` | `EncodeError`, `JxlEncodeError`, `JpegliError`, `Jhm17Error`, `MaroontreeError` |
 | `sample.rs` | sample type enum |
 | `jxl/` | formats, config, encode, gain maps, Brotli, transcoding, fast lossless |
 | `jpegli/` | jpegli formats, config and the C bridge encode |
 | `jhm17/` | jhm17 formats, config and encode |
+| `maroontree/` | AVIF config and encode |
 | `metrics.rs` | `ssimulacra2` over two decoded RGB buffers |
 | `jpegli/` | formats, config, encode, version |
 

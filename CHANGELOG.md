@@ -6,7 +6,17 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Nothing yet!
+### Added
+
+- **AVIF encoding (`maroontree`):**
+  - `encode_maroontree(...)` and `MaroontreeOptions` write AVIF from gray,
+    gray+alpha, RGB and RGBA buffers at 8, 10 or 12 bits, with alpha, ICC,
+    Exif, orientation, light level and colour signalling.
+  - `MaroontreeError` is raised on encoder failure; unknown options raise
+    `TypeError` and out-of-range values raise `ValueError`.
+  - maroontree is pinned to a git revision.
+  - Documentation in `docs/options.md`, `docs/formats.md`, `docs/quickstart.md`
+    and `docs/how-it-works.md`.
 
 ## [0.0.3] - 2026-11-29
 

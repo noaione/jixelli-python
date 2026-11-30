@@ -9,13 +9,14 @@
 Encode **JPEG XL** and **JPEG** images directly from Python pixel buffers — fast,
 deterministic, and self-contained.
 
-`jixelli` wraps three modern still-image encoders in a single typed Python package:
+`jixelli` wraps four modern still-image encoders in a single typed Python package:
 
 | Format | Encoder | Upstream |
 | --- | --- | --- |
 | JPEG XL (`.jxl`) | [jixel](https://github.com/awxkee/jixel) | Pure-Rust JPEG XL encoder |
 | JPEG (`.jpg`) | [jpegli-redux](https://github.com/awxkee/jpegli-redux) | Maintained C++ fork of Google's jpegli |
 | JPEG (`.jpg`) | [jhm17](https://github.com/awxkee/jhm17) | Pure-Rust JPEG encoder with RDO |
+| AVIF (`.avif`) | [maroontree](https://github.com/awxkee/maroontree) | Pure-Rust AV1 still-image encoder |
 
 Everything is **encoding only**: you pass an interleaved pixel buffer (or a Pillow
 `Image`) and get `bytes` back. If you need decoding, pair it with `libjxl`,
@@ -92,12 +93,19 @@ option set and the same dataclass pattern:
 ```python
 jhm17_bytes = jixelli.encode_jhm17(pixels, width, height, quality=90, polish="trellis_greedy")
 ```
+
+AVIF comes from maroontree and takes the same interleaved buffers (8-bit bytes,
+or 16-bit samples for `bit_depth=10` and `12`):
+
+```python
+avif_bytes = jixelli.encode_maroontree(pixels, width, height, quality=60, format="rgb")
+```
 (butteraugli distance, where lower means higher fidelity) — never both.
 
 ### Reusable options and JPEG transcoding
 
 Every entry point accepts either keyword arguments or a reusable dataclass
-(`JxlOptions`, `JpegOptions`, `Jhm17Options`, `FastLosslessOptions`,
+(`JxlOptions`, `JpegOptions`, `Jhm17Options`, `MaroontreeOptions`, `FastLosslessOptions`,
 `TranscodeOptions`):
 
 ```python
@@ -256,6 +264,10 @@ for the complete option reference.
   AVX2 baseline (Haswell, 2013+), configured in `.cargo/config.toml`. The
   SIMD paths in `jixel` and `ssimu2-lite` still dispatch at runtime; drop the
   flags to build for older CPUs.
+- **maroontree is pinned to a git revision:** the AVIF encoder is a git
+  dependency at a fixed commit because its API still moves. It is fast but its
+  files are larger than libaom's at the same quality, and gain maps are not
+  exposed yet.
 - **jhm17 is 8-bit only:** the pure-Rust JPEG encoder
   takes byte buffers and dimensions up to 65535; use `encode_jpeg` for 16-bit
   and float input.
@@ -298,7 +310,7 @@ Code formatting and checks use `cargo fmt` and `cargo clippy` for Rust,
 for the bundled libraries are collected in `licenses/` (and inside every
 wheel's `.dist-info/licenses/` directory):
 
-- `jixel`, `jhm17`, `ssimu2-lite`, `cvvdp-lite`, `msssim-lite`: **BSD-3-Clause OR Apache-2.0**
+- `jixel`, `jhm17`, `maroontree`, `ssimu2-lite`, `cvvdp-lite`, `msssim-lite`: **BSD-3-Clause OR Apache-2.0**
 - `jpegli-redux`: **BSD-3-Clause** (see `third_party/jpegli-redux/LICENSE`)
 - `highway`: **Apache-2.0 OR BSD-3-Clause**
 - `libjpeg-turbo`: **IJG / Modified BSD-3-Clause** (this software is based in part on the work of the Independent JPEG Group)

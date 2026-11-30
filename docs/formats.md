@@ -139,6 +139,21 @@ There are no 16-bit or float layouts: jhm17 is byte only, use
 `jixelli.encode_jpeg` for those.
 
 
+## maroontree formats
+
+The AVIF encoder takes four layouts, picked with `format` and `bit_depth`.
+8-bit input is bytes; 10 and 12-bit input is 16-bit samples (`array("H")` or
+NumPy `uint16`) with values below `2**bit_depth`.
+
+| Format | Channels | Notes |
+| --- | --- | --- |
+| `gray` | 1 | monochrome |
+| `graya` | 2 | monochrome with a separate alpha item |
+| `rgb` | 3 | converted to YCbCr |
+| `rgba` | 4 | alpha kept as a separate auxiliary item |
+
+The buffer holds `width * height * channels` samples.
+
 ## 10-bit and 12-bit samples
 
 The 10-bit and 12-bit formats still use 16-bit words; the encoder reads the low

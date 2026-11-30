@@ -30,6 +30,7 @@ these are direct instructions from the maintainer. follow them literally.
 - **no conventional commits.** the subject is `stuff: changed thing` or
   `stuff/specific: changed thing`, lowercase words, no type prefixes like `feat:`.
   no body unless the change needs an explanation.
+- **no co-author.** no need for that, just commit as usual.
 - **split by encoder.** jxl specific code goes in `crates/jixelli/src/jxl/`, jpegli
   specific code in `crates/jixelli/src/jpegli/`, jhm17 specific code in
   `crates/jixelli/src/jhm17/`. shared helpers (buffers, options, samples, errors)

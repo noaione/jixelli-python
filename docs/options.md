@@ -363,6 +363,44 @@ adds the tuning knobs below.
 | `dental_xrays` | DCTune dental X-rays |
 | `visual_detection_model` | 1993 visual detection model |
 
+## AVIF (maroontree)
+
+maroontree writes a complete AVIF file from an interleaved buffer. Every option
+is optional and `None` keeps the encoder default. 10 and 12-bit input is a
+buffer of 16-bit samples with values below `2**bit_depth`.
+
+```python
+jixelli.encode_maroontree(pixels, width, height, jixelli.MaroontreeOptions(quality=60))
+```
+
+| Option | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `format` | str | `"rgb"` | `gray`, `graya`, `rgb`, `rgba`; alpha is stored as a separate item |
+| `bit_depth` | int | `8` | 8, 10 or 12 |
+| `quality` | int | `80` | 1..=100 |
+| `alpha_quality` | int | follows `quality` | 1..=100; 100 is lossless |
+| `chroma` | str | `"420"` | `420`, `422`, `444`; ignored for gray |
+| `speed` | str | `"slow"` | `extra_slow`, `slow`, `medium`, `fast` |
+| `threads` | int | all cores | 0 uses every core, 1 is serial |
+| `color` | str | `"srgb_ycbcr"` | `srgb_ycbcr`, `srgb`, `bt709`, `bt2020_pq`, `unspecified`, `none` |
+| `icc_profile` | bytes | none | embedded ICC profile |
+| `exif` | bytes | none | embedded Exif |
+| `orientation` | str | none | container orientation, pixels are not rotated |
+| `content_light_level` | (int, int) | none | max content and max frame average light level |
+| `adaptive_quant` | bool | encoder | adaptive quantization |
+| `variance_boost` | bool | encoder | variance based quantizer boost |
+| `dark_aq` | bool | encoder | dark-area adaptive quantization |
+| `cdef` | bool | encoder | CDEF; always on for the slow tiers |
+| `wiener` | bool | encoder | luma Wiener loop restoration |
+| `quantization_matrices` | bool | encoder | AV1 quantization matrices |
+| `qmatrix_level` | int | encoder | 0..=15 |
+| `screen_content` | bool | encoder | palette search |
+| `intrabc` | bool | encoder | intra block copy |
+| `updating_cdf` | bool | encoder | entropy CDF updates |
+
+`color="srgb"` signals the identity matrix, so use it only with
+`chroma="444"`; the default matches the encoder's BT.601 conversion.
+
 ## JPEG (jhm17): layout and progression
 
 | Option | Type | Default | Notes |
@@ -433,6 +471,10 @@ image that does not fit its read buffer (it failed at 1024x1024 even for
 | jhm17 `progressive_scans` | 2..=64 |
 | jhm17 `app_segments` | numbers 1..=15, payload <= 65,534 bytes |
 | jhm17 | width/height non-zero; upper bound 65535 |
+| maroontree `quality` / `alpha_quality` | 1..=100 |
+| maroontree `bit_depth` | 8, 10 or 12; 10/12 samples must be below `2**bit_depth` |
+| maroontree `qmatrix_level` | 0..=15 |
+| maroontree | width/height non-zero; upper bound 16383 |
 
 ## Relation to cjxl and cjpegli
 

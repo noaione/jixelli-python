@@ -105,6 +105,19 @@ small = jixelli.encode_jpeg(pixels, 32, 32, target_size=4000)
 sharp = jixelli.encode_jpeg(pixels, 32, 32, psnr_target=42.0)
 ```
 
+## Encode AVIF with maroontree
+
+The pure-Rust AV1 encoder writes a complete AVIF file:
+
+```python
+import jixelli
+
+avif = jixelli.encode_maroontree(pixels, 32, 32, quality=60)
+fast = jixelli.encode_maroontree(pixels, 32, 32, speed="fast", chroma="444")
+```
+
+See [options.md](options.md) for the full list.
+
 ## Encode JPEG with jhm17
 
 The pure-Rust JPEG encoder takes the same buffers, has its own option set and
@@ -197,7 +210,7 @@ The output is always a container with a `jhgm` box. See
 | `jixelli.JxlEncodeError` | jixel refused the input |
 | `jixelli.JpegliError` | jpegli failed; also has `.code` and `.message` |
 
-All three encoder exceptions subclass `jixelli.EncodeError`.
+Every encoder exception subclasses `jixelli.EncodeError`.
 
 ```python
 try:
