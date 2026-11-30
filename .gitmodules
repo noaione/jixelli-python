@@ -1,3 +1,6 @@
 [submodule "third_party/jpegli-redux"]
 	path = third_party/jpegli-redux
 	url = https://github.com/Galaxy4594/jpegli-redux.git
+[submodule "third_party/libaom"]
+	path = third_party/libaom
+	url = https://aomedia.googlesource.com/aom
