@@ -140,3 +140,27 @@ def test_out_of_range_samples_are_rejected() -> None:
 
 def test_error_hierarchy() -> None:
     assert issubclass(jixelli.MaroontreeError, jixelli.EncodeError)
+
+
+def test_av2_encodes_every_format() -> None:
+    for format_name, data in [
+        ("gray", gray_image()),
+        ("graya", bytes([90, 200] * 256)),
+        ("rgb", rgb_image()),
+        ("rgba", rgba_image()),
+    ]:
+        out = jixelli.encode_maroontree(data, 16, 16, codec="av2", format=format_name)
+        assert out[4:12] == b"ftypavif"
+
+
+def test_av2_differs_from_av1() -> None:
+    av1 = jixelli.encode_maroontree(smooth_rgb_image(), 32, 32, quality=60)
+    av2 = jixelli.encode_maroontree(smooth_rgb_image(), 32, 32, quality=60, codec="av2")
+    assert av1 != av2
+
+
+def test_av2_rejects_av1_only_options() -> None:
+    with pytest.raises(ValueError, match="only applies to codec"):
+        jixelli.encode_maroontree(rgb_image(), 16, 16, codec="av2", wiener=True)
+    with pytest.raises(ValueError, match="codec"):
+        jixelli.encode_maroontree(rgb_image(), 16, 16, codec="av3")

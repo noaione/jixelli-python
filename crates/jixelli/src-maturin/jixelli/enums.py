@@ -22,6 +22,7 @@ __all__ = [
     "JpegPixelFormat",
     "LossyModular",
     "MaroontreeChroma",
+    "MaroontreeCodec",
     "MaroontreeColor",
     "MaroontreePixelFormat",
     "MaroontreeSpeed",
@@ -332,6 +333,13 @@ class MaroontreePixelFormat(StrEnum):
     GRAYA = "graya"
     RGB = "rgb"
     RGBA = "rgba"
+
+
+class MaroontreeCodec(StrEnum):
+    """Bitstream written by the maroontree encoder."""
+
+    AV1 = "av1"
+    AV2 = "av2"
 
 
 class MaroontreeChroma(StrEnum):

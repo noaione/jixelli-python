@@ -14,6 +14,7 @@ use crate::options;
 const MAX_DIMENSION: usize = 16_383;
 
 pub(crate) const MAROONTREE_KEYS: &[&str] = &[
+    "codec",
     "format",
     "bit_depth",
     "quality",
@@ -37,6 +38,30 @@ pub(crate) const MAROONTREE_KEYS: &[&str] = &[
     "intrabc",
     "updating_cdf",
 ];
+
+/// The AV1 tools that have no AV2 counterpart. AV2 always searches CDEF and
+/// codes alpha losslessly, so these are rejected instead of silently ignored.
+const AV1_ONLY_KEYS: &[&str] = &[
+    "alpha_quality",
+    "variance_boost",
+    "dark_aq",
+    "cdef",
+    "wiener",
+    "quantization_matrices",
+    "qmatrix_level",
+    "screen_content",
+    "intrabc",
+    "updating_cdf",
+];
+
+/// Which AV1-family bitstream is written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Codec {
+    Av1,
+    Av2,
+}
+
+const CODEC_CHOICES: &[(&str, Codec)] = &[("av1", Codec::Av1), ("av2", Codec::Av2)];
 
 /// Interleaved layouts the encoder takes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -109,12 +134,24 @@ pub(crate) enum Samples<'a> {
 pub(crate) struct MaroontreeSettings {
     pub(crate) format: Format,
     pub(crate) bit_depth: BitDepth,
+    codec: Codec,
     config: EncodeConfig,
 }
 
 impl MaroontreeSettings {
     pub(crate) fn parse(options_dict: &Bound<'_, PyDict>) -> PyResult<Self> {
         options::check_unknown(options_dict, MAROONTREE_KEYS, "maroontree")?;
+        let codec =
+            options::str_choice_opt(options_dict, "codec", CODEC_CHOICES)?.unwrap_or(Codec::Av1);
+        if codec == Codec::Av2 {
+            for key in AV1_ONLY_KEYS {
+                if options::get(options_dict, key)?.is_some() {
+                    return Err(PyValueError::new_err(format!(
+                        "option '{key}' only applies to codec \"av1\""
+                    )));
+                }
+            }
+        }
         let format =
             options::str_choice_opt(options_dict, "format", FORMAT_CHOICES)?.unwrap_or(Format::Rgb);
         let bit_depth = match options::u8_opt(options_dict, "bit_depth")?.unwrap_or(8) {
@@ -215,6 +252,7 @@ impl MaroontreeSettings {
         Ok(Self {
             format,
             bit_depth,
+            codec,
             config,
         })
     }
@@ -247,34 +285,45 @@ impl MaroontreeSettings {
         width: usize,
         height: usize,
     ) -> Result<Vec<u8>, EncodeError> {
-        let config = &self.config;
-        match samples {
-            Samples::Eight(pixels) => {
-                let image = planes(pixels, width, height, self.format, self.bit_depth);
-                match self.format {
-                    Format::Gray => maroontree::encode_gray8(&image, config),
-                    Format::GrayAlpha => maroontree::encode_gray_alpha8(&image, config),
-                    Format::Rgb => maroontree::encode_rgb8(&image, config),
-                    Format::Rgba => maroontree::encode_rgba8_with_alpha(&image, config),
-                }
-            }
-            Samples::Wide(pixels) => {
-                let image = planes(pixels, width, height, self.format, self.bit_depth);
-                match (self.format, self.bit_depth) {
-                    (Format::Gray, BitDepth::Ten) => maroontree::encode_gray10(&image, config),
-                    (Format::Gray, _) => maroontree::encode_gray12(&image, config),
-                    (Format::GrayAlpha, BitDepth::Ten) => {
-                        maroontree::encode_gray_alpha10(&image, config)
+        // The AV1 and AV2 modules export the same function names, so one table
+        // serves both.
+        macro_rules! dispatch {
+            ($module:path) => {{
+                use $module as m;
+                let config = &self.config;
+                match samples {
+                    Samples::Eight(pixels) => {
+                        let image = planes(pixels, width, height, self.format, self.bit_depth);
+                        match self.format {
+                            Format::Gray => m::encode_gray8(&image, config),
+                            Format::GrayAlpha => m::encode_gray_alpha8(&image, config),
+                            Format::Rgb => m::encode_rgb8(&image, config),
+                            Format::Rgba => m::encode_rgba8_with_alpha(&image, config),
+                        }
                     }
-                    (Format::GrayAlpha, _) => maroontree::encode_gray_alpha12(&image, config),
-                    (Format::Rgb, BitDepth::Ten) => maroontree::encode_rgb10(&image, config),
-                    (Format::Rgb, _) => maroontree::encode_rgb12(&image, config),
-                    (Format::Rgba, BitDepth::Ten) => {
-                        maroontree::encode_rgba10_with_alpha(&image, config)
+                    Samples::Wide(pixels) => {
+                        let image = planes(pixels, width, height, self.format, self.bit_depth);
+                        match (self.format, self.bit_depth) {
+                            (Format::Gray, BitDepth::Ten) => m::encode_gray10(&image, config),
+                            (Format::Gray, _) => m::encode_gray12(&image, config),
+                            (Format::GrayAlpha, BitDepth::Ten) => {
+                                m::encode_gray_alpha10(&image, config)
+                            }
+                            (Format::GrayAlpha, _) => m::encode_gray_alpha12(&image, config),
+                            (Format::Rgb, BitDepth::Ten) => m::encode_rgb10(&image, config),
+                            (Format::Rgb, _) => m::encode_rgb12(&image, config),
+                            (Format::Rgba, BitDepth::Ten) => {
+                                m::encode_rgba10_with_alpha(&image, config)
+                            }
+                            (Format::Rgba, _) => m::encode_rgba12_with_alpha(&image, config),
+                        }
                     }
-                    (Format::Rgba, _) => maroontree::encode_rgba12_with_alpha(&image, config),
                 }
-            }
+            }};
+        }
+        match self.codec {
+            Codec::Av1 => dispatch!(maroontree),
+            Codec::Av2 => dispatch!(maroontree::av2_image),
         }
     }
 }

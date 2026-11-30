@@ -375,6 +375,7 @@ jixelli.encode_maroontree(pixels, width, height, jixelli.MaroontreeOptions(quali
 
 | Option | Type | Default | Notes |
 | --- | --- | --- | --- |
+| `codec` | str | `"av1"` | `av1` or `av2`; AV2 is experimental, see below |
 | `format` | str | `"rgb"` | `gray`, `graya`, `rgb`, `rgba`; alpha is stored as a separate item |
 | `bit_depth` | int | `8` | 8, 10 or 12 |
 | `quality` | int | `80` | 1..=100 |
@@ -397,6 +398,14 @@ jixelli.encode_maroontree(pixels, width, height, jixelli.MaroontreeOptions(quali
 | `screen_content` | bool | encoder | palette search |
 | `intrabc` | bool | encoder | intra block copy |
 | `updating_cdf` | bool | encoder | entropy CDF updates |
+
+`codec="av2"` writes an AV2 bitstream in an AVIF container. No mainstream
+decoder (libavif, Pillow, browsers) reads it yet, so it is for experiments.
+It uses `quality`, `chroma`, `speed`, `threads`, `color`, `adaptive_quant` and
+the metadata options; alpha is always lossless and CDEF is always searched, so
+`alpha_quality`, `variance_boost`, `dark_aq`, `cdef`, `wiener`,
+`quantization_matrices`, `qmatrix_level`, `screen_content`, `intrabc` and
+`updating_cdf` raise `ValueError` instead of being ignored.
 
 `color="srgb"` signals the identity matrix, so use it only with
 `chroma="444"`; the default matches the encoder's BT.601 conversion.

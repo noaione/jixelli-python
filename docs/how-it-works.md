@@ -91,6 +91,8 @@ container, so there is no C bridge and no muxer here.
 - `crates/jixelli/src/maroontree/` holds the config and the entry point.
 - It is a git dependency pinned to one commit in the workspace `Cargo.toml`;
   bump the `rev` deliberately because the API changes between commits.
+- `codec="av2"` calls the same entry points through `maroontree::av2_image`;
+  the macro in `config.rs` expands one dispatch table for both modules.
 - The encoder wants planar input in G, B, R (then A) order, so the interleaved
   buffer is split once inside the encode, after the GIL is released.
 

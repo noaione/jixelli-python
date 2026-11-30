@@ -1,4 +1,4 @@
-"""AVIF encoding through the pure-Rust maroontree encoder.
+"""AVIF encoding (AV1, and experimental AV2) through the pure-Rust maroontree encoder.
 
 maroontree writes a complete AVIF file (container, alpha item, ICC, Exif,
 orientation and light level) from an interleaved buffer. 8-bit input is bytes;
@@ -14,6 +14,7 @@ from jixelli._jixelli import encode_maroontree as _encode_maroontree
 from jixelli._util import native, resolve
 from jixelli.enums import (
     MaroontreeChroma,
+    MaroontreeCodec,
     MaroontreeColor,
     MaroontreePixelFormat,
     MaroontreeSpeed,
@@ -33,6 +34,13 @@ class MaroontreeOptions:
     None means "leave the encoder default".
     """
 
+    codec: MaroontreeCodec | str = MaroontreeCodec.AV1
+    """Bitstream: "av1" (readable by every AVIF decoder) or "av2" (experimental).
+
+    The AV1-only options below (`alpha_quality`, `variance_boost`, `dark_aq`,
+    `cdef`, `wiener`, `quantization_matrices`, `qmatrix_level`, `screen_content`,
+    `intrabc`, `updating_cdf`) raise `ValueError` with "av2".
+    """
     format: MaroontreePixelFormat | str = MaroontreePixelFormat.RGB
     """Interleaved pixel layout of the input buffer."""
     bit_depth: int = 8

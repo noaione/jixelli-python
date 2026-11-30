@@ -12,6 +12,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   - `encode_maroontree(...)` and `MaroontreeOptions` write AVIF from gray,
     gray+alpha, RGB and RGBA buffers at 8, 10 or 12 bits, with alpha, ICC,
     Exif, orientation, light level and colour signalling.
+  - `codec="av2"` writes an experimental AV2 bitstream; the AV1-only options
+    raise `ValueError` with it.
   - `MaroontreeError` is raised on encoder failure; unknown options raise
     `TypeError` and out-of-range values raise `ValueError`.
   - maroontree is pinned to a git revision.
