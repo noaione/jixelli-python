@@ -18,6 +18,7 @@ jixel.workspace = true
 jhm17.workspace = true
 maroontree.workspace = true
 jpegli-bridge = { path = "../jpegli-bridge" }
+libaom-bridge = { path = "../libaom-bridge" }
 
 # metrics and meta
 ssimu2-lite.workspace = true

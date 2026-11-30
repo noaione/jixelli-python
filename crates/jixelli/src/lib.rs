@@ -1,4 +1,4 @@
-//! jixelli native module: JPEG XL (jixel), JPEG (jpegli, jhm17) and AVIF (maroontree) encoders.
+//! jixelli native module: JPEG XL (jixel), JPEG (jpegli, jhm17) and AVIF (maroontree, libaom) encoders.
 //!
 //! The Python-facing API lives in the jixelli package; this module only
 //! validates buffers and option dictionaries and hands the work to the Rust
@@ -9,6 +9,7 @@ mod errors;
 mod jhm17;
 mod jpegli;
 mod jxl;
+mod libaom;
 mod maroontree;
 mod metrics;
 mod optimize;
@@ -26,6 +27,7 @@ fn build_info(py: Python<'_>) -> PyResult<Py<PyDict>> {
     dictionary.set_item("jpegli", version.version_string())?;
     dictionary.set_item("jpegli_git_sha", version.git_sha)?;
     dictionary.set_item("libjpeg_version", version.libjpeg_version)?;
+    dictionary.set_item("libaom", libaom_bridge::version())?;
     dictionary.set_item("python", Python::version_str())?;
     Ok(dictionary.unbind())
 }
@@ -40,6 +42,7 @@ fn _jixelli(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(optimize::optimize_png, module)?)?;
     jhm17::register(module)?;
     maroontree::register(module)?;
+    libaom::register(module)?;
     errors::register(module)?;
     Ok(())
 }

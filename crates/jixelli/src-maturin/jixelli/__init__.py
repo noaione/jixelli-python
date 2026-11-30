@@ -35,6 +35,10 @@ from jixelli.enums import (
     Jhm17Progressive,
     Jhm17QuantizationTable,
     JpegPixelFormat,
+    LibaomChroma,
+    LibaomColor,
+    LibaomPixelFormat,
+    LibaomTune,
     LossyModular,
     MaroontreeChroma,
     MaroontreeCodec,
@@ -54,6 +58,7 @@ from jixelli.errors import (
     Jhm17Error,
     JpegliError,
     JxlEncodeError,
+    LibaomError,
     MaroontreeError,
 )
 from jixelli.jhm17 import Jhm17Options
@@ -72,6 +77,8 @@ from jixelli.jxl import (
 from jixelli.jxl import (
     encode as encode_jxl,
 )
+from jixelli.libaom import LibaomOptions
+from jixelli.libaom import encode as encode_libaom
 from jixelli.maroontree import MaroontreeOptions
 from jixelli.maroontree import encode as encode_maroontree
 from jixelli.optimize import (
@@ -121,6 +128,12 @@ __all__ = [
     "JpegliVersion",
     "JxlEncodeError",
     "JxlOptions",
+    "LibaomChroma",
+    "LibaomColor",
+    "LibaomError",
+    "LibaomOptions",
+    "LibaomPixelFormat",
+    "LibaomTune",
     "LossyModular",
     "MaroontreeChroma",
     "MaroontreeCodec",
@@ -144,6 +157,7 @@ __all__ = [
     "encode_jhm17",
     "encode_jpeg",
     "encode_jxl",
+    "encode_libaom",
     "encode_maroontree",
     "jpegli_version",
     "optimize_jpeg",

@@ -36,6 +36,13 @@ create_exception!(
     "Raised when the AVIF encoder (maroontree) fails."
 );
 
+create_exception!(
+    jixelli,
+    LibaomError,
+    EncodeError,
+    "Raised when the AVIF encoder (libaom) fails."
+);
+
 /// Builds a JPEG XL encoder error.
 pub(crate) fn jxl(message: impl Into<String>) -> PyErr {
     PyErr::new::<JxlEncodeError, _>(message.into())
@@ -62,6 +69,11 @@ pub(crate) fn maroontree(message: impl Into<String>) -> PyErr {
     PyErr::new::<MaroontreeError, _>(message.into())
 }
 
+/// Builds a libaom encoder error.
+pub(crate) fn libaom(message: impl Into<String>) -> PyErr {
+    PyErr::new::<LibaomError, _>(message.into())
+}
+
 /// Registers the exception types on the native module.
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = module.py();
@@ -70,5 +82,6 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("JpegliError", py.get_type::<JpegliError>())?;
     module.add("Jhm17Error", py.get_type::<Jhm17Error>())?;
     module.add("MaroontreeError", py.get_type::<MaroontreeError>())?;
+    module.add("LibaomError", py.get_type::<LibaomError>())?;
     Ok(())
 }

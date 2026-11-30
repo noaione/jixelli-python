@@ -11,7 +11,8 @@ from jixelli._jixelli import (
     Jhm17Error,
     JpegliError,
     JxlEncodeError,
+    LibaomError,
     MaroontreeError,
 )
 
-__all__ = ["EncodeError", "Jhm17Error", "JpegliError", "JxlEncodeError", "MaroontreeError"]
+__all__ = ["EncodeError", "Jhm17Error", "JpegliError", "JxlEncodeError", "LibaomError", "MaroontreeError"]

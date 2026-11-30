@@ -20,6 +20,10 @@ __all__ = [
     "Jhm17Progressive",
     "Jhm17QuantizationTable",
     "JpegPixelFormat",
+    "LibaomChroma",
+    "LibaomColor",
+    "LibaomPixelFormat",
+    "LibaomTune",
     "LossyModular",
     "MaroontreeChroma",
     "MaroontreeCodec",
@@ -368,3 +372,45 @@ class MaroontreeColor(StrEnum):
     BT2020_PQ = "bt2020_pq"
     UNSPECIFIED = "unspecified"
     NONE = "none"
+
+
+class LibaomPixelFormat(StrEnum):
+    """Interleaved pixel layouts accepted by the libaom AVIF encoder.
+
+    8-bit input is bytes; 10 and 12-bit input is 16-bit samples.
+    """
+
+    GRAY = "gray"
+    GRAYA = "graya"
+    RGB = "rgb"
+    RGBA = "rgba"
+
+
+class LibaomChroma(StrEnum):
+    """Chroma subsampling of the AV1 image; ignored for gray input."""
+
+    S420 = "420"
+    S422 = "422"
+    S444 = "444"
+
+
+class LibaomTune(StrEnum):
+    """libaom tuning mode; "iq" and "ssimulacra2" are meant for still images."""
+
+    PSNR = "psnr"
+    SSIM = "ssim"
+    BUTTERAUGLI = "butteraugli"
+    IQ = "iq"
+    SSIMULACRA2 = "ssimulacra2"
+
+
+class LibaomColor(StrEnum):
+    """Colour signalling written to the AVIF container.
+
+    "srgb" stores G, B, R planes and needs 4:4:4 colour input.
+    """
+
+    SRGB_YCBCR = "srgb_ycbcr"
+    SRGB = "srgb"
+    BT709 = "bt709"
+    BT2020_PQ = "bt2020_pq"
