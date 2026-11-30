@@ -280,7 +280,8 @@ impl MaroontreeSettings {
 }
 
 /// Deinterleaves into the plane layout maroontree expects: gray uses plane 0,
-/// gray with alpha uses planes 0 and 1, rgb(a) uses planes 0 to 2 (and 3).
+/// gray with alpha uses planes 0 and 1, rgb(a) uses G, B, R (and A) in planes
+/// 0 to 3, the AV1 GBR order.
 fn planes<T: maroontree::Pixel>(
     pixels: &[T],
     width: usize,
@@ -290,9 +291,13 @@ fn planes<T: maroontree::Pixel>(
 ) -> PlanarImage<T> {
     let channels = format.channels();
     let count = width * height;
+    let order: &[usize] = match format {
+        Format::Rgb | Format::Rgba => &[1, 2, 0, 3],
+        Format::Gray | Format::GrayAlpha => &[0, 1],
+    };
     let mut planes: [Vec<T>; 4] = Default::default();
-    for (index, plane) in planes.iter_mut().take(channels).enumerate() {
-        plane.extend(pixels.iter().skip(index).step_by(channels).copied());
+    for (plane, &source) in planes.iter_mut().zip(order).take(channels) {
+        plane.extend(pixels.iter().skip(source).step_by(channels).copied());
         debug_assert_eq!(plane.len(), count);
     }
     PlanarImage {

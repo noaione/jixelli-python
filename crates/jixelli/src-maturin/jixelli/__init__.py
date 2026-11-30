@@ -36,6 +36,10 @@ from jixelli.enums import (
     Jhm17QuantizationTable,
     JpegPixelFormat,
     LossyModular,
+    MaroontreeChroma,
+    MaroontreeColor,
+    MaroontreePixelFormat,
+    MaroontreeSpeed,
     Orientation,
     PixelFormat,
     Primaries,
@@ -44,7 +48,13 @@ from jixelli.enums import (
     TransferFunction,
     WhitePoint,
 )
-from jixelli.errors import EncodeError, Jhm17Error, JpegliError, JxlEncodeError
+from jixelli.errors import (
+    EncodeError,
+    Jhm17Error,
+    JpegliError,
+    JxlEncodeError,
+    MaroontreeError,
+)
 from jixelli.jhm17 import Jhm17Options
 from jixelli.jhm17 import encode as encode_jhm17
 from jixelli.jpeg import JpegOptions
@@ -61,6 +71,8 @@ from jixelli.jxl import (
 from jixelli.jxl import (
     encode as encode_jxl,
 )
+from jixelli.maroontree import MaroontreeOptions
+from jixelli.maroontree import encode as encode_maroontree
 from jixelli.optimize import (
     JpegOptimizeOptions,
     PngOptimizeOptions,
@@ -109,6 +121,12 @@ __all__ = [
     "JxlEncodeError",
     "JxlOptions",
     "LossyModular",
+    "MaroontreeChroma",
+    "MaroontreeColor",
+    "MaroontreeError",
+    "MaroontreeOptions",
+    "MaroontreePixelFormat",
+    "MaroontreeSpeed",
     "Orientation",
     "PixelFormat",
     "PngOptimizeOptions",
@@ -124,6 +142,7 @@ __all__ = [
     "encode_jhm17",
     "encode_jpeg",
     "encode_jxl",
+    "encode_maroontree",
     "jpegli_version",
     "optimize_jpeg",
     "optimize_png",

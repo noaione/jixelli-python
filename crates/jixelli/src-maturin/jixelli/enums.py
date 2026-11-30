@@ -1,4 +1,4 @@
-"""Enumerated option values accepted by the JPEG XL and JPEG encoders."""
+"""Enumerated option values accepted by the JPEG XL, JPEG and AVIF encoders."""
 
 from __future__ import annotations
 
@@ -21,6 +21,10 @@ __all__ = [
     "Jhm17QuantizationTable",
     "JpegPixelFormat",
     "LossyModular",
+    "MaroontreeChroma",
+    "MaroontreeColor",
+    "MaroontreePixelFormat",
+    "MaroontreeSpeed",
     "Orientation",
     "PixelFormat",
     "Primaries",
@@ -316,3 +320,43 @@ class Jhm17QuantizationTable(StrEnum):
     DENTAL_XRAYS = "dental_xrays"
     VISUAL_DETECTION_MODEL = "visual_detection_model"
     IMPROVED_DETECTION_MODEL = "improved_detection_model"
+
+
+class MaroontreePixelFormat(StrEnum):
+    """Interleaved pixel layouts accepted by the maroontree AVIF encoder.
+
+    8-bit input is bytes; 10 and 12-bit input is 16-bit samples.
+    """
+
+    GRAY = "gray"
+    GRAYA = "graya"
+    RGB = "rgb"
+    RGBA = "rgba"
+
+
+class MaroontreeChroma(StrEnum):
+    """Chroma subsampling of the AV1 image; ignored for gray input."""
+
+    S420 = "420"
+    S422 = "422"
+    S444 = "444"
+
+
+class MaroontreeSpeed(StrEnum):
+    """Rate-distortion effort of the maroontree mode search."""
+
+    EXTRA_SLOW = "extra_slow"
+    SLOW = "slow"
+    MEDIUM = "medium"
+    FAST = "fast"
+
+
+class MaroontreeColor(StrEnum):
+    """Colour signalling written to the AVIF container."""
+
+    SRGB_YCBCR = "srgb_ycbcr"
+    SRGB = "srgb"
+    BT709 = "bt709"
+    BT2020_PQ = "bt2020_pq"
+    UNSPECIFIED = "unspecified"
+    NONE = "none"

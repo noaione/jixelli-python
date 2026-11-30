@@ -6,6 +6,12 @@ that jixelli.errors and jixelli expose the same objects.
 
 from __future__ import annotations
 
-from jixelli._jixelli import EncodeError, Jhm17Error, JpegliError, JxlEncodeError
+from jixelli._jixelli import (
+    EncodeError,
+    Jhm17Error,
+    JpegliError,
+    JxlEncodeError,
+    MaroontreeError,
+)
 
-__all__ = ["EncodeError", "Jhm17Error", "JpegliError", "JxlEncodeError"]
+__all__ = ["EncodeError", "Jhm17Error", "JpegliError", "JxlEncodeError", "MaroontreeError"]
