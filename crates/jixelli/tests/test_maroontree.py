@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 from array import array
+from typing import Any, cast
 
 import pytest
 from helpers import gray_image, psnr, rgb_image, rgba_image, smooth_rgb_image
@@ -56,15 +57,19 @@ def test_quality_is_close() -> None:
     assert psnr(data, decode(out).convert("RGB").tobytes()) > 30
 
 
+def close(image: Image.Image, expected: tuple[int, int, int]) -> bool:
+    pixel = cast("tuple[int, ...]", image.getpixel((5, 5)))
+    return all(abs(a - b) <= 4 for a, b in zip(pixel[:3], expected, strict=True))
+
+
 @requires_avif
 def test_channel_order() -> None:
     # Regression: maroontree takes G, B, R planes, so a plain split swapped colours.
     data = bytes([200, 100, 50] * 256)
-    pixel = decode(jixelli.encode_maroontree(data, 16, 16, quality=95)).convert("RGB")
-    assert all(abs(a - b) <= 4 for a, b in zip(pixel.getpixel((5, 5)), (200, 100, 50), strict=True))
+    assert close(decode(jixelli.encode_maroontree(data, 16, 16, quality=95)), (200, 100, 50))
     data = bytes([200, 100, 50, 255] * 256)
-    pixel = decode(jixelli.encode_maroontree(data, 16, 16, format="rgba", quality=95))
-    assert all(abs(a - b) <= 4 for a, b in zip(pixel.getpixel((5, 5))[:3], (200, 100, 50), strict=True))
+    out = jixelli.encode_maroontree(data, 16, 16, format="rgba", quality=95)
+    assert close(decode(out), (200, 100, 50))
 
 
 @requires_avif
@@ -117,7 +122,7 @@ def test_unknown_option() -> None:
         {"speed": "warp"},
     ],
 )
-def test_invalid_values(overrides: dict[str, object]) -> None:
+def test_invalid_values(overrides: dict[str, Any]) -> None:
     with pytest.raises(ValueError):
         jixelli.encode_maroontree(rgb_image(), 16, 16, **overrides)
 
