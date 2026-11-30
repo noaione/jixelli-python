@@ -13,6 +13,7 @@ clap = { version = "4.6.10", features = ["derive"] }
 image = "0.25.10"
 imgref = "1.12.3"
 maroontree.workspace = true
+jixel.workspace = true
 ravif = "0.13.0"
 rayon = "1.12.0"
 rgb = "0.8.53"

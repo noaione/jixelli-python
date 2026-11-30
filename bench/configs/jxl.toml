@@ -1,0 +1,50 @@
+# JPEG XL against AVIF on the same pages: cjxl (libjxl CLI) and jixel (pure Rust, in process) next to libaom through
+# avifenc and through libaom-bridge. Not run automatically:
+#   cargo run --release -p rust-avif-bench -- run configs/jxl.toml
+# Compare curves at equal ssim2, not equal quality: the quality knobs mean different things per encoder.
+# - cjxl takes effort 1..10 (`speeds = [7]` is its default) and its own `-q`; jixel takes named tiers
+#   (ultra_fast, fastest, fast, medium, medium_slow, slow, extra_slow) and maps `quality` to a distance like libjxl.
+# - JPEG XL has no 4:2:0 path and the bench feeds it 8-bit sources only, so only the gray and 444 profiles run and
+#   depths other than 8 are skipped.
+# - Decoding is djxl for JPEG XL and avifdec for AVIF, both to an 8-bit PNG.
+# - avifenc timings include process start and reading the PNG; cjxl's include the same. jixel and libaom-bridge run in
+#   process on pixels that are already decoded, so their timings are lower for that reason alone.
+[run]
+id = "jxl"
+repeats = 1
+threads = 4
+
+[[dataset]]
+path = "datasets/manga"
+tags = ["manga"]
+limit = 4
+[[dataset]]
+path = "datasets/tecnick"
+tags = ["photo"]
+limit = 3
+
+[sweep]
+quality = [30, 50, 70, 85, 95]
+
+[[encoder]]
+name = "cjxl"
+speeds = [7]
+profiles = ["gray", "444"]
+dedupe_gray = true
+[[encoder]]
+name = "jixel"
+speeds = ["medium_slow"]
+profiles = ["gray", "444"]
+dedupe_gray = true
+
+# AVIF references at the layout each arm uses by default
+[[encoder]]
+name = "avifenc"
+speeds = [6]
+profiles = ["gray", "444"]
+dedupe_gray = true
+[[encoder]]
+name = "libaom"
+speeds = [6]
+profiles = ["gray", "444"]
+dedupe_gray = true

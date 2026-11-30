@@ -35,3 +35,13 @@ name = "maroontree"
 speeds = ["fast", "medium", "slow", "extraslow"]
 profiles = ["gray"]
 depths = [10]
+
+[[encoder]]
+name = "cjxl"
+speeds = [1, 2, 3, 4, 5, 6, 7, 8, 9] # except last one
+profiles = ["gray"]
+
+[[encoder]]
+name = "jixel"
+speeds = ["ultra_fast", "fastest", "fast", "medium", "medium_slow", "slow", "extra_slow"]
+profiles = ["gray"]

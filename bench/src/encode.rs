@@ -40,7 +40,26 @@ pub struct Params<'a> {
 
 /// Does this encoder support the profile? (ravif: 4:4:4 only, so no gray/420; on gray sources its 444 curve stands in for gray)
 pub fn supported(encoder: &str, profile: Profile) -> bool {
-    !(encoder == "ravif" && profile != Profile::Yuv444)
+    match encoder {
+        "ravif" => profile == Profile::Yuv444,
+        // JPEG XL has no chroma-subsampled VarDCT path to compare with 4:2:0
+        "cjxl" | "jixel" => profile != Profile::Yuv420,
+        _ => true,
+    }
+}
+
+/// The JPEG XL arms take 8-bit sources only; the AVIF arms handle every depth in the config.
+pub fn supported_depth(encoder: &str, depth: u8) -> bool {
+    !matches!(encoder, "cjxl" | "jixel") || depth == 8
+}
+
+/// File extension of an encoder's output.
+pub fn extension(encoder: &str) -> &'static str {
+    if matches!(encoder, "cjxl" | "jixel") {
+        "jxl"
+    } else {
+        "avif"
+    }
 }
 
 /// One matrix for everyone: BT.601 full range (ravif and maroontree use it internally; avifenc told via --cicp).
@@ -50,8 +69,63 @@ pub fn encode(src: &Source, src_png: &Path, tmp_avif: &Path, p: &Params) -> Resu
         "ravif" => encode_ravif(src, p),
         "libaom" => encode_libaom(src, p),
         "avifenc" => encode_avifenc(src_png, tmp_avif, p),
+        "cjxl" => encode_cjxl(src_png, tmp_avif, p, false),
+        "jixel" => encode_jixel(src, p, false),
         e => bail!("unknown encoder {e}"),
     }
+}
+
+/// "jxl (cjxl)": the libjxl CLI on the PNG, lossy `-q` with `-e` effort. Extra flags are passed through as they are.
+fn encode_cjxl(src_png: &Path, out: &Path, p: &Params, lossless: bool) -> Result<Vec<u8>> {
+    let mut cmd = Command::new("cjxl");
+    cmd.arg(src_png).arg(out);
+    if lossless {
+        cmd.args(["-d", "0"]);
+    } else {
+        cmd.args(["-q", &p.quality.to_string()]);
+    }
+    let st = cmd
+        .args([
+            "-e",
+            p.speed,
+            "--quiet",
+            &format!("--num_threads={}", p.threads),
+        ])
+        .args(p.extra)
+        .output()?;
+    if !st.status.success() {
+        bail!("cjxl: {}", String::from_utf8_lossy(&st.stderr));
+    }
+    Ok(std::fs::read(out)?)
+}
+
+/// "jxl (jixel)": the pure-Rust encoder in process. Speed is one of jixel's named tiers; quality maps to a distance the
+/// way libjxl's does.
+fn encode_jixel(src: &Source, p: &Params, lossless: bool) -> Result<Vec<u8>> {
+    use jixel::Speed;
+    if !p.extra.is_empty() {
+        bail!("jixel takes no extra flags");
+    }
+    let speed = match p.speed {
+        "ultra_fast" => Speed::UltraFast,
+        "fastest" => Speed::Fastest,
+        "fast" => Speed::Fast,
+        "medium" => Speed::Medium,
+        "medium_slow" => Speed::MediumSlow,
+        "slow" => Speed::Slow,
+        "extra_slow" => Speed::ExtraSlow,
+        s => bail!("jixel speed {s}"),
+    };
+    let config = jixel::EncodeConfig::default()
+        .with_quality(f32::from(p.quality))
+        .with_lossless(lossless)
+        .with_speed(speed)
+        .with_num_threads(p.threads);
+    Ok(match (p.profile, &src.gray) {
+        (Profile::Gray, Some(gray)) => jixel::encode_image_gray(gray, src.w, src.h, &config)?,
+        (Profile::Gray, None) => bail!("gray profile needs a grayscale source"),
+        _ => jixel::encode_image(&src.rgb, src.w, src.h, &config)?,
+    })
 }
 
 /// "libaom (jixelli)": libaom through libaom-bridge (in process, no PNG round trip). Same settings as the avifenc arm: BT.601 full range,
@@ -320,17 +394,29 @@ fn encode_avifenc(src_png: &Path, out: &Path, p: &Params) -> Result<Vec<u8>> {
     Ok(std::fs::read(out)?)
 }
 
-/// Decode with avifdec (libavif+dav1d) for every encoder, always to 8-bit so every depth is scored on the same footing. Returns RGB, ms.
+/// Decode (avifdec = libavif+dav1d for AVIF, djxl for JPEG XL) for every encoder, always to 8-bit so every depth is scored on the same footing. Returns RGB, ms.
 pub fn decode(avif: &Path, png: &Path) -> Result<(Vec<u8>, usize, usize, f64)> {
     let t = std::time::Instant::now();
-    let st = Command::new("avifdec")
-        .args(["--png-compress", "0", "-j", "1", "--depth", "8"])
-        .arg(avif)
-        .arg(png)
-        .output()?;
+    // JPEG XL files go through djxl, AVIF through avifdec; both end as an 8-bit PNG.
+    let jxl = avif.extension().is_some_and(|e| e == "jxl");
+    let (tool, st) = if jxl {
+        let st = Command::new("djxl")
+            .arg(avif)
+            .arg(png)
+            .args(["--bits_per_sample=8", "--num_threads=1", "--quiet"])
+            .output()?;
+        ("djxl", st)
+    } else {
+        let st = Command::new("avifdec")
+            .args(["--png-compress", "0", "-j", "1", "--depth", "8"])
+            .arg(avif)
+            .arg(png)
+            .output()?;
+        ("avifdec", st)
+    };
     let ms = t.elapsed().as_secs_f64() * 1e3;
     if !st.status.success() {
-        bail!("avifdec: {}", String::from_utf8_lossy(&st.stderr));
+        bail!("{tool}: {}", String::from_utf8_lossy(&st.stderr));
     }
     let img = image::open(png)?.to_rgb8();
     Ok((
@@ -392,6 +478,8 @@ pub fn encode_lossless(
                 .avif_file)
         }
         "libaom" => bail!("libaom-bridge has no lossless mode"),
+        "cjxl" => encode_cjxl(src_png, tmp_avif, p, true),
+        "jixel" => encode_jixel(src, p, true),
         "avifenc" => {
             let yuv = if p.profile == Profile::Gray {
                 "400"

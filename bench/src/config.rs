@@ -46,7 +46,7 @@ pub struct Sweep {
 
 #[derive(Deserialize)]
 pub struct EncoderCfg {
-    /// maroontree | ravif | avifenc (the avifenc CLI, shown as "libaom (avifenc)") | libaom (in-process libaom-bridge, shown
+    /// maroontree | ravif | cjxl (libjxl CLI, "jxl (cjxl)") | jixel (in process, "jxl (jixel)") | avifenc (the avifenc CLI, shown as "libaom (avifenc)") | libaom (in-process libaom-bridge, shown
     /// as "libaom (jixelli)", no lossless)
     pub name: String,
     /// distinguishes tuned variants, defaults to `name`
@@ -75,6 +75,8 @@ impl EncoderCfg {
         self.label.clone().unwrap_or_else(|| {
             match self.name.as_str() {
                 "avifenc" => "libaom (avifenc)",
+                "cjxl" => "jxl (cjxl)",
+                "jixel" => "jxl (jixel)",
                 "libaom" => "libaom (jixelli)",
                 other => other,
             }

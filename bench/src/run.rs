@@ -176,6 +176,9 @@ pub fn run(
             }
             for s in &e.speeds {
                 for &depth in &e.depths {
+                    if !encode::supported_depth(&e.name, depth) {
+                        continue;
+                    }
                     for &q in e.quality.as_ref().unwrap_or(&cfg.sweep.quality) {
                         jobs.push(Job {
                             label: e.label(),
@@ -299,9 +302,11 @@ pub fn run(
                 .enumerate()
                 .try_for_each(|(n, j)| -> Result<()> {
                     let key = j.key(it);
-                    let avif = out
-                        .join("enc")
-                        .join(format!("{}.avif", key.replace(['/', '|'], "_")));
+                    let avif = out.join("enc").join(format!(
+                        "{}.{}",
+                        key.replace(['/', '|'], "_"),
+                        encode::extension(&j.encoder)
+                    ));
                     let label = format!(
                         "[{}/{}] {} {} {} {} {}bit q{} ({}/{})",
                         ii + 1,

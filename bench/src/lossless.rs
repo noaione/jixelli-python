@@ -91,9 +91,11 @@ pub fn run(cfg: &Config, out_root: &Path, res_root: &Path) -> Result<()> {
                 }
                 for sp in &e.speeds {
                     let speed = sp.to_string();
-                    let avif = out
-                        .join("enc")
-                        .join(format!("{tag}__{label}_{}_{speed}.avif", profile.name()));
+                    let avif = out.join("enc").join(format!(
+                        "{tag}__{label}_{}_{speed}.{}",
+                        profile.name(),
+                        encode::extension(&e.name)
+                    ));
                     let p = Params {
                         encoder: &e.name,
                         profile,
