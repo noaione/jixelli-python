@@ -26,6 +26,11 @@ speeds = [8]
 profiles = ["444"]
 
 [[encoder]]
+name = "avifenc"
+speeds = [8]
+profiles = ["gray", "444", "420"]
+
+[[encoder]]
 name = "libaom"
 speeds = [8]
 profiles = ["gray", "444", "420"]

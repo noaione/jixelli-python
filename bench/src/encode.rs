@@ -44,16 +44,17 @@ pub fn supported(encoder: &str, profile: Profile) -> bool {
 }
 
 /// One matrix for everyone: BT.601 full range (ravif and maroontree use it internally; avifenc told via --cicp).
-pub fn encode(src: &Source, p: &Params) -> Result<Vec<u8>> {
+pub fn encode(src: &Source, src_png: &Path, tmp_avif: &Path, p: &Params) -> Result<Vec<u8>> {
     match p.encoder {
         "maroontree" => encode_maroontree(src, p),
         "ravif" => encode_ravif(src, p),
         "libaom" => encode_libaom(src, p),
+        "avifenc" => encode_avifenc(src_png, tmp_avif, p),
         e => bail!("unknown encoder {e}"),
     }
 }
 
-/// libaom through libaom-bridge (in process, no PNG round trip). Same settings as the avifenc arm: BT.601 full range,
+/// "libaom (jixelli)": libaom through libaom-bridge (in process, no PNG round trip). Same settings as the avifenc arm: BT.601 full range,
 /// libavif's quality->quantizer map, tune=iq.
 fn encode_libaom(src: &Source, p: &Params) -> Result<Vec<u8>> {
     use libaom_bridge::{
@@ -274,6 +275,36 @@ fn encode_ravif(src: &Source, p: &Params) -> Result<Vec<u8>> {
     Ok(enc.encode_rgb(img)?.avif_file)
 }
 
+fn encode_avifenc(src_png: &Path, out: &Path, p: &Params) -> Result<Vec<u8>> {
+    let yuv = match p.profile {
+        Profile::Gray => "400",
+        Profile::Yuv444 => "444",
+        Profile::Yuv420 => "420",
+    };
+    let st = Command::new("avifenc")
+        .args([
+            "-q",
+            &p.quality.to_string(),
+            "-s",
+            p.speed,
+            "-j",
+            &p.threads.to_string(),
+            "-y",
+            yuv,
+            "-d",
+            &p.depth.to_string(),
+        ])
+        .args(["--cicp", "1/13/6", "-r", "full", "--ignore-icc"])
+        .args(p.extra)
+        .arg(src_png)
+        .arg(out)
+        .output()?;
+    if !st.status.success() {
+        bail!("avifenc: {}", String::from_utf8_lossy(&st.stderr));
+    }
+    Ok(std::fs::read(out)?)
+}
+
 /// Decode with avifdec (libavif+dav1d) for every encoder, always to 8-bit so every depth is scored on the same footing. Returns RGB, ms.
 pub fn decode(avif: &Path, png: &Path) -> Result<(Vec<u8>, usize, usize, f64)> {
     let t = std::time::Instant::now();
@@ -296,7 +327,12 @@ pub fn decode(avif: &Path, png: &Path) -> Result<(Vec<u8>, usize, usize, f64)> {
 }
 
 /// Lossless encode (profiles gray / 444 only). Quality is ignored. Round trip must be bit-exact; the caller checks.
-pub fn encode_lossless(src: &Source, p: &Params) -> Result<Vec<u8>> {
+pub fn encode_lossless(
+    src: &Source,
+    src_png: &Path,
+    tmp_avif: &Path,
+    p: &Params,
+) -> Result<Vec<u8>> {
     match p.encoder {
         "maroontree" => {
             use maroontree::*;
@@ -341,6 +377,32 @@ pub fn encode_lossless(src: &Source, p: &Params) -> Result<Vec<u8>> {
                 .avif_file)
         }
         "libaom" => bail!("libaom-bridge has no lossless mode"),
+        "avifenc" => {
+            let yuv = if p.profile == Profile::Gray {
+                "400"
+            } else {
+                "444"
+            };
+            let st = Command::new("avifenc")
+                .args([
+                    "--lossless",
+                    "-s",
+                    p.speed,
+                    "-j",
+                    &p.threads.to_string(),
+                    "-y",
+                    yuv,
+                    "--ignore-icc",
+                ])
+                .args(p.extra)
+                .arg(src_png)
+                .arg(tmp_avif)
+                .output()?;
+            if !st.status.success() {
+                bail!("avifenc: {}", String::from_utf8_lossy(&st.stderr));
+            }
+            Ok(std::fs::read(tmp_avif)?)
+        }
         e => bail!("unknown encoder {e}"),
     }
 }

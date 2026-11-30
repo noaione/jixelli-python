@@ -70,7 +70,12 @@ speeds = ["slow"]
 profiles = ["gray", "444"]
 extra_args = ["wiener"]
 [[encoder]]
+name = "avifenc"
+label = "libaom (avifenc) anchor"
+speeds = [4]
+profiles = ["gray", "444"]
+[[encoder]]
 name = "libaom"
-label = "libaom-anchor"
+label = "libaom (jixelli) anchor"
 speeds = [4]
 profiles = ["gray", "444"]

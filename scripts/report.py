@@ -68,7 +68,7 @@ const CH=[
  ["bpp","butteraugli_3n",0,"Butteraugli 3-norm","bottom-left is best"],
  ["bpp","psnr_y",1,"PSNR-Y","top-left is best (manga only)"],
  ["bpp","ssim2",1,"RD curves (equal-quality)","smooth curves; dashed line = equal-quality comparison; ringed markers show the bpp each series needs there. Up-left is best.",1],
- ["bd","",0,"BD-rate vs anchor","size saved/added at equal quality, relative to the anchor series (choose anchor + metric in the BD-rate card below; default libaom)"],
+ ["bd","",0,"BD-rate vs anchor","size saved/added at equal quality, relative to the anchor series (choose anchor + metric in the BD-rate card below; default libaom (avifenc))"],
  ["ssim2","enc_s",0,"Encode time vs quality","bottom-right is best"],
  ["bpp","enc_s",0,"Encode time vs size","bottom-left is best"],
  ["ssim2","dec_s",0,"Decode time vs quality","bottom-right is best"]];
@@ -161,7 +161,7 @@ function chart(S){
   d.onmouseleave=()=>{$("tip").style.display="none";d.setAttribute("r",clean?3:4.5)}});
 }
 function tables(S){
- fill($("bdb"),S.map(s=>s.name));if(!$("bdb").dataset.u){const a=S.find(s=>s.name.startsWith("libaom"));if(a)$("bdb").value=a.name}
+ fill($("bdb"),S.map(s=>s.name));if(!$("bdb").dataset.u){const a=S.find(s=>s.name.startsWith("libaom (avifenc)"));if(a)$("bdb").value=a.name}
  const m=$("bdm").value||"ssim2",hib=QM[m][0],base=S.find(s=>s.name==$("bdb").value)||S[0];
  if(!base){$("bd").innerHTML="";$("tgt").innerHTML="";return}
  let h="<tr><th>series<th>size vs baseline<th>quality range compared<th>encode s/MP<th>decode s/MP</tr>";

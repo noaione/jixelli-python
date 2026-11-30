@@ -4,11 +4,17 @@ Compare **maroontree**, **rav1e (via ravif)** and **libaom (via `libaom-bridge`)
 
 > **Where things live in jixelli-python.** The harness is the `bench/` workspace member (`cargo run --release -p
 > rust-avif-bench -- run configs/smoke.toml`, from `bench/`), these docs are in `docs/bench/`, and the plotting and
-> dataset scripts are in `scripts/`. libaom runs in process through `crates/libaom-bridge` (tune `iq` by default,
-> BT.601 full range, libavif's quality to quantizer map), so there is no `avifenc` arm and no PNG round trip any more.
-> `libaom-bridge` has no lossless mode, so libaom is skipped in `lossless` runs. Older text below that says `avifenc`
-> describes the libaom arm of the original standalone bench. Extra flags for libaom are `key=value` pairs such as
-> `tune=ssim`. `avifdec` still decodes every encoder's output. The datasets and results are not in this repo.
+> dataset scripts are in `scripts/`. There are two libaom arms, so you can see what our bridge does against the
+> reference tool:
+>
+> - **`avifenc`**, shown as "libaom (avifenc)": the avifenc CLI (needs libavif's `avifenc` on the PATH). Its time
+>   includes process start and reading the PNG. Extra flags are CLI style, e.g. `-a tune=ssim`.
+> - **`libaom`**, shown as "libaom (jixelli)": in process through `crates/libaom-bridge` (tune `iq` by default,
+>   BT.601 full range, libavif's quality to quantizer map). Extra flags are `key=value`, e.g. `tune=ssim`.
+>   It has no lossless mode, so it is skipped in `lossless` runs.
+>
+> Entries without an explicit `label` get those display names; `scripts/report.py` uses "libaom (avifenc)" as the
+> BD-rate anchor. `avifdec` decodes every encoder's output. The datasets and results are not in this repo.
 
 Axes: rate-distortion, encode time, lossless size. Final focus: manga (screentone fidelity).
 

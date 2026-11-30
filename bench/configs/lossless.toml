@@ -26,6 +26,10 @@ name = "maroontree"
 speeds = ["fast", "medium", "slow"]
 profiles = ["gray", "444"]
 [[encoder]]
+name = "avifenc"
+speeds = [8, 6, 4]
+profiles = ["gray", "444"]
+[[encoder]]
 name = "libaom"
 speeds = [8, 6, 4]
 profiles = ["gray", "444"]

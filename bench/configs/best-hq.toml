@@ -36,6 +36,13 @@ profiles = ["gray", "444"]       # gray sources run both; RGB sources run 444
 depths = [8, 10]
 
 [[encoder]]
+name = "avifenc"
+speeds = [2]
+profiles = ["gray", "444"]
+dedupe_gray = true               # 444 on a gray source = same bytes as gray, skip
+depths = [8, 10]
+
+[[encoder]]
 name = "libaom"
 speeds = [2]
 profiles = ["gray", "444"]

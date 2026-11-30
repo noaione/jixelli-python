@@ -38,6 +38,7 @@ pub fn write(cfg: &Config, dispatch: usize, per_encode: usize, path: &Path) -> R
         "cpu": sh("sysctl", &["-n", "machdep.cpu.brand_string"]),
         "os": sh("uname", &["-a"]), "rustc": sh("rustc", &["--version"]),
         "libaom_bridge": libaom_bridge::version(),
+        "avifenc": sh("avifenc", &["--version"]),
         "avifdec": sh("avifdec", &["--version"]),
         "crates": { "libaom-bridge": locked("libaom-bridge"), "maroontree": locked("maroontree"), "ravif": locked("ravif"), "rav1e": locked("rav1e"),
                     "ssimu2-lite": locked("ssimu2-lite"), "butteraugli": locked("butteraugli") },

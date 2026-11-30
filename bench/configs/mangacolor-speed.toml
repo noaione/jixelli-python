@@ -19,6 +19,12 @@ limit = 4
 quality = [80]
 
 [[encoder]]
+name = "avifenc"
+speeds = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+profiles = ["444"]
+depths = [10]
+
+[[encoder]]
 name = "libaom"
 speeds = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 profiles = ["444"]

@@ -25,6 +25,12 @@ speeds = ["slow"]
 profiles = ["gray", "444"]
 depths = [8, 10, 12]
 [[encoder]]
+name = "avifenc"
+speeds = [6]
+profiles = ["gray", "444"]
+depths = [8, 10, 12]
+dedupe_gray = true
+[[encoder]]
 name = "libaom"
 speeds = [6]
 profiles = ["gray", "444"]

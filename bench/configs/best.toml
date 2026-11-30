@@ -40,6 +40,10 @@ name = "maroontree"
 speeds = ["slow"]
 profiles = ["gray", "444"]
 [[encoder]]
+name = "avifenc"             # libaom; tune defaults to iq in avifenc 1.4.2 (verified: byte-identical to -a tune=iq)
+speeds = [4]
+profiles = ["gray", "444"]
+[[encoder]]
 name = "libaom"             # libaom; tune defaults to iq in avifenc 1.4.2 (verified: byte-identical to -a tune=iq)
 speeds = [4]
 profiles = ["gray", "444"]
@@ -56,6 +60,10 @@ label = "maroontree"
 speeds = ["slow"]
 profiles = ["420"]
 [[encoder]]
+name = "avifenc"
+speeds = [4]
+profiles = ["420"]
+[[encoder]]
 name = "libaom"
 speeds = [4]
 profiles = ["420"]
@@ -68,19 +76,36 @@ speeds = ["slow"]
 profiles = ["gray", "444"]
 extra_args = ["no_screen_content", "no_intrabc"]
 [[encoder]]
-name = "libaom"
-label = "libaom-slower"     # s2: where does extra effort stop paying? (90 s per 19 MP page)
+name = "avifenc"
+label = "libaom (avifenc) slower"     # s2: where does extra effort stop paying? (90 s per 19 MP page)
 speeds = [2]
 profiles = ["gray", "444"]
 [[encoder]]
 name = "libaom"
-label = "libaom-tune-ssim"
+label = "libaom (jixelli) slower"     # s2: where does extra effort stop paying? (90 s per 19 MP page)
+speeds = [2]
+profiles = ["gray", "444"]
+[[encoder]]
+name = "avifenc"
+label = "libaom (avifenc) tune-ssim"
+speeds = [4]
+profiles = ["gray", "444"]
+extra_args = ["-a", "tune=ssim"]
+[[encoder]]
+name = "libaom"
+label = "libaom (jixelli) tune-ssim"
 speeds = [4]
 profiles = ["gray", "444"]
 extra_args = ["tune=ssim"]
 [[encoder]]
+name = "avifenc"
+label = "libaom (avifenc) tune-ssimu2-BIASED"   # optimizes the metric we score with; reference only
+speeds = [4]
+profiles = ["gray", "444"]
+extra_args = ["-a", "tune=ssimulacra2"]
+[[encoder]]
 name = "libaom"
-label = "libaom-tune-ssimu2-BIASED"   # optimizes the metric we score with; reference only
+label = "libaom (jixelli) tune-ssimu2-BIASED"   # optimizes the metric we score with; reference only
 speeds = [4]
 profiles = ["gray", "444"]
 extra_args = ["tune=ssimulacra2"]

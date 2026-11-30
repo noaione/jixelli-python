@@ -68,9 +68,15 @@ pub fn run(cfg: &Config, out_root: &Path, res_root: &Path) -> Result<()> {
             continue;
         };
         let tag = format!("{}__{}", it.dataset, it.name);
+        let png = out.join("src").join(format!("{tag}.png"));
+        let png_rgb = out.join("src").join(format!("{tag}_rgb.png"));
+        source::write_png(&src, &png, false)?;
+        if src.gray.is_some() {
+            source::write_png(&src, &png_rgb, true)?;
+        }
         let orig_bytes = std::fs::metadata(&it.path)?.len();
         for e in &cfg.encoders {
-            let label = e.label.clone().unwrap_or(e.name.clone());
+            let label = e.label();
             for pr in &e.profiles {
                 let profile = Profile::parse(pr)?;
                 // lossless has no 4:2:0; ravif is 4:4:4 (RGB) only
@@ -97,10 +103,15 @@ pub fn run(cfg: &Config, out_root: &Path, res_root: &Path) -> Result<()> {
                         threads: cfg.run.threads,
                         extra: &e.extra_args,
                     };
+                    let input = if profile == Profile::Gray || src.gray.is_none() {
+                        &png
+                    } else {
+                        &png_rgb
+                    };
                     let (mut ms, mut last) = (vec![], Err(anyhow::anyhow!("no runs")));
                     for r in 0..cfg.run.warmup + cfg.run.repeats {
                         let t = Instant::now();
-                        last = encode::encode_lossless(&src, &p);
+                        last = encode::encode_lossless(&src, input, &avif, &p);
                         if r >= cfg.run.warmup {
                             ms.push(t.elapsed().as_secs_f64() * 1e3);
                         }

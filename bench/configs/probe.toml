@@ -27,12 +27,22 @@ name = "ravif"
 speeds = [4, 2, 1]
 profiles = ["444"]
 [[encoder]]
-name = "libaom"
+name = "avifenc"
 speeds = [6, 4, 2, 0]
 profiles = ["gray", "444"]
 [[encoder]]
 name = "libaom"
-label = "libaom-iq"
+speeds = [6, 4, 2, 0]
+profiles = ["gray", "444"]
+[[encoder]]
+name = "avifenc"
+label = "libaom (avifenc) iq"
+speeds = [4]
+profiles = ["gray", "444"]
+extra_args = ["-a", "tune=iq"]
+[[encoder]]
+name = "libaom"
+label = "libaom (jixelli) iq"
 speeds = [4]
 profiles = ["gray", "444"]
 extra_args = ["tune=iq"]

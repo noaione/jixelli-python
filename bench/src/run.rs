@@ -178,7 +178,7 @@ pub fn run(
                 for &depth in &e.depths {
                     for &q in e.quality.as_ref().unwrap_or(&cfg.sweep.quality) {
                         jobs.push(Job {
-                            label: e.label.clone().unwrap_or(e.name.clone()),
+                            label: e.label(),
                             encoder: e.name.clone(),
                             profile,
                             speed: s.to_string(),
@@ -284,6 +284,15 @@ pub fn run(
         if pending.is_empty() {
             continue;
         }
+        let tag = format!("{}__{}", it.dataset, it.name);
+        let png = out.join("src").join(format!("{tag}.png"));
+        let png_rgb = out.join("src").join(format!("{tag}_rgb.png"));
+        if !png.exists() {
+            source::write_png(&src, &png, false)?;
+        }
+        if gray && !png_rgb.exists() {
+            source::write_png(&src, &png_rgb, true)?;
+        }
         pool.install(|| {
             pending
                 .par_iter()
@@ -318,11 +327,16 @@ pub fn run(
                             threads: per_encode,
                             extra: &j.extra,
                         };
+                        let input = if j.profile == Profile::Gray || !gray {
+                            &png
+                        } else {
+                            &png_rgb
+                        };
                         let mut ms = vec![];
                         let mut last: Result<Vec<u8>> = Err(anyhow::anyhow!("no runs"));
                         for r in 0..cfg.run.warmup + cfg.run.repeats {
                             let t = Instant::now();
-                            last = encode::encode(&src, &p);
+                            last = encode::encode(&src, input, &avif, &p);
                             if r >= cfg.run.warmup {
                                 ms.push(t.elapsed().as_secs_f64() * 1e3);
                             }

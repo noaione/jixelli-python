@@ -77,3 +77,21 @@ pub fn load(path: &Path) -> Result<Option<Source>> {
     };
     Ok(Some(Source { w, h, rgb, gray }))
 }
+
+/// avifenc reads files, so write the (alpha-free) source as PNG once per image. Gray sources need an RGB copy too:
+/// avifenc keeps 4:0:0 for gray PNGs and silently ignores `-y 444/420`.
+pub fn write_png(src: &Source, path: &Path, force_rgb: bool) -> Result<()> {
+    match &src.gray {
+        Some(g) if !force_rgb => {
+            image::save_buffer(path, g, src.w as u32, src.h as u32, image::ColorType::L8)?
+        }
+        _ => image::save_buffer(
+            path,
+            &src.rgb,
+            src.w as u32,
+            src.h as u32,
+            image::ColorType::Rgb8,
+        )?,
+    }
+    Ok(())
+}

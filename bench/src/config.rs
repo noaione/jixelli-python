@@ -46,11 +46,12 @@ pub struct Sweep {
 
 #[derive(Deserialize)]
 pub struct EncoderCfg {
-    /// maroontree | ravif | libaom (in-process libaom-bridge; no lossless)
+    /// maroontree | ravif | avifenc (the avifenc CLI, shown as "libaom (avifenc)") | libaom (in-process libaom-bridge, shown
+    /// as "libaom (jixelli)", no lossless)
     pub name: String,
     /// distinguishes tuned variants, defaults to `name`
     pub label: Option<String>,
-    /// numbers for ravif/libaom, fast|medium|slow|extraslow for maroontree
+    /// numbers for ravif/avifenc/libaom, fast|medium|slow|extraslow for maroontree
     pub speeds: Vec<SpeedVal>,
     /// gray | 444 | 420 (gray only runs on grayscale sources)
     pub profiles: Vec<String>,
@@ -65,6 +66,21 @@ pub struct EncoderCfg {
     pub depths: Vec<u8>,
     /// overrides [sweep].quality (quality knobs are not comparable across encoders)
     pub quality: Option<Vec<u8>>,
+}
+
+impl EncoderCfg {
+    /// the name results are filed under: the explicit `label`, else a display name that tells the two libaom
+    /// arms apart
+    pub fn label(&self) -> String {
+        self.label.clone().unwrap_or_else(|| {
+            match self.name.as_str() {
+                "avifenc" => "libaom (avifenc)",
+                "libaom" => "libaom (jixelli)",
+                other => other,
+            }
+            .to_string()
+        })
+    }
 }
 
 #[derive(Deserialize, Clone)]
