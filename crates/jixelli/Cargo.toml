@@ -16,6 +16,7 @@ pyo3.workspace = true
 # image
 jixel.workspace = true
 jhm17.workspace = true
+maroontree.workspace = true
 jpegli-bridge = { path = "../jpegli-bridge" }
 
 # metrics and meta

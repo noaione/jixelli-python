@@ -39,6 +39,12 @@ jhm17 = { version = "0.1.1", default-features = false, features = [
     "polish"
 ] }
 
+# AVIF (pinned: the API moves between commits)
+maroontree = { git = "https://github.com/awxkee/maroontree", rev = "20f12b22b15f9dca0f8343d2d25486cf32a5acc3", default-features = false, features = [
+    "avx",
+    "neon",
+] }
+
 # Optimization
 oxipng = { version = "10.2.1", default-features = false, features = [
     "parallel",
