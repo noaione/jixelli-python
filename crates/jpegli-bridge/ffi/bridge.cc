@@ -1411,12 +1411,31 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
     const size_t row_bytes =
         static_cast<size_t>(config->width) * static_cast<size_t>(components) * sample_size;
     const auto *base = static_cast<const unsigned char *>(pixels);
+    const size_t batch = std::clamp<size_t>(static_cast<size_t>(DCTSIZE) *
+                                                static_cast<size_t>(cinfo.max_v_samp_factor),
+                                            1, static_cast<size_t>(DCTSIZE) * MAX_SAMP_FACTOR);
+    JSAMPROW row_ptrs[DCTSIZE * MAX_SAMP_FACTOR];
     while (cinfo.next_scanline < cinfo.image_height)
     {
-        const unsigned char *row = base + static_cast<size_t>(cinfo.next_scanline) * row_bytes;
-        JSAMPROW row_pointer[1];
-        row_pointer[0] = const_cast<JSAMPROW>(reinterpret_cast<const JSAMPLE *>(row));
-        jpegli_write_scanlines(&cinfo, row_pointer, 1);
+        const size_t y = static_cast<size_t>(cinfo.next_scanline);
+        const size_t n = std::min(batch, static_cast<size_t>(cinfo.image_height) - y);
+        for (size_t k = 0; k < n; ++k)
+        {
+            const unsigned char *row = base + (y + k) * row_bytes;
+            row_ptrs[k] = const_cast<JSAMPROW>(reinterpret_cast<const JSAMPLE *>(row));
+        }
+        const JDIMENSION written =
+            jpegli_write_scanlines(&cinfo, row_ptrs, static_cast<JDIMENSION>(n));
+        if (written == 0)
+        {
+            jpegli_destroy_compress(&cinfo);
+            if (outbuffer != nullptr)
+            {
+                std::free(outbuffer);
+            }
+            fail(&result, JIXELLI_ERR_BAD_INPUT, "jpegli_write_scanlines made no progress");
+            return result;
+        }
     }
 
     const J_COLOR_SPACE encoded_colorspace = cinfo.jpeg_color_space;
