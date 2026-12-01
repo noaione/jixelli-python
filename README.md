@@ -14,7 +14,7 @@ deterministic, and self-contained.
 | Format | Encoder | Upstream |
 | --- | --- | --- |
 | JPEG XL (`.jxl`) | [jixel](https://github.com/awxkee/jixel) | Pure-Rust JPEG XL encoder |
-| JPEG (`.jpg`) | [jpegli-redux](https://github.com/awxkee/jpegli-redux) | Maintained C++ fork of Google's jpegli |
+| JPEG (`.jpg`) | [jpegli-redux](https://github.com/Galaxy4594/jpegli-redux) | Maintained C++ fork of Google's jpegli |
 | JPEG (`.jpg`) | [jhm17](https://github.com/awxkee/jhm17) | Pure-Rust JPEG encoder with RDO |
 | AVIF (`.avif`) | [maroontree](https://github.com/awxkee/maroontree) | Pure-Rust AV1 still-image encoder |
 | AVIF (`.avif`) | [libaom](https://aomedia.googlesource.com/aom) | The reference AV1 encoder, with colour conversion and the container done in Rust |
