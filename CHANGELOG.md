@@ -6,9 +6,21 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Nothing yet!
+
+## [0.0.5] - 2026-12-01
+
 ### Added
 
-- **JPEG `threads`:** `encode_jpeg` / `JpegOptions` and `optimize_jpeg` / `JpegOptimizeOptions` now accept `threads` (`None` or `0` for auto, `1` for serial) to cap worker threads used when `progressive_search` evaluates scan scripts in parallel, producing bit-identical output faster on multi-core CPUs.
+- **JPEG `threads`:** `encode_jpeg` / `JpegOptions` and `optimize_jpeg` / `JpegOptimizeOptions`
+  now accept `threads` (`None` or `0` for auto, `1` for serial) to cap worker threads used when
+  `progressive_search` evaluates scan scripts in parallel, producing bit-identical output faster
+  on multi-core CPUs.
+
+### Build
+
+- **JPEG**: Bump jpegli-redux to 0.2.0 pin.
+  This version has way more speed-up for some stuff which should encode faster (around 1.3-1.6x)
 
 ## [0.0.4] - 2026-11-30
 
