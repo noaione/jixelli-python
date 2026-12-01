@@ -111,6 +111,7 @@ typedef struct jixelli_jpeg_config {
     const jixelli_jpeg_scan *scans; /* NULL = use progressive_level */
     int num_scans;
     int progressive_search; /* 0/1: run mozjpeg-style scan-script search */
+    int threads;            /* 0 = auto (capped by hardware concurrency), >= 1 caps workers */
 } jixelli_jpeg_config;
 
 /* Options for jixelli_jpeg_optimize. Zero optimise_huffman/keep_* default to
@@ -126,6 +127,7 @@ typedef struct jixelli_optimize_config {
     int keep_exif;        /* copy APP1 Exif markers */
     int keep_xmp;         /* copy APP1 XMP markers */
     int keep_comments;    /* copy COM markers */
+    int threads;          /* 0 = auto (capped by hardware concurrency), >= 1 caps workers */
 } jixelli_optimize_config;
 
 typedef struct jixelli_jpeg_result {
@@ -163,7 +165,7 @@ void jixelli_jpeg_free_result(jixelli_jpeg_result result);
 /* Maps a libjpeg-style quality (1..100) onto jpegli's butteraugli distance. */
 float jixelli_jpeg_quality_to_distance(int quality);
 
-/* Writes the encoder version (jpegli 0.1.0 + JPEG_LIB_VERSION). */
+/* Writes the encoder version (jpegli 0.2.0 + JPEG_LIB_VERSION). */
 void jixelli_jpeg_get_version(jixelli_jpeg_version *out_version);
 
 #ifdef __cplusplus

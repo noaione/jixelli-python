@@ -89,6 +89,8 @@ class JpegOptions:
     """
     progressive_search: bool = False
     """Run mozjpeg's progressive scan-script search on the quantized DCT coefficients and keep the smallest output."""
+    threads: int | None = None
+    """Worker threads for progressive_search; None or 0 is auto, 1 is serial."""
 
     def to_native(self) -> dict[str, Any]:
         """Converts the options into the dictionary the native module expects."""

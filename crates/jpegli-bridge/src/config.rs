@@ -290,6 +290,9 @@ pub struct JpegConfig {
     /// Run mozjpeg's progressive scan-script search on the quantized DCT
     /// coefficients and keep the smallest output.
     pub progressive_search: bool,
+    /// Worker threads for `progressive_search` (0 = auto, capped by hardware
+    /// concurrency; 1 = serial).
+    pub threads: usize,
 }
 
 impl JpegConfig {
@@ -329,6 +332,7 @@ impl JpegConfig {
             app_markers: None,
             scan_script: None,
             progressive_search: false,
+            threads: 0,
         }
     }
 
@@ -377,6 +381,12 @@ impl JpegConfig {
     /// Enables or disables mozjpeg's progressive scan-script search.
     pub fn with_progressive_search(mut self, enabled: bool) -> Self {
         self.progressive_search = enabled;
+        self
+    }
+
+    /// Sets the worker thread cap for `progressive_search` (0 = auto).
+    pub fn with_threads(mut self, threads: usize) -> Self {
+        self.threads = threads;
         self
     }
 
@@ -674,6 +684,7 @@ impl JpegConfig {
             scans: std::ptr::null(),
             num_scans: 0,
             progressive_search: i32::from(self.progressive_search),
+            threads: i32::try_from(self.threads).unwrap_or(i32::MAX),
         }
     }
 }
@@ -781,6 +792,9 @@ pub struct OptimizeConfig {
     pub keep_xmp: bool,
     /// Copy comments (COM).
     pub keep_comments: bool,
+    /// Worker threads for `progressive_search` (0 = auto, capped by hardware
+    /// concurrency; 1 = serial).
+    pub threads: usize,
 }
 
 impl Default for OptimizeConfig {
@@ -795,6 +809,7 @@ impl Default for OptimizeConfig {
             keep_exif: true,
             keep_xmp: true,
             keep_comments: true,
+            threads: 0,
         }
     }
 }
@@ -813,6 +828,7 @@ impl OptimizeConfig {
             keep_exif: i32::from(self.keep_exif),
             keep_xmp: i32::from(self.keep_xmp),
             keep_comments: i32::from(self.keep_comments),
+            threads: i32::try_from(self.threads).unwrap_or(i32::MAX),
         }
     }
 }

@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <thread>
 #include <vector>
 
 #include <jpeglib.h>
@@ -811,18 +812,21 @@ void restore_coeffs(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
 
 /*
  * Repacks natural-order DCT coefficients with a candidate progressive script.
- * Holds only plain structs so setjmp/longjmp never skips C++ destructors.
+ * When `backup` is non-null, allocates thread-local virtual block arrays on
+ * `dstinfo` instead of mutating `coef_arrays` so multiple trials can run in
+ * parallel. Holds only plain structs so setjmp/longjmp never skips destructors.
  */
 bool repack_coefficients(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
                          const jixelli_jpeg_config *config, int smoothing_factor,
                          const MarkerBlob *markers, const jpeg_scan_info *scans, int num_scans,
                          unsigned char **out_buf, unsigned long *out_size,
-                         jixelli_jpeg_result *err_result)
+                         jixelli_jpeg_result *err_result, const CoeffBackup *backup = nullptr)
 {
     unsigned char *volatile trial_buf = nullptr;
     unsigned long volatile trial_size = 0;
     struct jpeg_compress_struct dstinfo;
     jpeg_scan_info scan_infos[JIXELLI_JPEG_MAX_SCANS];
+    jvirt_barray_ptr local_coeffs[4] = {};
     JixelliErrorManager jerr;
     std::memset(&dstinfo, 0, sizeof(dstinfo));
     std::memset(&jerr, 0, sizeof(jerr));
@@ -865,6 +869,33 @@ bool repack_coefficients(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
     }
     jpegli_set_progressive_level(&dstinfo, config->progressive_level);
 
+    if (backup != nullptr)
+    {
+        const int ncomps = dinfo->num_components;
+        if (ncomps < 1 || ncomps > 4 || backup->planes.size() != static_cast<size_t>(ncomps))
+        {
+            jpegli_destroy_compress(&dstinfo);
+            fail(err_result, JIXELLI_ERR_BAD_INPUT, "Invalid component count for coeff backup");
+            return false;
+        }
+        for (int c = 0; c < ncomps; ++c)
+        {
+            const JDIMENSION w = backup->widths[c];
+            const JDIMENSION h = backup->heights[c];
+            local_coeffs[c] = (*dstinfo.mem->request_virt_barray)(
+                reinterpret_cast<j_common_ptr>(&dstinfo), JPOOL_IMAGE, FALSE, w, h, h);
+            const size_t row_elems = static_cast<size_t>(w) * DCTSIZE2;
+            for (JDIMENSION by = 0; by < h; ++by)
+            {
+                JBLOCKARRAY row = (*dstinfo.mem->access_virt_barray)(
+                    reinterpret_cast<j_common_ptr>(&dstinfo), local_coeffs[c], by, 1, TRUE);
+                std::memcpy(&row[0][0][0], &backup->planes[c][static_cast<size_t>(by) * row_elems],
+                            row_elems * sizeof(JCOEF));
+            }
+        }
+        coef_arrays = local_coeffs;
+    }
+
     jpegli_write_coefficients(&dstinfo, coef_arrays);
     if (markers != nullptr)
     {
@@ -891,6 +922,27 @@ bool repack_coefficients(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
     return true;
 }
 
+struct TrialResult {
+    SearchKey key;
+    unsigned char *buf = nullptr;
+    unsigned long size = 0;
+    bool ok = false;
+    bool cached = false;
+    jixelli_jpeg_result err = {};
+};
+
+void discard_trials(std::vector<TrialResult> &trials)
+{
+    for (TrialResult &t : trials)
+    {
+        if (t.buf != nullptr)
+        {
+            std::free(t.buf);
+            t.buf = nullptr;
+        }
+    }
+}
+
 bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
                         const jixelli_jpeg_config *config, int smoothing_factor,
                         const MarkerBlob *markers, unsigned char **best_buf,
@@ -901,7 +953,16 @@ bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
     std::vector<std::pair<SearchKey, unsigned long>> cache;
     cache.reserve(24);
 
-    auto eval = [&](const SearchKey &key, unsigned long *out_cost) -> bool {
+    const unsigned int hw_raw = std::thread::hardware_concurrency();
+    const size_t hw_threads = hw_raw > 0 ? static_cast<size_t>(hw_raw) : 1;
+    const size_t thread_limit =
+        config->threads > 0 ? std::min(hw_threads, static_cast<size_t>(config->threads))
+                            : hw_threads;
+    const size_t total_pixels =
+        static_cast<size_t>(dinfo->image_width) * static_cast<size_t>(dinfo->image_height);
+    const size_t max_workers = (total_pixels >= 65536) ? std::min<size_t>(thread_limit, 4) : 1;
+
+    auto find_cached = [&](const SearchKey &key, unsigned long *out_cost) -> bool {
         for (const auto &entry : cache)
         {
             if (entry.first == key)
@@ -910,54 +971,178 @@ bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
                 return true;
             }
         }
+        return false;
+    };
 
-        jpeg_scan_info scans[JIXELLI_JPEG_MAX_SCANS];
-        const int num_scans = build_mozjpeg_script(ncomps, key, scans);
-        restore_coeffs(dinfo, coef_arrays, backup);
-
-        unsigned char *trial_buf = nullptr;
-        unsigned long trial_size = 0;
-        if (!repack_coefficients(dinfo, coef_arrays, config, smoothing_factor, markers, scans,
-                                 num_scans, &trial_buf, &trial_size, err_result))
+    /* Evaluates a batch of independent SearchKeys in parallel (slot 0 reuses
+     * dinfo's virtual arrays on the calling thread; worker threads build
+     * isolated arrays from `backup`). */
+    auto eval_batch = [&](const std::vector<SearchKey> &keys, std::vector<TrialResult> *out) {
+        out->assign(keys.size(), TrialResult{});
+        std::vector<size_t> todo;
+        todo.reserve(keys.size());
+        for (size_t i = 0; i < keys.size(); ++i)
         {
+            (*out)[i].key = keys[i];
+            unsigned long cached_cost = 0;
+            if (find_cached(keys[i], &cached_cost))
+            {
+                (*out)[i].size = cached_cost;
+                (*out)[i].ok = true;
+                (*out)[i].cached = true;
+            }
+            else
+            {
+                todo.push_back(i);
+            }
+        }
+        if (todo.empty())
+        {
+            return;
+        }
+        if (todo.size() == 1 || max_workers <= 1)
+        {
+            for (const size_t idx : todo)
+            {
+                TrialResult &t = (*out)[idx];
+                jpeg_scan_info scans[JIXELLI_JPEG_MAX_SCANS];
+                const int num_scans = build_mozjpeg_script(ncomps, t.key, scans);
+                restore_coeffs(dinfo, coef_arrays, backup);
+                t.ok = repack_coefficients(dinfo, coef_arrays, config, smoothing_factor, markers,
+                                           scans, num_scans, &t.buf, &t.size, &t.err);
+            }
+            return;
+        }
+
+        for (size_t chunk_start = 0; chunk_start < todo.size(); chunk_start += max_workers)
+        {
+            const size_t chunk_end = std::min(todo.size(), chunk_start + max_workers);
+            std::vector<std::thread> workers;
+            workers.reserve(chunk_end - chunk_start - 1);
+            for (size_t pos = chunk_start + 1; pos < chunk_end; ++pos)
+            {
+                const size_t target_idx = todo[pos];
+                workers.emplace_back([&, target_idx]() {
+                    TrialResult &t = (*out)[target_idx];
+                    jpeg_scan_info scans[JIXELLI_JPEG_MAX_SCANS];
+                    const int num_scans = build_mozjpeg_script(ncomps, t.key, scans);
+                    t.ok = repack_coefficients(dinfo, nullptr, config, smoothing_factor, markers,
+                                               scans, num_scans, &t.buf, &t.size, &t.err, &backup);
+                });
+            }
+            {
+                TrialResult &t0 = (*out)[todo[chunk_start]];
+                jpeg_scan_info scans[JIXELLI_JPEG_MAX_SCANS];
+                const int num_scans = build_mozjpeg_script(ncomps, t0.key, scans);
+                restore_coeffs(dinfo, coef_arrays, backup);
+                t0.ok = repack_coefficients(dinfo, coef_arrays, config, smoothing_factor, markers,
+                                            scans, num_scans, &t0.buf, &t0.size, &t0.err);
+            }
+            for (std::thread &worker : workers)
+            {
+                worker.join();
+            }
+        }
+    };
+
+    /* Commits one trial result in exact sequential order so cache, best_buf,
+     * and tie-breaking are bit-identical to single-threaded evaluation. */
+    auto commit_trial = [&](TrialResult &t, std::vector<TrialResult> &batch,
+                            unsigned long *out_cost) -> bool {
+        if (!t.ok)
+        {
+            *err_result = t.err;
+            discard_trials(batch);
             return false;
         }
+        if (!t.cached)
+        {
+            cache.push_back({t.key, t.size});
+            if (t.size < *best_size)
+            {
+                std::free(*best_buf);
+                *best_buf = t.buf;
+                *best_size = t.size;
+            }
+            else
+            {
+                std::free(t.buf);
+            }
+            t.buf = nullptr;
+        }
+        *out_cost = t.size;
+        return true;
+    };
 
-        cache.push_back({key, trial_size});
-        if (trial_size < *best_size)
+    auto pick_al_depth = [&](int max_al, int al_luma_fixed, int split_luma_fixed, bool for_chroma,
+                             int *best_al) -> bool {
+        *best_al = 0;
+        unsigned long best_phase_cost = 0;
+        int al = 0;
+        while (al <= max_al)
         {
-            std::free(*best_buf);
-            *best_buf = trial_buf;
-            *best_size = trial_size;
+            std::vector<SearchKey> keys;
+            for (size_t k = 0; k < max_workers && al + static_cast<int>(k) <= max_al; ++k)
+            {
+                const int cand_al = al + static_cast<int>(k);
+                keys.push_back(for_chroma ? SearchKey{kDcAllInterleaved, al_luma_fixed,
+                                                      split_luma_fixed, cand_al, 2}
+                                          : SearchKey{kDcAllInterleaved, cand_al, 2, 0, 0});
+            }
+            std::vector<TrialResult> results;
+            eval_batch(keys, &results);
+            bool stopped = false;
+            for (size_t k = 0; k < results.size(); ++k)
+            {
+                unsigned long cost = 0;
+                if (!commit_trial(results[k], results, &cost))
+                {
+                    return false;
+                }
+                if (al + static_cast<int>(k) == 0)
+                {
+                    best_phase_cost = cost;
+                }
+                else if (cost < best_phase_cost)
+                {
+                    best_phase_cost = cost;
+                    *best_al = al + static_cast<int>(k);
+                }
+                else
+                {
+                    stopped = true;
+                    break;
+                }
+            }
+            discard_trials(results);
+            if (stopped)
+            {
+                break;
+            }
+            al += static_cast<int>(keys.size());
         }
-        else
-        {
-            std::free(trial_buf);
-        }
-        *out_cost = trial_size;
         return true;
     };
 
     auto pick_split = [&](DcMode dc_mode, int al_luma, int split_luma, int al_chroma,
                           bool for_chroma, int *best_split) -> bool {
-        auto eval_split = [&](int split_idx, unsigned long *cost) -> bool {
-            const SearchKey key =
-                for_chroma ? SearchKey{dc_mode, al_luma, split_luma, al_chroma, split_idx}
-                           : SearchKey{dc_mode, al_luma, split_idx, 0, 0};
-            return eval(key, cost);
+        auto make_key = [&](int split_idx) -> SearchKey {
+            return for_chroma ? SearchKey{dc_mode, al_luma, split_luma, al_chroma, split_idx}
+                              : SearchKey{dc_mode, al_luma, split_idx, 0, 0};
         };
 
+        std::vector<TrialResult> wave1;
+        eval_batch({make_key(0), make_key(1), make_key(2)}, &wave1);
         unsigned long best_cost = 0;
-        if (!eval_split(0, &best_cost))
+        if (!commit_trial(wave1[0], wave1, &best_cost))
         {
             return false;
         }
         *best_split = 0;
-
         for (int idx = 1; idx <= 2; ++idx)
         {
             unsigned long cost = 0;
-            if (!eval_split(idx, &cost))
+            if (!commit_trial(wave1[static_cast<size_t>(idx)], wave1, &cost))
             {
                 return false;
             }
@@ -973,8 +1158,54 @@ bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
             return true;
         }
 
+        if (max_workers >= 3)
+        {
+            std::vector<TrialResult> wave2;
+            eval_batch({make_key(3), make_key(4), make_key(5)}, &wave2);
+            unsigned long cost = 0;
+            if (!commit_trial(wave2[0], wave2, &cost))
+            {
+                return false;
+            }
+            if (cost < best_cost)
+            {
+                best_cost = cost;
+                *best_split = 3;
+            }
+            if (*best_split != 2)
+            {
+                discard_trials(wave2);
+                return true;
+            }
+            if (!commit_trial(wave2[1], wave2, &cost))
+            {
+                return false;
+            }
+            if (cost < best_cost)
+            {
+                best_cost = cost;
+                *best_split = 4;
+            }
+            if (*best_split != 4)
+            {
+                discard_trials(wave2);
+                return true;
+            }
+            if (!commit_trial(wave2[2], wave2, &cost))
+            {
+                return false;
+            }
+            if (cost < best_cost)
+            {
+                *best_split = 5;
+            }
+            return true;
+        }
+
+        std::vector<TrialResult> wave3;
+        eval_batch({make_key(3)}, &wave3);
         unsigned long cost = 0;
-        if (!eval_split(3, &cost))
+        if (!commit_trial(wave3[0], wave3, &cost))
         {
             return false;
         }
@@ -988,7 +1219,16 @@ bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
             return true;
         }
 
-        if (!eval_split(4, &cost))
+        std::vector<TrialResult> wave4;
+        if (max_workers >= 2)
+        {
+            eval_batch({make_key(4), make_key(5)}, &wave4);
+        }
+        else
+        {
+            eval_batch({make_key(4)}, &wave4);
+        }
+        if (!commit_trial(wave4[0], wave4, &cost))
         {
             return false;
         }
@@ -999,10 +1239,25 @@ bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
         }
         if (*best_split != 4)
         {
+            discard_trials(wave4);
+            return true;
+        }
+        if (wave4.size() > 1)
+        {
+            if (!commit_trial(wave4[1], wave4, &cost))
+            {
+                return false;
+            }
+            if (cost < best_cost)
+            {
+                *best_split = 5;
+            }
             return true;
         }
 
-        if (!eval_split(5, &cost))
+        std::vector<TrialResult> wave5;
+        eval_batch({make_key(5)}, &wave5);
+        if (!commit_trial(wave5[0], wave5, &cost))
         {
             return false;
         }
@@ -1015,27 +1270,9 @@ bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
 
     /* Phase 1: luma successive approximation depth (0..=3, split at 8). */
     int best_al_luma = 0;
-    unsigned long best_phase_cost = 0;
-    if (!eval({kDcAllInterleaved, 0, 2, 0, 0}, &best_phase_cost))
+    if (!pick_al_depth(kAlMaxLuma, 0, 0, false, &best_al_luma))
     {
         return false;
-    }
-    for (int al = 1; al <= kAlMaxLuma; ++al)
-    {
-        unsigned long cost = 0;
-        if (!eval({kDcAllInterleaved, al, 2, 0, 0}, &cost))
-        {
-            return false;
-        }
-        if (cost < best_phase_cost)
-        {
-            best_phase_cost = cost;
-            best_al_luma = al;
-        }
-        else
-        {
-            break;
-        }
     }
 
     /* Phase 2: luma frequency split at best_al_luma. */
@@ -1052,26 +1289,9 @@ bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
 
     /* Phase 3: chroma successive approximation depth (0..=2, split at 8). */
     int best_al_chroma = 0;
-    if (!eval({kDcAllInterleaved, best_al_luma, best_split_luma, 0, 2}, &best_phase_cost))
+    if (!pick_al_depth(kAlMaxChroma, best_al_luma, best_split_luma, true, &best_al_chroma))
     {
         return false;
-    }
-    for (int al = 1; al <= kAlMaxChroma; ++al)
-    {
-        unsigned long cost = 0;
-        if (!eval({kDcAllInterleaved, best_al_luma, best_split_luma, al, 2}, &cost))
-        {
-            return false;
-        }
-        if (cost < best_phase_cost)
-        {
-            best_phase_cost = cost;
-            best_al_chroma = al;
-        }
-        else
-        {
-            break;
-        }
     }
 
     /* Phase 4: chroma frequency split at best_al_chroma. */
@@ -1083,15 +1303,17 @@ bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
     }
 
     /* Phase 5: compare DC scan interleavings on the winning AC script. */
+    std::vector<TrialResult> dc_wave;
+    eval_batch(
+        {{kDcLumaChromaPaired, best_al_luma, best_split_luma, best_al_chroma, best_split_chroma},
+         {kDcAllSeparate, best_al_luma, best_split_luma, best_al_chroma, best_split_chroma}},
+        &dc_wave);
     unsigned long dc_cost = 0;
-    if (!eval(
-            {kDcLumaChromaPaired, best_al_luma, best_split_luma, best_al_chroma, best_split_chroma},
-            &dc_cost))
+    if (!commit_trial(dc_wave[0], dc_wave, &dc_cost))
     {
         return false;
     }
-    if (!eval({kDcAllSeparate, best_al_luma, best_split_luma, best_al_chroma, best_split_chroma},
-              &dc_cost))
+    if (!commit_trial(dc_wave[1], dc_wave, &dc_cost))
     {
         return false;
     }
@@ -1488,7 +1710,7 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
 extern "C" jixelli_jpeg_result jixelli_jpeg_optimize(const unsigned char *data, size_t size,
                                                      const jixelli_optimize_config *options)
 {
-    const jixelli_optimize_config defaults = {1, 2, nullptr, 0, 1, 0, 1, 1, 1, 1};
+    const jixelli_optimize_config defaults = {1, 2, nullptr, 0, 1, 0, 1, 1, 1, 1, 0};
     if (options == nullptr)
     {
         options = &defaults;
@@ -1548,6 +1770,7 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_optimize(const unsigned char *data, 
     config.progressive_level = options->progressive_level;
     config.write_jfif = -1;
     config.density_unit = -1;
+    config.threads = options->threads;
 
     unsigned char *best_buf = nullptr;
     unsigned long best_size = static_cast<unsigned long>(-1);
@@ -1638,7 +1861,7 @@ extern "C" void jixelli_jpeg_get_version(jixelli_jpeg_version *out_version)
     }
     /* Keep in sync with lib/CMakeLists.txt (JPEGLI_MAJOR/MINOR/PATCH_VERSION). */
     out_version->major = 0;
-    out_version->minor = 1;
+    out_version->minor = 2;
     out_version->patch = 0;
     out_version->libjpeg_version = JPEG_LIB_VERSION;
 }

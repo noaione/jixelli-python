@@ -76,6 +76,19 @@ def test_search_is_deterministic() -> None:
     assert first == second
 
 
+def test_search_threads_match_serial() -> None:
+    # 256x256 meets the parallel threshold (65536 pixels) in the bridge.
+    pixels = smooth_rgb_image(256, 256)
+    for quality in (90, 70):
+        serial = jixelli.encode_jpeg(pixels, 256, 256, quality=quality, progressive_search=True, threads=1)
+        two = jixelli.encode_jpeg(pixels, 256, 256, quality=quality, progressive_search=True, threads=2)
+        auto_zero = jixelli.encode_jpeg(pixels, 256, 256, quality=quality, progressive_search=True, threads=0)
+        auto_none = jixelli.encode_jpeg(pixels, 256, 256, quality=quality, progressive_search=True, threads=None)
+        assert two == serial
+        assert auto_zero == serial
+        assert auto_none == serial
+
+
 def test_search_preserves_markers_and_non_ycbcr() -> None:
     profile = bytes(range(256)) * 2
     searched = jixelli.encode_jpeg(

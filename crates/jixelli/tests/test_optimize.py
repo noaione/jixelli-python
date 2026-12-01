@@ -236,3 +236,16 @@ def test_jpeg_options_object() -> None:
     source = jpeg_bytes(image, quality=88)
     options = jixelli.JpegOptimizeOptions(keep_comments=False)
     assert Image.open(io.BytesIO(options.optimize(source))).tobytes() == Image.open(io.BytesIO(source)).tobytes()
+
+
+def test_jpeg_optimize_threads_match_serial() -> None:
+    image = Image.frombytes("RGB", (256, 256), smooth_rgb_image(256, 256))
+    source = jpeg_bytes(image, quality=90)
+    serial = jixelli.optimize_jpeg(source, threads=1)
+    two = jixelli.optimize_jpeg(source, threads=2)
+    auto_zero = jixelli.optimize_jpeg(source, threads=0)
+    auto_none = jixelli.optimize_jpeg(source, threads=None)
+    assert two == serial
+    assert auto_zero == serial
+    assert auto_none == serial
+    assert len(serial) <= len(source)

@@ -80,6 +80,7 @@ result yields exactly the same pixels.
 | `keep_exif` | `True` | Copy the Exif payload (APP1 `Exif`). |
 | `keep_xmp` | `True` | Copy the XMP payload (APP1 XMP). |
 | `keep_comments` | `True` | Copy the COM comments. |
+| `threads` | none | Worker threads for `progressive_search`; `None` or `0` is auto, `1` is serial. |
 
 Notes:
 

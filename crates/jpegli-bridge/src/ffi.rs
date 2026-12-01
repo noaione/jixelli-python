@@ -77,6 +77,7 @@ pub(crate) struct OptimizeConfig {
     pub keep_exif: c_int,
     pub keep_xmp: c_int,
     pub keep_comments: c_int,
+    pub threads: c_int,
 }
 
 impl Default for OptimizeConfig {
@@ -92,6 +93,7 @@ impl Default for OptimizeConfig {
             keep_exif: 1,
             keep_xmp: 1,
             keep_comments: 1,
+            threads: 0,
         }
     }
 }
@@ -137,6 +139,7 @@ pub(crate) struct Config {
     pub scans: *const Scan,
     pub num_scans: c_int,
     pub progressive_search: c_int,
+    pub threads: c_int,
 }
 
 /// Result buffer returned by the bridge (mirrors jixelli_jpeg_result).

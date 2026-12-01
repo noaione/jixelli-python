@@ -302,6 +302,7 @@ set. With none, quality 90 is used.
 | `progressive_level` | int | `2` | 0 sequential, 1/2 progressive scan scripts |
 | `scan_script` | list | none | custom progressive script: `(components, ss, se, ah, al)` tuples |
 | `progressive_search` | bool | `False` | run mozjpeg's progressive scan-script search on the quantized DCT coefficients |
+| `threads` | int | auto | worker threads for `progressive_search`; `None` or `0` uses up to 4 cores, `1` is serial |
 | `optimize_coding` | bool | `True` | Huffman optimisation; `False` needs `progressive_level=0` |
 | `rgb` | bool | `False` | keep RGB colours (no YCbCr); needs RGB input and 4:4:4 |
 | `yuv` | bool | `False` | stay in YCbCr at quality 100; without it jpegli writes an RGB JPEG at `quality=100` with RGB input; cannot be combined with `rgb` |

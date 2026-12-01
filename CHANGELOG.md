@@ -6,7 +6,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Nothing yet!
+### Added
+
+- **JPEG `threads`:** `encode_jpeg` / `JpegOptions` and `optimize_jpeg` / `JpegOptimizeOptions` now accept `threads` (`None` or `0` for auto, `1` for serial) to cap worker threads used when `progressive_search` evaluates scan scripts in parallel, producing bit-identical output faster on multi-core CPUs.
 
 ## [0.0.4] - 2026-11-30
 

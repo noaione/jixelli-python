@@ -19,6 +19,7 @@ const OPTIMIZE_KEYS: &[&str] = &[
     "keep_exif",
     "keep_xmp",
     "keep_comments",
+    "threads",
 ];
 
 fn parse_scan_script(value: &Bound<'_, PyAny>) -> PyResult<Vec<Scan>> {
@@ -81,6 +82,9 @@ fn build_config(options_dict: &Bound<'_, PyDict>) -> PyResult<OptimizeConfig> {
     }
     if let Some(value) = options::bool_opt(options_dict, "keep_comments")? {
         config.keep_comments = value;
+    }
+    if let Some(value) = options::usize_opt(options_dict, "threads")? {
+        config.threads = value;
     }
     Ok(config)
 }

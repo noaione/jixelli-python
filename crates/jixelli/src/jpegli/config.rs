@@ -41,6 +41,7 @@ const JPEG_KEYS: &[&str] = &[
     "app_markers",
     "scan_script",
     "progressive_search",
+    "threads",
 ];
 
 pub(crate) const SUBSAMPLING_CHOICES: &[(&str, Subsampling)] = &[
@@ -159,6 +160,9 @@ impl JpegSettings {
 
         if let Some(value) = options::bool_opt(options_dict, "progressive_search")? {
             config.progressive_search = value;
+        }
+        if let Some(value) = options::usize_opt(options_dict, "threads")? {
+            config.threads = value;
         }
         if config.progressive_search {
             if config.scan_script.is_some() {
