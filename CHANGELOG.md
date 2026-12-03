@@ -60,6 +60,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   writes the empty stream used by ExifTool.
 - `metagambar` reads TIFF SubIFD arrays and updates their strip and tile offsets
   when rewriting classic TIFF metadata.
+- `metagambar` streams large TIFF image data during metadata rewrites and
+  reads BigTIFF directories at 64-bit offsets.
 - TIFF IPTC edits also update IPTC stored inside an existing Photoshop resource.
 - `metagambar` reads the background, loop count and duration of animated WebP.
 - `metagambar` prints floating point values and `Megapixels` the way ExifTool
