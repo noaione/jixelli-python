@@ -39,6 +39,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `metagambar` reads PNG and APNG metadata and edits PNG text, EXIF, XMP,
   IPTC and ICC blocks without re-encoding image data.
 - `metagambar` reads metadata from BMP, DIB, ICO, CUR and PCX images.
+- `metagambar` edits PNG density, modification time, gamma, sRGB intent and ICC profile names.
 - `metagambar` rewrites legacy EXIF, APP1, XMP and ICC raw profiles in PNG.
 - `metagambar` reads typed OpenEXR header attributes and embedded EXIF and XMP.
 - `metagambar` reads BPG, PGF and Radiance HDR metadata, including embedded BPG and PGF blocks.
