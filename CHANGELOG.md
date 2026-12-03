@@ -27,6 +27,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
   the toolkit name it writes.
 - `metagambar` reads and rewrites XMP sidecar files through `read` and
   `rewrite`, and `create_sidecar` writes a new one.
+- `metagambar` reads an IPTC integer dataset longer than eight bytes as text
+  when it is printable, as ExifTool does.
+- `metagambar` reads AFCP, FotoStation and PhotoMechanic JPEG trailers, with
+  their IPTC as `IPTC2`, `IPTC3`, ..., and writes an AFCP trailer again at its
+  new offset when the header changes size.
 - `metagambar` reads the MPF index from JPEG APP2 as `Group::Mpf`, with the
   first large thumbnail as `PreviewImage`.
 - `metagambar` copies data after the JPEG end-of-image marker instead of
