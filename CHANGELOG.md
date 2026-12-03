@@ -38,6 +38,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
   while copying image chunks verbatim.
 - `metagambar` reads PNG and APNG metadata and edits PNG text, EXIF, XMP,
   IPTC and ICC blocks without re-encoding image data.
+- `metagambar` reads metadata from BMP, DIB, ICO, CUR and PCX images.
 - `metagambar` reads and edits JPEG XR metadata, preserving the coded image and alpha streams.
 - `metagambar` reads and edits JNG and MNG metadata, preserving coded image chunks.
 - `metagambar` reads and edits FLIF EXIF, XMP and ICC metadata.
