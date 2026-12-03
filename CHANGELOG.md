@@ -40,6 +40,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   IPTC and ICC blocks without re-encoding image data.
 - `metagambar` reads GIF metadata and edits comments, XMP and ICC extensions
   while preserving GIF image and animation blocks.
+- `metagambar` reads JPEG 2000 and JPEG XL codestream headers, edits metadata
+  in both boxed formats, and can wrap a JPEG XL codestream when requested.
 - `metagambar` prints floating point values and `Megapixels` the way ExifTool
   does (`%.15g`, and six decimals below 0.001).
 - `metagambar` reads an IPTC integer dataset longer than eight bytes as text
