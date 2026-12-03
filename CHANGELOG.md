@@ -27,6 +27,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
   the toolkit name it writes.
 - `metagambar` reads and rewrites XMP sidecar files through `read` and
   `rewrite`, and `create_sidecar` writes a new one.
+- `metagambar` reads TIFF and BigTIFF files, with the XMP, IPTC, Photoshop
+  resources and ICC profile stored in IFD0, and prints `SubfileType`,
+  `PhotometricInterpretation`, `PlanarConfiguration` and `Predictor`.
+- `metagambar` prints floating point values and `Megapixels` the way ExifTool
+  does (`%.15g`, and six decimals below 0.001).
 - `metagambar` reads an IPTC integer dataset longer than eight bytes as text
   when it is printable, as ExifTool does.
 - `metagambar` reads AFCP, FotoStation and PhotoMechanic JPEG trailers, with
