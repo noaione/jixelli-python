@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The `metagambar` Rust crate reads JPEG and EXIF metadata and edits standard
+  EXIF tags in JPEG files.
+
 ### Build
 
 - **JXL**: Bump jixel to 0.5.15
