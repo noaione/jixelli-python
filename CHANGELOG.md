@@ -55,6 +55,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `metagambar` reads AFCP, FotoStation and PhotoMechanic JPEG trailers, with
   their IPTC as `IPTC2`, `IPTC3`, ..., and writes an AFCP trailer again at its
   new offset when the header changes size.
+- `metagambar` edits IPTC in AFCP and FotoStation JPEG trailers, reads AFCP
+  thumbnails and previews, and can delete JPEG trailer data with `Trailer:All`.
 - `metagambar` reads the MPF index from JPEG APP2 as `Group::Mpf`, with the
   first large thumbnail as `PreviewImage`.
 - `metagambar` copies data after the JPEG end-of-image marker instead of
