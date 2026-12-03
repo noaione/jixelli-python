@@ -22,6 +22,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `metagambar` reads XMP from JPEG APP1, including UTF-16 packets, extended
   XMP, lists and structures (`Value::Struct`), and `Tag::location` names the
   family 1 group such as `XMP-dc`.
+- `metagambar` sets and removes XMP properties in JPEG files, including lists,
+  lang-alt languages and extended XMP, and `WriteOptions::xmp_toolkit` sets
+  the toolkit name it writes.
 
 ### Build
 
