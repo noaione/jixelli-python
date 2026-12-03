@@ -25,6 +25,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `metagambar` sets and removes XMP properties in JPEG files, including lists,
   lang-alt languages and extended XMP, and `WriteOptions::xmp_toolkit` sets
   the toolkit name it writes.
+- `metagambar` reads and rewrites XMP sidecar files through `read` and
+  `rewrite`, and `create_sidecar` writes a new one.
+- `metagambar` converts XMP `ShutterSpeedValue`, `ApertureValue` and
+  `MaxApertureValue` from APEX units and prints exposure times as fractions.
 
 ### Build
 
