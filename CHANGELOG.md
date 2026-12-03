@@ -38,6 +38,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
   while copying image chunks verbatim.
 - `metagambar` reads PNG and APNG metadata and edits PNG text, EXIF, XMP,
   IPTC and ICC blocks without re-encoding image data.
+- `metagambar` reads PBM, PGM and PPM metadata and edits Netpbm comments.
 - `metagambar` reads GIF metadata and edits comments, XMP and ICC extensions
   while preserving GIF image and animation blocks.
 - `metagambar` reads JPEG 2000 and JPEG XL codestream headers, edits metadata
@@ -58,7 +59,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
   image resources.
 - Removing the last XMP property from a Brotli-compressed JPEG XL packet
   writes the empty stream used by ExifTool.
-- `metagambar` reads TIFF SubIFD arrays and updates their strip and tile offsets
+- `metagambar` reads TIFF SubIFD arrays and chains and updates their strip and tile offsets
   when rewriting classic TIFF metadata.
 - `metagambar` streams large TIFF image data during metadata rewrites and
   reads BigTIFF directories at 64-bit offsets.
