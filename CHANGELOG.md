@@ -16,6 +16,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
   APP13 segment when needed, and builds the IPTC date/time composites.
 - `metagambar` reads ICC profiles from JPEG APP2, including the header,
   measurement and viewing conditions and localized descriptions.
+- `metagambar` embeds, replaces and deletes the `ICC_Profile` block in JPEG
+  files, and `WriteReport::warnings` reports write warnings such as the ICC
+  deletion warning.
 
 ### Build
 
