@@ -60,6 +60,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `metagambar` edits IPTC in AFCP and FotoStation JPEG trailers, reads AFCP
   thumbnails and previews, and can delete JPEG trailer data with `Trailer:All`.
 - `metagambar` reads Vivo JPEG trailer JSON and HDR previews.
+- `metagambar` reads Samsung JPEG trailer media, repairs QDIO audio offsets,
+  and follows compound trailer boundaries through MIE and Canon VRD blocks.
 - `metagambar` reads the MPF index from JPEG APP2 as `Group::Mpf`, with the
   first large thumbnail as `PreviewImage`.
 - `metagambar` copies data after the JPEG end-of-image marker instead of
