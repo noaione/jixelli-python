@@ -56,6 +56,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   image resources.
 - Removing the last XMP property from a Brotli-compressed JPEG XL packet
   writes the empty stream used by ExifTool.
+- `metagambar` reads TIFF SubIFD arrays and updates their strip and tile offsets
+  when rewriting classic TIFF metadata.
 - `metagambar` prints floating point values and `Megapixels` the way ExifTool
   does (`%.15g`, and six decimals below 0.001).
 - `metagambar` reads an IPTC integer dataset longer than eight bytes as text
