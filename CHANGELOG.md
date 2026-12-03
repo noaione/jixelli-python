@@ -42,6 +42,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `metagambar` edits PNG density, modification time, gamma, sRGB intent and ICC profile names.
 - `metagambar` rewrites legacy EXIF, APP1, XMP and ICC raw profiles in PNG.
 - `metagambar` reads headers in Digital Picture Exchange files and embedded metadata in ImageMagick MIFF.
+- `metagambar` reads WordPerfect Graphics records and physical dimensions.
 - `metagambar` reads XISF headers and extracts their XML and inline data.
 - `metagambar` reads the image properties and embedded metadata of GIMP XCF files.
 - `metagambar` reads typed OpenEXR header attributes and embedded EXIF and XMP.
