@@ -52,6 +52,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   rewriting metadata.
 - `metagambar` reads HEIF and AVIF codec and color descriptors for the
   primary image item.
+- `metagambar` reads ICC, EXIF, XMP and Pascal-string names in Photoshop
+  image resources.
 - `metagambar` prints floating point values and `Megapixels` the way ExifTool
   does (`%.15g`, and six decimals below 0.001).
 - `metagambar` reads an IPTC integer dataset longer than eight bytes as text
