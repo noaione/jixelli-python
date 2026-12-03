@@ -32,6 +32,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   `PhotometricInterpretation`, `PlanarConfiguration` and `Predictor`.
 - `metagambar` edits EXIF and XMP tags in TIFF files, writing the directories and
   then the image strips or tiles the way ExifTool lays them out.
+- `metagambar` edits IPTC datasets and embeds, replaces or deletes the ICC
+  profile in TIFF IFD0.
 - `metagambar` prints floating point values and `Megapixels` the way ExifTool
   does (`%.15g`, and six decimals below 0.001).
 - `metagambar` reads an IPTC integer dataset longer than eight bytes as text
