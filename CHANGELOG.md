@@ -10,6 +10,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 - The `metagambar` Rust crate reads JPEG and EXIF metadata and edits standard
   EXIF tags in JPEG files.
+- `metagambar` reads Photoshop resources and IPTC from JPEG APP13, including
+  `CurrentIPTCDigest` and the stale-digest warning.
 
 ### Build
 
