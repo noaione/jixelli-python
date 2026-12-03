@@ -3,8 +3,9 @@ resolver = "3"
 members = [
     "crates/jpegli-bridge",
     "crates/libaom-bridge",
-    "bench",
+    "crates/metagambar",
     "crates/jixelli",
+    "bench",
 ]
 
 [workspace.package]
