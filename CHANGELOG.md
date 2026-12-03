@@ -59,6 +59,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `metagambar` reads TIFF SubIFD arrays and updates their strip and tile offsets
   when rewriting classic TIFF metadata.
 - TIFF IPTC edits also update IPTC stored inside an existing Photoshop resource.
+- `metagambar` reads the background, loop count and duration of animated WebP.
 - `metagambar` prints floating point values and `Megapixels` the way ExifTool
   does (`%.15g`, and six decimals below 0.001).
 - `metagambar` reads an IPTC integer dataset longer than eight bytes as text
