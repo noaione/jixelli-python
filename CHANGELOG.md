@@ -53,6 +53,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `metagambar` reads JPEG 2000 resolution and XML tags and edits color specification and XML boxes.
 - `metagambar` reads JPEG 2000 and JPEG XL codestream headers, edits metadata
   in both boxed formats, and can wrap a JPEG XL codestream when requested.
+- `metagambar` reads AVIF HDR content light levels.
 - `metagambar` reads HEIF and AVIF item metadata, edits HEIF EXIF and XMP
   items, and rewrites EXIF, XMP and ICC blocks in SlimHEIF.
 - `metagambar` reads and edits EXIF, EXV and ICC sidecars. The new
