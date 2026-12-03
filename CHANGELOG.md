@@ -49,6 +49,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `metagambar` reads PBM, PGM and PPM metadata and edits Netpbm comments.
 - `metagambar` reads GIF metadata and edits comments, XMP and ICC extensions
   while preserving GIF image and animation blocks.
+- `metagambar` reads GeoTIFF keys and copies GeoTIFF directory and parameter blocks.
 - `metagambar` reads JPEG 2000 resolution and XML tags and edits color specification and XML boxes.
 - `metagambar` reads JPEG 2000 and JPEG XL codestream headers, edits metadata
   in both boxed formats, and can wrap a JPEG XL codestream when requested.
