@@ -46,6 +46,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   items, and rewrites EXIF, XMP and ICC blocks in SlimHEIF.
 - `metagambar` reads and edits EXIF, EXV and ICC sidecars. The new
   `create_sidecar_as` API selects the metadata-only output format.
+- `metagambar` reads SVG and INX metadata and preserves the RDF/XML layout
+  when editing a standalone RDF packet. SVG and INX writes return a refusal.
 - `metagambar` reads UTF-16 and UTF-32 XMP sidecars, recognizes leading XML
   comments, and preserves the UTF-8 BOM when rewriting a wrapperless packet.
 - `metagambar` preserves strips and tiles from later TIFF pages when
