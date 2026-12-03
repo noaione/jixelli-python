@@ -46,6 +46,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   items, and rewrites EXIF, XMP and ICC blocks in SlimHEIF.
 - `metagambar` reads and edits EXIF, EXV and ICC sidecars. The new
   `create_sidecar_as` API selects the metadata-only output format.
+- `metagambar` reads UTF-16 and UTF-32 XMP sidecars, recognizes leading XML
+  comments, and preserves the UTF-8 BOM when rewriting a wrapperless packet.
 - `metagambar` prints floating point values and `Megapixels` the way ExifTool
   does (`%.15g`, and six decimals below 0.001).
 - `metagambar` reads an IPTC integer dataset longer than eight bytes as text
