@@ -14,6 +14,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   `CurrentIPTCDigest` and the stale-digest warning.
 - `metagambar` sets and removes IPTC datasets in JPEG files, creating the
   APP13 segment when needed, and builds the IPTC date/time composites.
+- `metagambar` reads ICC profiles from JPEG APP2, including the header,
+  measurement and viewing conditions and localized descriptions.
 
 ### Build
 
