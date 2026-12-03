@@ -54,6 +54,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   primary image item.
 - `metagambar` reads ICC, EXIF, XMP and Pascal-string names in Photoshop
   image resources.
+- Removing the last XMP property from a Brotli-compressed JPEG XL packet
+  writes the empty stream used by ExifTool.
 - `metagambar` prints floating point values and `Megapixels` the way ExifTool
   does (`%.15g`, and six decimals below 0.001).
 - `metagambar` reads an IPTC integer dataset longer than eight bytes as text
