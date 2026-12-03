@@ -76,6 +76,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   and follows compound trailer boundaries through MIE and Canon VRD blocks.
 - `metagambar` reads Google JPEG trailer payloads described by XMP and reports
   truncated or missing gain-map images.
+- `metagambar` removes the JPEG MPF index with `MPF:All` and preserves the
+  secondary image bytes.
 - `metagambar` reads the MPF index from JPEG APP2 as `Group::Mpf`, with the
   first large thumbnail as `PreviewImage`.
 - `metagambar` copies data after the JPEG end-of-image marker instead of
