@@ -42,6 +42,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   while preserving GIF image and animation blocks.
 - `metagambar` reads JPEG 2000 and JPEG XL codestream headers, edits metadata
   in both boxed formats, and can wrap a JPEG XL codestream when requested.
+- `metagambar` reads HEIF and AVIF item metadata, edits HEIF EXIF and XMP
+  items, and rewrites EXIF, XMP and ICC blocks in SlimHEIF.
 - `metagambar` prints floating point values and `Megapixels` the way ExifTool
   does (`%.15g`, and six decimals below 0.001).
 - `metagambar` reads an IPTC integer dataset longer than eight bytes as text
