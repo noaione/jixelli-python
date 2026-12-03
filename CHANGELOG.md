@@ -19,6 +19,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `metagambar` embeds, replaces and deletes the `ICC_Profile` block in JPEG
   files, and `WriteReport::warnings` reports write warnings such as the ICC
   deletion warning.
+- `metagambar` reads XMP from JPEG APP1, including UTF-16 packets, extended
+  XMP, lists and structures (`Value::Struct`), and `Tag::location` names the
+  family 1 group such as `XMP-dc`.
 
 ### Build
 
