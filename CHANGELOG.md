@@ -27,6 +27,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
   the toolkit name it writes.
 - `metagambar` reads and rewrites XMP sidecar files through `read` and
   `rewrite`, and `create_sidecar` writes a new one.
+- `metagambar` reads the MPF index from JPEG APP2 as `Group::Mpf`, with the
+  first large thumbnail as `PreviewImage`.
+- `metagambar` copies data after the JPEG end-of-image marker instead of
+  refusing the edit, and refuses only edits that would move MPF images or a
+  trailer that maker notes may point into.
 - `metagambar` converts XMP `ShutterSpeedValue`, `ApertureValue` and
   `MaxApertureValue` from APEX units and prints exposure times as fractions.
 
