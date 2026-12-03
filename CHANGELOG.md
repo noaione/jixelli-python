@@ -38,6 +38,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   while copying image chunks verbatim.
 - `metagambar` reads PNG and APNG metadata and edits PNG text, EXIF, XMP,
   IPTC and ICC blocks without re-encoding image data.
+- `metagambar` reads GIF metadata and edits comments, XMP and ICC extensions
+  while preserving GIF image and animation blocks.
 - `metagambar` prints floating point values and `Megapixels` the way ExifTool
   does (`%.15g`, and six decimals below 0.001).
 - `metagambar` reads an IPTC integer dataset longer than eight bytes as text
