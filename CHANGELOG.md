@@ -160,6 +160,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` warns when an XMP resource value is not a valid URI and is
+  written as a literal.
 - `metagambar` resolves XMP `rdf:nodeID` blank nodes into the properties
   that reference them, when reading and when rewriting.
 - `metagambar` reads XMP namespaces whose URI differs from the standard one
