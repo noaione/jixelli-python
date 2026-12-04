@@ -168,6 +168,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` edits repeated metadata boxes in JPEG 2000 and JPEG XL.
+  Repeated JPEG XL EXIF can be cleared and replaced in one edit.
 - `metagambar` edits repeated WebP EXIF, XMP and ICC metadata and calculates
   the RIFF length from the chunks actually written.
 - `metagambar` edits repeated FLIF and GIF metadata blocks independently.
