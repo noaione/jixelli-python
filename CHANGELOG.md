@@ -153,8 +153,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `metagambar` reads the MPF index from JPEG APP2 as `Group::Mpf`, with the
   first large thumbnail as `PreviewImage`.
 - `metagambar` copies data after the JPEG end-of-image marker instead of
-  refusing the edit, and refuses only edits that would move MPF images or a
-  trailer that maker notes may point into.
+  refusing the edit, and refuses only edits that would move a trailer that
+  maker notes may point into or change bytes inside an MPF image.
+- `metagambar` moves the JPEG MPF image offsets with their images when an
+  edit resizes a segment after the MPF index. ExifTool copies the offsets
+  unchanged and loses the images; offsets that point outside the file are
+  still copied as they are.
 - `metagambar` converts XMP `ShutterSpeedValue`, `ApertureValue` and
   `MaxApertureValue` from APEX units and prints exposure times as fractions.
 
