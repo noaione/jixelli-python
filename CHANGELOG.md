@@ -164,6 +164,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` edits the existing XMP copy of a name given without a group
+  when EXIF or IPTC takes the edit, as ExifTool does: `Artist=new` also
+  changes an existing `XMP-tiff:Artist`, and a delete removes every copy.
+  `Rating` and `RatingPercent` are now created in XMP; EXIF only gets them
+  when it already has the tag.
 - `metagambar` names unknown XMP tags as the reference does, keeping only
   ASCII word characters, and leaves empty items in lang-alt lists where an
   entry lacks that language.
