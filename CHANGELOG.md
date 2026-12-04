@@ -16,6 +16,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
   and XMP dates with `Edit::remove_items`, as ExifTool's `-TAG+=` and
   `-TAG-=` do.
 
+- `metagambar` writes flattened XMP structure fields such as `CreatorCity`
+  or `HistoryAction` inside their structures, and repairs wrong list types
+  and tag ID case at each structure level, as ExifTool does. A name whose
+  XMP namespaces are all avoided is written in each of them.
+
 - `metagambar` shifts the alternative of a lang-alt XMP tag in the edited
   language, and an explicit `-x-default` alternative is edited alone, as in
   ExifTool. Without a language, the shift replaces the whole tag.
