@@ -168,6 +168,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` edits repeated FLIF and GIF metadata blocks independently.
+  Repeated FLIF EXIF can be cleared, and GIF XMP with a NUL in the rewritten
+  packet is refused as in ExifTool.
 - `metagambar` writes PNG files with repeated XMP, IPTC or ICC chunks
   instead of refusing them, editing each chunk as ExifTool does. Repeated
   EXIF chunks can be cleared; other EXIF edits on them are still refused,
