@@ -20,6 +20,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
   previews, and the camera's maker notes that the DNG converter kept. It
   writes EXIF, XMP, IPTC and ICC metadata in DNG files that carry only maker
   notes as private data.
+- `metagambar` reads Panasonic RW2 files, their raw-specific tags and the
+  metadata of the embedded JPEG preview; RW2 writes are refused for now.
+  EXIF prints GainControl, SubjectDistanceRange, SensitivityType and
+  FocalLengthIn35mmFormat as ExifTool does and trims trailing blanks from
+  Software.
 - `metagambar` reads Phase One IIQ files and their maker notes, EXIF
   `Rating`, and rebuilds uncompressed thumbnails and previews as
   ThumbnailTIFF and PreviewTIFF.
