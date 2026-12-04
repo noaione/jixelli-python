@@ -168,6 +168,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` edits repeated WebP EXIF, XMP and ICC metadata and calculates
+  the RIFF length from the chunks actually written.
 - `metagambar` edits repeated FLIF and GIF metadata blocks independently.
   Repeated FLIF EXIF can be cleared, and GIF XMP with a NUL in the rewritten
   packet is refused as in ExifTool.
