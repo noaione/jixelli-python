@@ -168,6 +168,13 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` writes JPEG files with more than one EXIF segment instead of
+  refusing them, editing every segment as ExifTool does. A delete of a tag
+  that only a later segment held was reported absent before.
+- `metagambar` reads and writes multi-segment EXIF in JPEG: a continuation
+  segment is joined to the one before it instead of failing to parse, and
+  EXIF over 64 KiB is split over several segments instead of failing with
+  `ExifTooLarge`, whose message now names the 4 GiB TIFF offset limit.
 - `metagambar` removes EXIF directories that a delete leaves with only
   mandatory tags, as ExifTool does, instead of keeping, for example, an
   IFD0 that holds nothing but `YCbCrPositioning`.
