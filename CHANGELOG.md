@@ -16,6 +16,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
   and XMP dates with `Edit::remove_items`, as ExifTool's `-TAG+=` and
   `-TAG-=` do.
 
+- `metagambar` shifts the alternative of a lang-alt XMP tag in the edited
+  language, and an explicit `-x-default` alternative is edited alone, as in
+  ExifTool. Without a language, the shift replaces the whole tag.
+
 - `metagambar` takes `Edit::add_items` and `Edit::remove_items` for EXIF:
   numbers and dates shift, GPS coordinates and APEX values shift in degrees
   and f-numbers as ExifTool does, and `-=` deletes or replaces a matching
