@@ -19,6 +19,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `metagambar` takes `Edit::add_items` and `Edit::remove_items` for EXIF:
   numbers and dates shift, and `-=` deletes or replaces a matching value.
 
+- `metagambar` compresses PNG and FLIF metadata with pure-Rust deflate
+  instead of the system zlib. The bytes can differ from ExifTool's; the
+  inflated content is the same.
+
 - `metagambar` reads and writes the IPTC in JPEG and TIFF MIE trailers,
   compressed or not. An IPTC edit adds it to an MIE trailer, creating the
   `Meta` group if needed, as ExifTool does.
