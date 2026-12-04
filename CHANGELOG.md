@@ -168,6 +168,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` can return nested XISF metadata alongside flattened tags.
 - `metagambar` can read all parts of a multipart OpenEXR image and reports
   which part each tag came from. OpenEXR position, exposure and time-zone
   display values now match ExifTool for the covered attributes.
