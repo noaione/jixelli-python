@@ -160,6 +160,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` names unknown XMP tags as the reference does, keeping only
+  ASCII word characters, and leaves empty items in lang-alt lists where an
+  entry lacks that language.
 - `metagambar` warns when an XMP resource value is not a valid URI and is
   written as a literal.
 - `metagambar` resolves XMP `rdf:nodeID` blank nodes into the properties
