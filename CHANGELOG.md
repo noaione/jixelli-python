@@ -160,6 +160,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` reads XMP namespaces whose URI differs from the standard one
+  only by version, warns when it fixes a URI's trailing slash, and writes the
+  fixed URI instead of refusing the edit.
 - `metagambar` joins XMP `LensSpecification` and `YCbCrSubSampling` lists
   before converting them, and prints XMP lens information as `24-70mm f/2.8`.
 - `metagambar` names fields from other namespaces in the XMP `Pantry`,
