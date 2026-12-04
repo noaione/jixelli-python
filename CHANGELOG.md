@@ -168,6 +168,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` reads TIFF trailer metadata, edits IPTC in AFCP and FotoStation
+  trailers, and relocates absolute trailer offsets when the TIFF grows or shrinks.
 - `metagambar` decodes compound-document strings using the declared Windows,
   DOS or Mac code page when ExifTool supports it.
 - `metagambar` can return nested XISF metadata alongside flattened tags.
