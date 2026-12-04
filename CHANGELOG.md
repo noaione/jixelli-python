@@ -150,6 +150,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` uses the local time zone when writing IPTC times without
+  an explicit offset. Set `WriteOptions::iptc_time_offset_minutes` for
+  deterministic writes with a fixed offset.
 - `metagambar` repairs incorrect property casing and RDF list types when
   editing simple XMP properties, and reports the repair in write warnings.
 
