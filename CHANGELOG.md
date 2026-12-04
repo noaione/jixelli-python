@@ -168,6 +168,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` edits IPTC and IPTC digests in each modern Photoshop APP13
+  record in a JPEG and preserves any legacy Photoshop APP13 records.
 - `metagambar` edits repeated metadata boxes in JPEG 2000 and JPEG XL.
   Repeated JPEG XL EXIF can be cleared and replaced in one edit.
 - `metagambar` edits repeated WebP EXIF, XMP and ICC metadata and calculates
