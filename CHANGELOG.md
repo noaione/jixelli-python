@@ -16,6 +16,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
   white-balance data in the D2Hs and the preview directories in the D2Hs and D70.
 - `metagambar` reads Sony JPEG MakerNotes from early Cyber-shot cameras and
   extracts the text blocks in SONY PIC notes.
+- `metagambar` reads DNG files: the DNG tags, the reduced-resolution
+  previews, and the camera's maker notes that the DNG converter kept. It
+  writes EXIF, XMP, IPTC and ICC metadata in DNG files that carry only maker
+  notes as private data.
+- `metagambar` reads Canon custom functions and the EOS 20D and 350D file
+  number.
 - The `metagambar` Rust crate reads JPEG and EXIF metadata and edits standard
   EXIF tags in JPEG files.
 - `metagambar` reads Photoshop resources and IPTC from JPEG APP13, including
