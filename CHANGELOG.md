@@ -150,6 +150,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` honors IPTC's UTF-8 charset declaration and uses Windows-1252
+  by default for IPTC text.
 - `metagambar` clears ExifIFD in TIFF images while preserving the image
   directories, GPS metadata, and raster bytes.
 - `metagambar` reports unknown IPTC datasets from recognized records when
