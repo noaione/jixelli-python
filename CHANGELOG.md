@@ -8,6 +8,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` takes `Edit::add_items` and `Edit::remove_items` for XMP
+  lists and single values, including the XMP copy of an IPTC name, as
+  ExifTool's `-TAG+=VALUE` and `-TAG-=VALUE` do.
+
 - `metagambar` reads and writes the IPTC in JPEG and TIFF MIE trailers,
   compressed or not. An IPTC edit adds it to an MIE trailer, creating the
   `Meta` group if needed, as ExifTool does.
