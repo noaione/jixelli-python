@@ -20,6 +20,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
   previews, and the camera's maker notes that the DNG converter kept. It
   writes EXIF, XMP, IPTC and ICC metadata in DNG files that carry only maker
   notes as private data.
+- `metagambar` reads and writes Canon CR2 files, numbers the IFDs after IFD1
+  as IFD2, IFD3 and so on, names TIFF-based RAW files by their extension, and
+  keeps unknown data after the TIFF structure when it rewrites a TIFF.
 - `metagambar` reads Canon custom functions and the EOS 20D and 350D file
   number.
 - The `metagambar` Rust crate reads JPEG and EXIF metadata and edits standard
