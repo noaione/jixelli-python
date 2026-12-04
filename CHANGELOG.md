@@ -168,6 +168,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` reads QuickTime JPEG previews from PICT opcodes when
+  `ReadOptions::unknown_tags` is enabled, including version 2 files with
+  a 512-byte header.
 - `metagambar` reads TIFF trailer metadata, edits IPTC in AFCP and FotoStation
   trailers, and relocates absolute trailer offsets when the TIFF grows or shrinks.
 - `metagambar` decodes compound-document strings using the declared Windows,
