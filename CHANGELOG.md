@@ -168,6 +168,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` removes EXIF directories that a delete leaves with only
+  mandatory tags, as ExifTool does, instead of keeping, for example, an
+  IFD0 that holds nothing but `YCbCrPositioning`.
 - `metagambar` decodes JIS-encoded EXIF `UserComment` and GPS text, guesses
   the byte order of UTF-16 comments without a byte order mark, and reads a
   comment with an unknown encoding header as text with ExifTool's
