@@ -160,6 +160,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` resolves XMP `rdf:nodeID` blank nodes into the properties
+  that reference them, when reading and when rewriting.
 - `metagambar` reads XMP namespaces whose URI differs from the standard one
   only by version, warns when it fixes a URI's trailing slash, and writes the
   fixed URI instead of refusing the edit.
