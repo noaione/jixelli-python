@@ -8,8 +8,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- `metagambar` reads and writes the IPTC in JPEG and TIFF MIE trailers. An
-  IPTC edit adds it to an MIE trailer's `Meta` group, as ExifTool does.
+- `metagambar` reads and writes the IPTC in JPEG and TIFF MIE trailers,
+  compressed or not. An IPTC edit adds it to an MIE trailer, creating the
+  `Meta` group if needed, as ExifTool does.
 
 - `metagambar` adds and removes single IPTC list items with
   `Edit::add_items` and `Edit::remove_items`, matching ExifTool's
