@@ -168,6 +168,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` no longer writes the EXIF copy of a PNG text name back into
+  EXIF that the same edits clear.
 - `metagambar` edits the EXIF, IPTC and XMP copies of a PNG text name
   given without a group, such as `Artist` or `Title`, as ExifTool does,
   instead of changing only the PNG text chunk.
