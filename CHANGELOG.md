@@ -8,6 +8,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` accepts IPTC display labels on writes and resolves `now`
+  in IPTC date and time fields.
 - `metagambar` can set or remove Photoshop's IPTC digest in JPEG and TIFF
   files. Set `IPTCDigest` to `new` or `old` to hash the edited or original
   IPTC block.
