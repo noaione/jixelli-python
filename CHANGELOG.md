@@ -160,6 +160,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` names fields from other namespaces in the XMP `Pantry`,
+  `ImageRegion` and region `Extensions` structures with their group, as
+  `XMP-tiff:Orientation`, and converts them like the top-level tag.
 - `metagambar` decodes XMP properties declared as base64 and exposes binary
   values as bytes.
 - `metagambar` honors IPTC's UTF-8 charset declaration and uses Windows-1252
