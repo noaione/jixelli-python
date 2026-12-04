@@ -20,6 +20,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
   previews, and the camera's maker notes that the DNG converter kept. It
   writes EXIF, XMP, IPTC and ICC metadata in DNG files that carry only maker
   notes as private data.
+- `metagambar` reads Nikon NEF files, including Nikon Capture data, and
+  builds the SubSec date composites and Nikon's AutoFocus and LensSpec. EXIF
+  CFAPattern is decoded and UserComment drops trailing blanks as ExifTool
+  does.
 - `metagambar` reads and writes Canon CR2 files, numbers the IFDs after IFD1
   as IFD2, IFD3 and so on, names TIFF-based RAW files by their extension, and
   keeps unknown data after the TIFF structure when it rewrites a TIFF.
