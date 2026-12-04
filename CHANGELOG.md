@@ -160,6 +160,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` joins XMP `LensSpecification` and `YCbCrSubSampling` lists
+  before converting them, and prints XMP lens information as `24-70mm f/2.8`.
 - `metagambar` names fields from other namespaces in the XMP `Pantry`,
   `ImageRegion` and region `Extensions` structures with their group, as
   `XMP-tiff:Orientation`, and converts them like the top-level tag.
