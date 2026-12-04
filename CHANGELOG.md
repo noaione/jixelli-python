@@ -168,6 +168,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` edits IPTC inside PNG and APNG raw Photoshop profiles and
+  preserves the other Photoshop resources.
 - `metagambar` shifts single-value IPTC numbers, dates and times with item edits.
 - `metagambar` displays PLUS media summary codes with their usage descriptions.
 - `metagambar` reads color, pixel aspect ratio, gamma and field order from
