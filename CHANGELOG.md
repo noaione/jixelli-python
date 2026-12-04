@@ -150,6 +150,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` reports unknown IPTC datasets from recognized records when
+  `ReadOptions::unknown_tags` is enabled.
 - `metagambar` uses the local time zone when writing IPTC times without
   an explicit offset. Set `WriteOptions::iptc_time_offset_minutes` for
   deterministic writes with a fixed offset.
