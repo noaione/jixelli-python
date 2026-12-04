@@ -20,6 +20,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   previews, and the camera's maker notes that the DNG converter kept. It
   writes EXIF, XMP, IPTC and ICC metadata in DNG files that carry only maker
   notes as private data.
+- `metagambar` reads Minolta MRW files: the EXIF and maker notes, and the
+  raw image dimensions, white balance and image settings segments.
 - `metagambar` reads FujiFilm RAF files: the RAF header and raw image
   directories, the EXIF in the JPEG preview, and the preview itself. EXIF
   Make, Model and Copyright drop trailing blanks as ExifTool does, and the
