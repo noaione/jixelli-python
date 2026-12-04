@@ -8,6 +8,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` adds and removes single IPTC list items with
+  `Edit::add_items` and `Edit::remove_items`, matching ExifTool's
+  `-TAG+=VALUE` and `-TAG-=VALUE`.
+
 - `metagambar` reads ICC chromaticities, coding-independent color points,
   colorant tables and metadata dictionaries. Unknown ICC elements are
   available with `ReadOptions::unknown_tags`.
