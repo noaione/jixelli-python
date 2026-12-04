@@ -171,6 +171,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `metagambar` edits the EXIF, IPTC and XMP copies of a PNG text name
   given without a group, such as `Artist` or `Title`, as ExifTool does,
   instead of changing only the PNG text chunk.
+- `metagambar` edits the XMP copy of a name without a group, such as
+  `Make`, inside a legacy `Raw profile type xmp` PNG chunk, as ExifTool does.
 - `metagambar` writes JPEG files with more than one EXIF segment instead of
   refusing them, editing every segment as ExifTool does. A delete of a tag
   that only a later segment held was reported absent before.
