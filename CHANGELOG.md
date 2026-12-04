@@ -148,6 +148,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `metagambar` converts XMP `ShutterSpeedValue`, `ApertureValue` and
   `MaxApertureValue` from APEX units and prints exposure times as fractions.
 
+### Fixed
+
+- `metagambar` repairs incorrect property casing and RDF list types when
+  editing simple XMP properties, and reports the repair in write warnings.
+
 ### Build
 
 - **JXL**: Bump jixel to 0.5.15
