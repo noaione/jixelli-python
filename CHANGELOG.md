@@ -8,6 +8,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` reads Panasonic, Olympus, Sigma, Kodak and Minolta MakerNotes
+  in JPEGs, including Olympus text metadata and nested directories.
 - The `metagambar` Rust crate reads JPEG and EXIF metadata and edits standard
   EXIF tags in JPEG files.
 - `metagambar` reads Photoshop resources and IPTC from JPEG APP13, including
