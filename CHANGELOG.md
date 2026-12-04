@@ -8,6 +8,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` can set or remove Photoshop's IPTC digest in JPEG and TIFF
+  files. Set `IPTCDigest` to `new` or `old` to hash the edited or original
+  IPTC block.
+
 - `metagambar` reads Panasonic, Olympus, Sigma, Kodak and Minolta MakerNotes
   in JPEGs, including Olympus text metadata and nested directories.
 - `metagambar` reads Pentax MakerNotes in JPEGs, including K10D exposure,
