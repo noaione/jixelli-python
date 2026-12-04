@@ -168,6 +168,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` can read all parts of a multipart OpenEXR image and reports
+  which part each tag came from. OpenEXR position, exposure and time-zone
+  display values now match ExifTool for the covered attributes.
 - `metagambar` edits IPTC inside PNG and APNG raw Photoshop profiles and
   preserves the other Photoshop resources.
 - `metagambar` shifts single-value IPTC numbers, dates and times with item edits.
