@@ -168,6 +168,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` writes PNG files with repeated XMP, IPTC or ICC chunks
+  instead of refusing them, editing each chunk as ExifTool does. Repeated
+  EXIF chunks can be cleared; other EXIF edits on them are still refused,
+  as ExifTool fails on them too.
 - `metagambar` no longer writes the EXIF copy of a PNG text name back into
   EXIF that the same edits clear.
 - `metagambar` edits the EXIF, IPTC and XMP copies of a PNG text name
