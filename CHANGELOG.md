@@ -168,6 +168,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` decodes compound-document strings using the declared Windows,
+  DOS or Mac code page when ExifTool supports it.
 - `metagambar` can return nested XISF metadata alongside flattened tags.
 - `metagambar` can read all parts of a multipart OpenEXR image and reports
   which part each tag came from. OpenEXR position, exposure and time-zone
