@@ -20,6 +20,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
   previews, and the camera's maker notes that the DNG converter kept. It
   writes EXIF, XMP, IPTC and ICC metadata in DNG files that carry only maker
   notes as private data.
+- `metagambar` reads Canon CR3 files: the EXIF, GPS and Canon maker notes
+  in Canon's box, the compressor version, the thumbnail, and the XMP.
+  The movie and track structure is not read yet.
 - `metagambar` reads Canon CRW files: the CIFF records and the Canon maker
   note tables inside them, and the XMP in a CanonVRD trailer. Canon EV
   values (FlashExposureComp and others) are now converted as ExifTool
