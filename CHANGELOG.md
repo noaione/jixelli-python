@@ -20,6 +20,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
   previews, and the camera's maker notes that the DNG converter kept. It
   writes EXIF, XMP, IPTC and ICC metadata in DNG files that carry only maker
   notes as private data.
+- `metagambar` reads FujiFilm RAF files: the RAF header and raw image
+  directories, the EXIF in the JPEG preview, and the preview itself. EXIF
+  Make, Model and Copyright drop trailing blanks as ExifTool does, and the
+  FujiFilm serial number and white balance fine tune are printed.
 - `metagambar` reads Panasonic RW2 files, their raw-specific tags and the
   metadata of the embedded JPEG preview; RW2 writes are refused for now.
   EXIF prints GainControl, SubjectDistanceRange, SensitivityType and
