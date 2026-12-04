@@ -168,6 +168,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` decodes JIS-encoded EXIF `UserComment` and GPS text, guesses
+  the byte order of UTF-16 comments without a byte order mark, and reads a
+  comment with an unknown encoding header as text with ExifTool's
+  `Invalid EXIF text encoding` warning instead of binary data.
 - `metagambar` edits the existing XMP copy of a name given without a group
   when EXIF or IPTC takes the edit, as ExifTool does: `Artist=new` also
   changes an existing `XMP-tiff:Artist`, and a delete removes every copy.
