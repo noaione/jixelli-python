@@ -150,6 +150,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` clears ExifIFD in TIFF images while preserving the image
+  directories, GPS metadata, and raster bytes.
 - `metagambar` reports unknown IPTC datasets from recognized records when
   `ReadOptions::unknown_tags` is enabled.
 - `metagambar` uses the local time zone when writing IPTC times without
