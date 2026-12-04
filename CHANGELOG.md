@@ -17,7 +17,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
   `-TAG-=` do.
 
 - `metagambar` takes `Edit::add_items` and `Edit::remove_items` for EXIF:
-  numbers and dates shift, and `-=` deletes or replaces a matching value.
+  numbers and dates shift, GPS coordinates and APEX values shift in degrees
+  and f-numbers as ExifTool does, and `-=` deletes or replaces a matching
+  value.
 
 - `metagambar` compresses PNG and FLIF metadata with pure-Rust deflate
   instead of the system zlib. The bytes can differ from ExifTool's; the
