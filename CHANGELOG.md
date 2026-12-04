@@ -168,6 +168,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` reads color, pixel aspect ratio, gamma and field order from
+  QuickTime Image File sample descriptions.
 - `metagambar` edits IPTC and IPTC digests in each modern Photoshop APP13
   record in a JPEG and preserves any legacy Photoshop APP13 records.
 - `metagambar` edits repeated metadata boxes in JPEG 2000 and JPEG XL.
