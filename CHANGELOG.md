@@ -16,6 +16,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
   and XMP dates with `Edit::remove_items`, as ExifTool's `-TAG+=` and
   `-TAG-=` do.
 
+- `metagambar` applies the remaining XMP conversions as ExifTool does: GPS
+  coordinates in degrees with N/S/E/W (IPTC Extension, DJI, Google Device),
+  Unix and PDF dates, the Nikon `ast` base64 numbers, `ColorSpace`,
+  `ExposureCompensation`, `FNumber`, Apple pixel formats and the HDR gain
+  map version. These were read as raw values before.
+
 - `metagambar` applies EXIF, ICC profile and XMP edits to the `Meta` group
   of an MIE trailer behind a JPEG or TIFF too, creating the blocks it
   lacks, as ExifTool does. Before, only IPTC was written there.
