@@ -12,6 +12,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   including images larger than the metadata budget.
 - `metagambar` writes SlimHEIF header orientation alongside the EXIF copy
   on unqualified edits. `Group::Mini` selects the header alone.
+- `metagambar` reports unreadable compressed SlimHEIF metadata and
+  preserves its bytes when rewriting the other metadata.
 - `metagambar` matches ExifTool's directory collision handling when
   reading EXIF and XMP items in HEIF.
 - `metagambar` reads and edits XMP and IPTC copies in later classic TIFF
