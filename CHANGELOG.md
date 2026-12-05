@@ -277,6 +277,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` reports PSP as the file type for PaintShop Pro filename
+  aliases, matching ExifTool.
 - `metagambar` preserves ExifTool's word alignment after odd-length JPEG XR
   image data during metadata edits.
 - `metagambar` uses the shortest valid header for JPEG XL codestream boxes
