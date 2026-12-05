@@ -258,6 +258,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` reads an IFD1 thumbnail stored past the EXIF segment from
+  the file, keeps every byte of a JPEG comment (it no longer stops at a
+  NUL) and prints invalid UTF-8 in it as `?`, as ExifTool does.
 - `metagambar` prints an ICC header signature that ExifTool's lookup does
   not list (CMM type, platform, manufacturer, creator, class) as
   `Unknown (...)`, and an empty one as an empty string, as ExifTool does.
