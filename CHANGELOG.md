@@ -16,6 +16,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
   and XMP dates with `Edit::remove_items`, as ExifTool's `-TAG+=` and
   `-TAG-=` do.
 
+- `metagambar` extracts every MPF image of a JPEG, as ExifTool does with
+  `-b`: the first large thumbnail is `PreviewImage`, the others `MPImage2`,
+  `MPImage3`, ... An image outside the file is skipped, and MPF images now
+  count against `max_metadata_bytes` like other metadata.
+
 - `metagambar` joins JPEG ICC profile chunks as ExifTool does: sets with a
   missing or zero count are still read, with ExifTool's warnings, and a
   set whose chunks disagree on the total is refused.
