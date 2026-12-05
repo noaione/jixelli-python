@@ -8,6 +8,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` aligns TIFF directory and carrier metadata precedence with
+  ExifTool 13.64: reads, replaces and deletes multi-directory `ICC_Profile`
+  entries (`0x8773`) and numbered Photoshop `0x040f` profiles, reads and edits
+  Photoshop IRB `0x0424` XMP resources in classic TIFF, applies XMP `Avoid`
+  and `PRIORITY` read precedence rules, and resolves XMP/ICC precedence
+  after extracting trailing MIE blocks.
 - `metagambar` supports `-Trailer:All=` deletion on classic TIFF, preserves
   empty IPTC entries in AFCP and FotoStation when all datasets are deleted,
   keeps unpadded PhotoMechanic trailers untouched on no-op edits, refuses
