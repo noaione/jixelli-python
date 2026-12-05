@@ -23,7 +23,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
     JNG, GIF, WebP, Photoshop (`PSD`/`PSB`/`PSDT`), standalone `MIE` (also
     creatable), JPEG 2000 (`JP2`/`JPH`/`JPM`), JPEG XL (container and
     wrapped codestreams), HEIF / HEIC / AVIF / SlimHEIF (`mini`), FLIF, Netpbm
-    (`PBM`/`PGM`/`PPM`), and sidecars (`XMP`, `EXIF`, `EXV`, `ICC`, `MIE`), including
+    (`PBM`/`PGM`/`PPM`), and sidecars (`XMP`, `EXIF`, `EXV`, `ICC`, `MIE`, Nikon `NKSC`/`NXD`), including
     `Edit::ClearAll` and `Edit::ClearExcept` (`ClearExif`, `JUMBF:All`,
     `Trailer:All`) and read-only extraction for legacy rasters, camera RAW,
     XML/SVG/INX, and OLE2/FlashPix compound documents.
