@@ -10,11 +10,18 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 - Python API (`jixelli.metadata` and top-level `read_metadata`,
   `read_metadata_path`, `rewrite_metadata`, `rewrite_metadata_path`,
-  `create_sidecar`) wrapping `metagambar`, with `Metadata`, `Tag`,
-  `Diagnostic`, `Rational`, `TagSelector`, `Edit`, `EditPlan`,
+  `strip_metadata`, `strip_metadata_path`, `has_foreign_icc`,
+  `has_foreign_icc_path`, `create_sidecar`) wrapping `metagambar`, with
+  `Metadata`, `Tag`, `Diagnostic`, `Rational`, `TagSelector`, `Edit`
+  (including `Edit.clear_all()` and `Edit.clear_except(...)`), `EditPlan`,
   `ReadOptions`, `WriteOptions`, `WriteReport`, `WriteResult`, enums
-  (`MetadataGroup`, `MetadataByteOrder`, `SidecarFormat`, `EditOutcome`),
-  and `MetadataError` exception subclasses.
+  (`MetadataGroup`, `MetadataByteOrder`, `SidecarFormat`, `EditOutcome`,
+  `KeepIcc`), `preserve_timestamps` on `rewrite_path`/`strip_path`, and
+  `MetadataError` exception subclasses.
+- `metagambar` adds `Edit::ClearAll` and `Edit::ClearExcept(Vec<TagSelector>)`
+  to strip all writable metadata across JPEG, TIFF, PNG/APNG, GIF, WebP,
+  JP2, JXL, HEIF/AVIF, FLIF, Netpbm, and sidecars while optionally retaining
+  selected blocks or tags.
 - `metagambar` closes out Milestone 2 format variant and alias parity with
   ExifTool 13.64: WebP `VP8 ` and `VP8L` dimensions yield priority to `VP8X`,
   `File:Comment` takes `Priority => 0` across JPEG, GIF, Netpbm and J2C `CME`

@@ -251,7 +251,25 @@ report = metadata.rewrite_path(
     "photo.jpg",
     "photo.jpg",
     [metadata.Edit.clear_exif(), metadata.Edit.set("XMP:Creator", ["Ada"])],
+    preserve_timestamps=True,
 )
+
+# Clear all writable metadata while keeping selected blocks or tags
+result = metadata.rewrite(
+    open("photo.jpg", "rb").read(),
+    [metadata.Edit.clear_except(["ICC_Profile", "Artist"])],
+)
+
+# Batch-strip workflow matching exiftool -all= with conditional ICC retention
+# ("foreign" preserves non-sRGB profiles such as Display P3 or Dot Gain)
+metadata.strip_path(
+    "photo.jpg",
+    keep_icc=metadata.KeepIcc.FOREIGN,
+    preserve_timestamps=True,
+)
+
+# Inspect whether an image carries a non-sRGB ICC profile without decoding pixels
+has_foreign = metadata.has_foreign_icc_path("photo.jpg")
 
 # Standalone metadata sidecars ("xmp", "exif", "exv", "icc")
 xmp = jixelli.create_sidecar({"XMP:Title": "Sidecar"}, format="xmp")
@@ -259,6 +277,8 @@ xmp = jixelli.create_sidecar({"XMP:Title": "Sidecar"}, format="xmp")
 
 Top-level aliases (`jixelli.read_metadata`, `jixelli.read_metadata_path`,
 `jixelli.rewrite_metadata`, `jixelli.rewrite_metadata_path`,
-`jixelli.create_sidecar`), `ReadOptions`, `WriteOptions`, enums
-(`MetadataGroup`, `MetadataByteOrder`, `SidecarFormat`, `EditOutcome`), and
-error types (`MetadataError` subclasses) are exported directly on `jixelli`.
+`jixelli.strip_metadata`, `jixelli.strip_metadata_path`,
+`jixelli.has_foreign_icc`, `jixelli.has_foreign_icc_path`,
+`jixelli.create_sidecar`), `ReadOptions`, `WriteOptions`, enums (`MetadataGroup`,
+`MetadataByteOrder`, `SidecarFormat`, `EditOutcome`, `KeepIcc`), and error
+types (`MetadataError` subclasses) are exported directly on `jixelli`.
