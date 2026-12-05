@@ -8,6 +8,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` reads the uncommon JPEG APP segments ExifTool reads: AVI1
+  and Ocad (APP0), the APP2 URN, previews split over APP2 or APP3 to APP5,
+  JPS (which makes the file type JPS), Scalado, NITF, Toshiba's EPPIM
+  PrintIM, SPIFF, the PhotoStudio Unicode comment, Apple's AROT gain curve,
+  JPEG-HDR, Ducky, Adobe_CM, Adobe (APP14) and GraphicConverter's quality.
 - `metagambar` writes empty XMP structures and the fields of structures
   without a namespace (`mwg-rs` region extensions, `ImageRegion`,
   `Pantry`) as ExifTool does, picking those fields from any XMP tag of
