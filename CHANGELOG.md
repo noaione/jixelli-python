@@ -8,6 +8,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` reads Google trailer payloads from the depth-map device
+  container as well as the photo container, names depth and confidence maps
+  and other items as the reference does, and warns about unhandled types.
+  Item lengths and padding are matched to items as the reference matches
+  them.
 - `metagambar` reads Word documents in compound files: the FIB header, the
   document properties, comment authors and save history, each embedded
   document under its own document number as the reference numbers them.
