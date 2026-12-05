@@ -8,6 +8,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` writes empty XMP structures and the fields of structures
+  without a namespace (`mwg-rs` region extensions, `ImageRegion`,
+  `Pantry`) as ExifTool does, picking those fields from any XMP tag of
+  the name, and drops base64 XMP numbers too short for their type.
 - `metagambar` reads the FlashPix streams a JPEG carries in APP2 and
   APP4 `FPXR` segments, and the FlashPix image property sets (image info,
   contents, extension list, data objects, transforms, operations, global
