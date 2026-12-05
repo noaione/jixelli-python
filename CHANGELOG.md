@@ -8,6 +8,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` reads and removes JUMBF chunks in PNG, APNG and WebP.
 - `metagambar` reads nested JUMBF metadata from GIF and SVG and can remove the
   JUMBF application extension from GIF.
 - `metagambar` reads MIDI control fields and extracts embedded MIDI songs
