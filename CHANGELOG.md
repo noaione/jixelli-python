@@ -8,6 +8,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` reads the FlashPix streams a JPEG carries in APP2 and
+  APP4 `FPXR` segments, and the FlashPix image property sets (image info,
+  contents, extension list, data objects, transforms, operations, global
+  info, subimage header, screen nail) in FPX files, with ExifTool's
+  warnings and its `PreviewImage` from the screen nail or Fuji preview.
 - `metagambar` builds ExifTool's derived optics composites
   (`ScaleFactor35efl`, `FocalLength35efl`, `CircleOfConfusion`, `DOF`,
   `FOV`, `HyperfocalDistance`, `LightValue`), the GPS composites
