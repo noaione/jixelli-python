@@ -8,6 +8,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` reads JUMBF and C2PA metadata from JPEG APP11, including
+  fragmented boxes, nested manifests, JSON and CBOR fields, and embedded
+  binary data. `ReadOptions::extract_jumbf_blocks` exposes the assembled box.
 - `metagambar` reads the uncommon JPEG APP segments ExifTool reads: AVI1
   and Ocad (APP0), the APP2 URN, previews split over APP2 or APP3 to APP5,
   JPS (which makes the file type JPS), Scalado, NITF, Toshiba's EPPIM
