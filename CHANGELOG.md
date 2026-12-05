@@ -14,10 +14,13 @@ project adheres to [Semantic Versioning](https://semver.org/).
     Extended XMP, structures, lists, lang-alt, and shifts), IPTC-IIM,
     Photoshop IRB, ICC profiles, JUMBF/C2PA manifests, trailers (`MIE`,
     `AFCP`, `FotoStation`, `PhotoMechanic`, `Vivo`, plus Google, OnePlus, and
-    Samsung trailer reads), composites, and camera MakerNotes.
+    Samsung trailer reads), composites, and camera MakerNotes. Writable
+    Photoshop resources (`CopyrightFlag`, `URL`, `GlobalAngle`,
+    `GlobalAltitude`, thumbnails, resolution, `PhotoshopQuality`) and JFIF
+    density.
   - Native read and write support across JPEG (`MPO`, `JPS`), Classic TIFF,
     DNG (self-contained private data), HD Photo / JPEG XR, PNG / APNG / MNG /
-    JNG, GIF, WebP, JPEG 2000 (`JP2`/`JPH`/`JPM`), JPEG XL (container and
+    JNG, GIF, WebP, Photoshop (`PSD`/`PSB`/`PSDT`), JPEG 2000 (`JP2`/`JPH`/`JPM`), JPEG XL (container and
     wrapped codestreams), HEIF / HEIC / AVIF / SlimHEIF (`mini`), FLIF, Netpbm
     (`PBM`/`PGM`/`PPM`), and sidecars (`XMP`, `EXIF`, `EXV`, `ICC`), including
     `Edit::ClearAll` and `Edit::ClearExcept` (`ClearExif`, `JUMBF:All`,
