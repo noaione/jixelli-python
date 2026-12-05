@@ -16,6 +16,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
   and XMP dates with `Edit::remove_items`, as ExifTool's `-TAG+=` and
   `-TAG-=` do.
 
+- `metagambar` reads the OnePlus JPEG trailer (`JSONInfo`, `Device`, and
+  `OnePlusTrailerLen` with unknown tags) and finds the trailers before it.
+  Writes copy it, and every trailer before it, unchanged, as ExifTool does.
+
 - `metagambar` applies the remaining XMP conversions as ExifTool does: GPS
   coordinates in degrees with N/S/E/W (IPTC Extension, DJI, Google Device),
   Unix and PDF dates, the Nikon `ast` base64 numbers, `ColorSpace`,
