@@ -8,6 +8,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` associates HEIF and AVIF item properties with their image
+  subdocuments, including auxiliary image type and spatial extent.
 - `metagambar` exposes EXIF and XMP items belonging to secondary HEIF and
   AVIF images as subdocuments.
 - `metagambar` reads and removes JUMBF chunks in PNG, APNG and WebP.
