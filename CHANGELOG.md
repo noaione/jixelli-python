@@ -16,6 +16,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
   and XMP dates with `Edit::remove_items`, as ExifTool's `-TAG+=` and
   `-TAG-=` do.
 
+- `metagambar` joins JPEG ICC profile chunks as ExifTool does: sets with a
+  missing or zero count are still read, with ExifTool's warnings, and a
+  set whose chunks disagree on the total is refused.
+
 - `metagambar` reads the OnePlus JPEG trailer (`JSONInfo`, `Device`, and
   `OnePlusTrailerLen` with unknown tags) and finds the trailers before it.
   Writes copy it, and every trailer before it, unchanged, as ExifTool does.
