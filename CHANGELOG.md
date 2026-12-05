@@ -8,6 +8,15 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` reads every group of an MIE trailer as the reference does:
+  document, location, GPS, image, preview, thumbnail, audio, video, camera,
+  lens and flash groups, unknown groups and tags, units, localized strings,
+  every MIE number and string format, compressed groups and stacked
+  documents. The main group's type is folded into `MIMEType`, and MIE values
+  feed the `Aperture`, `ShutterSpeed`, `LightValue` and `GPSPosition`
+  composites with the reference's precedence.
+- `Diagnostic::location` names the group the reference files a warning
+  under, such as `MIE-Doc`.
 - `metagambar` reads Google trailer payloads from the depth-map device
   container as well as the photo container, names depth and confidence maps
   and other items as the reference does, and warns about unhandled types.
