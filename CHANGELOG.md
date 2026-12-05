@@ -17,6 +17,13 @@ project adheres to [Semantic Versioning](https://semver.org/).
   composites with the reference's precedence.
 - `Diagnostic::location` names the group the reference files a warning
   under, such as `MIE-Doc`.
+- `metagambar` writes MIE tags in JPEG and TIFF trailers as the reference
+  does: `Group::Mie` tags and unqualified MIE names are set, shifted,
+  edited by list item and removed in every group of every stacked
+  document, with units, languages and the reference's string encodings.
+  Missing groups are created and emptied ones dropped, and `MIE:All`
+  removal drops the trailer. Stacked MIE documents, which were refused,
+  are rewritten.
 - `metagambar` reads Google trailer payloads from the depth-map device
   container as well as the photo container, names depth and confidence maps
   and other items as the reference does, and warns about unhandled types.
