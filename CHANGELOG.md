@@ -16,6 +16,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
   and XMP dates with `Edit::remove_items`, as ExifTool's `-TAG+=` and
   `-TAG-=` do.
 
+- `metagambar` applies EXIF, ICC profile and XMP edits to the `Meta` group
+  of an MIE trailer behind a JPEG or TIFF too, creating the blocks it
+  lacks, as ExifTool does. Before, only IPTC was written there.
+
 - `metagambar` writes whole XMP structures as one value (`Value::Struct`, or
   a list of them for a list of structures): a set replaces the structures,
   an added item goes after the last one, and a removed item deletes the
