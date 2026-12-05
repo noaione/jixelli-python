@@ -8,6 +8,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` exposes EXIF and XMP items belonging to secondary HEIF and
+  AVIF images as subdocuments.
 - `metagambar` reads and removes JUMBF chunks in PNG, APNG and WebP.
 - `metagambar` reads nested JUMBF metadata from GIF and SVG and can remove the
   JUMBF application extension from GIF.
