@@ -268,6 +268,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` reports late text and EXIF chunks as PNG during APNG rewrites,
+  matching ExifTool's write diagnostics.
 - `metagambar` prints unlisted values of XMP lookups whose ExifTool
   conversion passes them through (`ApproximateFocusDistance` and the
   `exif:Flash` booleans) as themselves instead of `Unknown (...)`.
