@@ -258,6 +258,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` prints an ICC header signature that ExifTool's lookup does
+  not list (CMM type, platform, manufacturer, creator, class) as
+  `Unknown (...)`, and an empty one as an empty string, as ExifTool does.
 - `metagambar` reads QuickTime JPEG previews from PICT opcodes when
   `ReadOptions::unknown_tags` is enabled, including version 2 files with
   a 512-byte header.
