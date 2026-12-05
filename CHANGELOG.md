@@ -8,6 +8,20 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` reads damaged EXIF as ExifTool does: a bad entry, offset or
+  directory is skipped with ExifTool's warning instead of losing the whole
+  block, a repeated warning is reported once with ` [xN]`, and garbage
+  before the `Exif` header of APP1 is accepted. Writes still refuse
+  damaged EXIF.
+
+- `metagambar` names and converts every tag of ExifTool's EXIF and GPS
+  tables, generated from them: the remaining print conversions (lookups,
+  bit fields, `LensInfo`, `Flash`, `GPSAltitude` and more), the Windows XP
+  tags, `Copyright` with its editor's notice, the formats ExifTool forces on
+  some tags, and absolute file offsets for every offset tag. It also reads
+  the PrintIM block (`PrintIMVersion`, and its numbered values with unknown
+  tags) and an interop directory linked from IFD0 or IFD1.
+
 - `metagambar` takes `Edit::add_items` and `Edit::remove_items` for XMP
   lists and single values, including the XMP copy of an IPTC name, as
   ExifTool's `-TAG+=VALUE` and `-TAG-=VALUE` do.
