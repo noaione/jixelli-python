@@ -14,6 +14,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   FLA and Scene7 VNT `Contents` streams, VNT embedded images and their
   positions, and Revit `BasicFileInfo` set the file type as the reference
   does.
+- `metagambar` restores original metadata group names when reading ExifTool
+  RDF/XML exports.
 - `metagambar` associates HEIF and AVIF item properties with their image
   subdocuments, including auxiliary image type and spatial extent.
 - `metagambar` exposes EXIF and XMP items belonging to secondary HEIF and
