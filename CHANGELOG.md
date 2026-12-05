@@ -8,6 +8,13 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Python API (`jixelli.metadata` and top-level `read_metadata`,
+  `read_metadata_path`, `rewrite_metadata`, `rewrite_metadata_path`,
+  `create_sidecar`) wrapping `metagambar`, with `Metadata`, `Tag`,
+  `Diagnostic`, `Rational`, `TagSelector`, `Edit`, `EditPlan`,
+  `ReadOptions`, `WriteOptions`, `WriteReport`, `WriteResult`, enums
+  (`MetadataGroup`, `MetadataByteOrder`, `SidecarFormat`, `EditOutcome`),
+  and `MetadataError` exception subclasses.
 - `metagambar` closes out Milestone 2 format variant and alias parity with
   ExifTool 13.64: WebP `VP8 ` and `VP8L` dimensions yield priority to `VP8X`,
   `File:Comment` takes `Priority => 0` across JPEG, GIF, Netpbm and J2C `CME`

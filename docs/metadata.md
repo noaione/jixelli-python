@@ -219,3 +219,46 @@ The result can be turned back into the byte-identical original JPEG:
 djxl photo.jxl restored.jpg
 cmp photo.jpg restored.jpg && echo identical
 ```
+
+## Reading and editing metadata (`jixelli.metadata`)
+
+`jixelli.metadata` exposes the native `metagambar` metadata reader, rewriter,
+and sidecar builder without importing Pillow or spawning external tools:
+
+```python
+import jixelli
+from jixelli import metadata
+
+# Read from bytes, memoryview, binary file objects, or filesystem paths
+meta = metadata.read_path("photo.jpg")
+artist = meta.get("IFD0:Artist")
+if artist is not None:
+    print(artist.value, artist.display_value)
+
+# Rewrite using mapping shorthand or explicit Edit objects
+result = jixelli.rewrite_metadata(
+    open("photo.jpg", "rb").read(),
+    {
+        "IFD0:Artist": "Ada Lovelace",
+        "XMP:Title-fr": "Bonjour",
+        "IPTC:Keywords": ["rust", "python"],
+    },
+)
+print(result.changed, len(result.data))
+
+# Atomic on-disk update (source and destination may match)
+report = metadata.rewrite_path(
+    "photo.jpg",
+    "photo.jpg",
+    [metadata.Edit.clear_exif(), metadata.Edit.set("XMP:Creator", ["Ada"])],
+)
+
+# Standalone metadata sidecars ("xmp", "exif", "exv", "icc")
+xmp = jixelli.create_sidecar({"XMP:Title": "Sidecar"}, format="xmp")
+```
+
+Top-level aliases (`jixelli.read_metadata`, `jixelli.read_metadata_path`,
+`jixelli.rewrite_metadata`, `jixelli.rewrite_metadata_path`,
+`jixelli.create_sidecar`), `ReadOptions`, `WriteOptions`, enums
+(`MetadataGroup`, `MetadataByteOrder`, `SidecarFormat`, `EditOutcome`), and
+error types (`MetadataError` subclasses) are exported directly on `jixelli`.
