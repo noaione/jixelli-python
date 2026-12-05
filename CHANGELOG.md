@@ -13,6 +13,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   JPS (which makes the file type JPS), Scalado, NITF, Toshiba's EPPIM
   PrintIM, SPIFF, the PhotoStudio Unicode comment, Apple's AROT gain curve,
   JPEG-HDR, Ducky, Adobe_CM, Adobe (APP14) and GraphicConverter's quality.
+- `metagambar` reads CIPA stereo still image (Stim, APP3) and Media
+  Jukebox (APP9) segments in JPEG.
 - `metagambar` writes empty XMP structures and the fields of structures
   without a namespace (`mwg-rs` region extensions, `ImageRegion`,
   `Pantry`) as ExifTool does, picking those fields from any XMP tag of
