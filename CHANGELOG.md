@@ -8,6 +8,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` reads MIDI control fields and extracts embedded MIDI songs
+  from GIF application extensions.
 - `metagambar` reads JUMBF and C2PA metadata from JPEG APP11, including
   fragmented boxes, nested manifests, JSON and CBOR fields, and embedded
   binary data. `ReadOptions::extract_jumbf_blocks` exposes the assembled box.
@@ -268,6 +270,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` upgrades GIF87a when adding metadata and repacks existing GIF
+  comments on writes, matching ExifTool.
 - `metagambar` reports late text and EXIF chunks as PNG during APNG rewrites,
   matching ExifTool's write diagnostics.
 - `metagambar` prints unlisted values of XMP lookups whose ExifTool
