@@ -12,7 +12,7 @@ from __future__ import annotations
 import importlib
 from typing import TYPE_CHECKING
 
-from jixelli import _jixelli
+from jixelli import _jixelli, metadata
 from jixelli._jixelli import (
     __build_info__,
     __version__,
@@ -26,6 +26,7 @@ from jixelli.enums import (
     ColorSpacePreset,
     DecodingSpeed,
     DensityUnit,
+    EditOutcome,
     Grain,
     GroupOrder,
     InkConvention,
@@ -46,21 +47,31 @@ from jixelli.enums import (
     MaroontreeColor,
     MaroontreePixelFormat,
     MaroontreeSpeed,
+    MetadataByteOrder,
+    MetadataGroup,
     Orientation,
     PixelFormat,
     Primaries,
     RenderingIntent,
+    SidecarFormat,
     Speed,
     TransferFunction,
     WhitePoint,
 )
 from jixelli.errors import (
     EncodeError,
+    InvalidMetadataError,
+    InvalidTagValueError,
     Jhm17Error,
     JpegliError,
     JxlEncodeError,
     LibaomError,
     MaroontreeError,
+    MetadataError,
+    MetadataLimitError,
+    UnsafeRewriteError,
+    UnsupportedFormatError,
+    UnsupportedTagError,
 )
 from jixelli.jhm17 import Jhm17Options
 from jixelli.jhm17 import encode as encode_jhm17
@@ -82,6 +93,24 @@ from jixelli.libaom import LibaomOptions
 from jixelli.libaom import encode as encode_libaom
 from jixelli.maroontree import MaroontreeOptions
 from jixelli.maroontree import encode as encode_maroontree
+from jixelli.metadata import (
+    Diagnostic,
+    Edit,
+    EditPlan,
+    Metadata,
+    Rational,
+    ReadOptions,
+    Tag,
+    TagSelector,
+    WriteOptions,
+    WriteReport,
+    WriteResult,
+    create_sidecar,
+)
+from jixelli.metadata import read as read_metadata
+from jixelli.metadata import read_path as read_metadata_path
+from jixelli.metadata import rewrite as rewrite_metadata
+from jixelli.metadata import rewrite_path as rewrite_metadata_path
 from jixelli.optimize import (
     JpegOptimizeOptions,
     PngOptimizeOptions,
@@ -108,6 +137,10 @@ __all__ = [
     "ColorSpacePreset",
     "DecodingSpeed",
     "DensityUnit",
+    "Diagnostic",
+    "Edit",
+    "EditOutcome",
+    "EditPlan",
     "EncodeError",
     "FastLosslessOptions",
     "GainMap",
@@ -115,6 +148,8 @@ __all__ = [
     "Grain",
     "GroupOrder",
     "InkConvention",
+    "InvalidMetadataError",
+    "InvalidTagValueError",
     "Jhm17ChromaSubsampling",
     "Jhm17Error",
     "Jhm17Options",
@@ -144,17 +179,34 @@ __all__ = [
     "MaroontreeOptions",
     "MaroontreePixelFormat",
     "MaroontreeSpeed",
+    "Metadata",
+    "MetadataByteOrder",
+    "MetadataError",
+    "MetadataGroup",
+    "MetadataLimitError",
     "Orientation",
     "PixelFormat",
     "PngOptimizeOptions",
     "Primaries",
+    "Rational",
+    "ReadOptions",
     "RenderingIntent",
+    "SidecarFormat",
     "Speed",
+    "Tag",
+    "TagSelector",
     "TranscodeOptions",
     "TransferFunction",
+    "UnsafeRewriteError",
+    "UnsupportedFormatError",
+    "UnsupportedTagError",
     "WhitePoint",
+    "WriteOptions",
+    "WriteReport",
+    "WriteResult",
     "__build_info__",
     "__version__",
+    "create_sidecar",
     "encode_fast_lossless",
     "encode_jhm17",
     "encode_jpeg",
@@ -162,9 +214,14 @@ __all__ = [
     "encode_libaom",
     "encode_maroontree",
     "jpegli_version",
+    "metadata",
     "optimize_jpeg",
     "optimize_png",
     "quality_to_distance",
+    "read_metadata",
+    "read_metadata_path",
+    "rewrite_metadata",
+    "rewrite_metadata_path",
     "ssimulacra2",
     "transcode_jpeg_lossless",
 ]

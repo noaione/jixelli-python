@@ -42,6 +42,48 @@ create_exception!(
     EncodeError,
     "Raised when the AVIF encoder (libaom) fails."
 );
+create_exception!(
+    jixelli,
+    MetadataError,
+    PyException,
+    "Base class for every metadata failure raised by metagambar."
+);
+create_exception!(
+    jixelli,
+    UnsupportedFormatError,
+    MetadataError,
+    "Raised when a file or stream format is not supported by metagambar."
+);
+create_exception!(
+    jixelli,
+    InvalidMetadataError,
+    MetadataError,
+    "Raised when a container, JPEG, or EXIF structure is malformed."
+);
+create_exception!(
+    jixelli,
+    UnsupportedTagError,
+    MetadataError,
+    "Raised when a metadata edit targets an unsupported tag or group."
+);
+create_exception!(
+    jixelli,
+    InvalidTagValueError,
+    MetadataError,
+    "Raised when a metadata tag edit value is invalid."
+);
+create_exception!(
+    jixelli,
+    MetadataLimitError,
+    MetadataError,
+    "Raised when metadata exceeds configured size or format limits."
+);
+create_exception!(
+    jixelli,
+    UnsafeRewriteError,
+    MetadataError,
+    "Raised when rewriting a file could corrupt offsets or unsupported payloads."
+);
 
 /// Builds a JPEG XL encoder error.
 pub(crate) fn jxl(message: impl Into<String>) -> PyErr {
@@ -74,6 +116,35 @@ pub(crate) fn libaom(message: impl Into<String>) -> PyErr {
     PyErr::new::<LibaomError, _>(message.into())
 }
 
+/// Converts a metagambar error into the matching Python exception.
+pub(crate) fn metadata(py: Python<'_>, error: metagambar::Error) -> PyErr {
+    let message = error.to_string();
+    match error {
+        metagambar::Error::Io(io_error) => PyErr::from(io_error),
+        metagambar::Error::UnsupportedFormat => PyErr::new::<UnsupportedFormatError, _>(message),
+        metagambar::Error::InvalidContainer(_)
+        | metagambar::Error::InvalidJpeg(_)
+        | metagambar::Error::InvalidExif(_) => PyErr::new::<InvalidMetadataError, _>(message),
+        metagambar::Error::UnsupportedTag(tag) => {
+            let err = PyErr::new::<UnsupportedTagError, _>(message);
+            let _ = err.value(py).setattr("tag", tag.to_string());
+            err
+        }
+        metagambar::Error::InvalidValue { tag, reason } => {
+            let err = PyErr::new::<InvalidTagValueError, _>(message);
+            let value = err.value(py);
+            let _ = value.setattr("tag", tag.to_string());
+            let _ = value.setattr("reason", reason);
+            err
+        }
+        metagambar::Error::LimitExceeded(_) | metagambar::Error::ExifTooLarge => {
+            PyErr::new::<MetadataLimitError, _>(message)
+        }
+        metagambar::Error::UnsafeRewrite(_) => PyErr::new::<UnsafeRewriteError, _>(message),
+        _ => PyErr::new::<MetadataError, _>(message),
+    }
+}
+
 /// Registers the exception types on the native module.
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = module.py();
@@ -83,5 +154,21 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("Jhm17Error", py.get_type::<Jhm17Error>())?;
     module.add("MaroontreeError", py.get_type::<MaroontreeError>())?;
     module.add("LibaomError", py.get_type::<LibaomError>())?;
+    module.add("MetadataError", py.get_type::<MetadataError>())?;
+    module.add(
+        "UnsupportedFormatError",
+        py.get_type::<UnsupportedFormatError>(),
+    )?;
+    module.add(
+        "InvalidMetadataError",
+        py.get_type::<InvalidMetadataError>(),
+    )?;
+    module.add("UnsupportedTagError", py.get_type::<UnsupportedTagError>())?;
+    module.add(
+        "InvalidTagValueError",
+        py.get_type::<InvalidTagValueError>(),
+    )?;
+    module.add("MetadataLimitError", py.get_type::<MetadataLimitError>())?;
+    module.add("UnsafeRewriteError", py.get_type::<UnsafeRewriteError>())?;
     Ok(())
 }

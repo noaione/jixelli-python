@@ -8,11 +8,32 @@ from __future__ import annotations
 
 from jixelli._jixelli import (
     EncodeError,
+    InvalidMetadataError,
+    InvalidTagValueError,
     Jhm17Error,
     JpegliError,
     JxlEncodeError,
     LibaomError,
     MaroontreeError,
+    MetadataError,
+    MetadataLimitError,
+    UnsafeRewriteError,
+    UnsupportedFormatError,
+    UnsupportedTagError,
 )
 
-__all__ = ["EncodeError", "Jhm17Error", "JpegliError", "JxlEncodeError", "LibaomError", "MaroontreeError"]
+__all__ = [
+    "EncodeError",
+    "InvalidMetadataError",
+    "InvalidTagValueError",
+    "Jhm17Error",
+    "JpegliError",
+    "JxlEncodeError",
+    "LibaomError",
+    "MaroontreeError",
+    "MetadataError",
+    "MetadataLimitError",
+    "UnsafeRewriteError",
+    "UnsupportedFormatError",
+    "UnsupportedTagError",
+]

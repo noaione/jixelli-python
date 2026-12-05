@@ -803,6 +803,7 @@ dependencies = [
  "jpegli-bridge",
  "libaom-bridge",
  "maroontree",
+ "metagambar",
  "oxipng",
  "pyo3",
  "ssimu2-lite",

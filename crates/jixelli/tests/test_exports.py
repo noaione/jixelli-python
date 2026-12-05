@@ -72,3 +72,15 @@ def test_plain_strings_are_accepted() -> None:
     pixel = bytes([128] * (4 * 4 * 3))
     assert jixelli.encode_jxl(pixel, 4, 4, speed="medium_slow", lossless=True)
     assert jixelli.encode_jpeg(pixel, 4, 4, quality=70, chroma_subsampling="422")
+
+
+def test_metadata_enums_are_str_enums() -> None:
+    assert jixelli.MetadataGroup.IFD0 == "IFD0"
+    assert jixelli.SidecarFormat.XMP == "xmp"
+    assert jixelli.MetadataByteOrder.BIG == "big"
+    assert jixelli.EditOutcome.APPLIED == "applied"
+    assert jixelli.metadata.read is jixelli.read_metadata
+    assert jixelli.metadata.read_path is jixelli.read_metadata_path
+    assert jixelli.metadata.rewrite is jixelli.rewrite_metadata
+    assert jixelli.metadata.rewrite_path is jixelli.rewrite_metadata_path
+    assert jixelli.metadata.create_sidecar is jixelli.create_sidecar

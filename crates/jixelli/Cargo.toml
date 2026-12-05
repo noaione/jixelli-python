@@ -24,6 +24,7 @@ libaom-bridge = { path = "../libaom-bridge" }
 ssimu2-lite.workspace = true
 brotli.workspace = true
 oxipng.workspace = true
+metagambar = { path = "../metagambar" }
 
 [lib]
 name = "_jixelli"
