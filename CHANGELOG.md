@@ -20,9 +20,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
     density.
   - Native read and write support across JPEG (`MPO`, `JPS`), Classic TIFF,
     DNG (self-contained private data), HD Photo / JPEG XR, PNG / APNG / MNG /
-    JNG, GIF, WebP, Photoshop (`PSD`/`PSB`/`PSDT`), JPEG 2000 (`JP2`/`JPH`/`JPM`), JPEG XL (container and
+    JNG, GIF, WebP, Photoshop (`PSD`/`PSB`/`PSDT`), standalone `MIE` (also
+    creatable), JPEG 2000 (`JP2`/`JPH`/`JPM`), JPEG XL (container and
     wrapped codestreams), HEIF / HEIC / AVIF / SlimHEIF (`mini`), FLIF, Netpbm
-    (`PBM`/`PGM`/`PPM`), and sidecars (`XMP`, `EXIF`, `EXV`, `ICC`), including
+    (`PBM`/`PGM`/`PPM`), and sidecars (`XMP`, `EXIF`, `EXV`, `ICC`, `MIE`), including
     `Edit::ClearAll` and `Edit::ClearExcept` (`ClearExif`, `JUMBF:All`,
     `Trailer:All`) and read-only extraction for legacy rasters, camera RAW,
     XML/SVG/INX, and OLE2/FlashPix compound documents.

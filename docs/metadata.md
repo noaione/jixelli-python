@@ -271,7 +271,7 @@ metadata.strip_path(
 # Inspect whether an image carries a non-sRGB ICC profile without decoding pixels
 has_foreign = metadata.has_foreign_icc_path("photo.jpg")
 
-# Standalone metadata sidecars ("xmp", "exif", "exv", "icc")
+# Standalone metadata sidecars ("xmp", "exif", "exv", "icc", "mie")
 xmp = jixelli.create_sidecar({"XMP:Title": "Sidecar"}, format="xmp")
 ```
 

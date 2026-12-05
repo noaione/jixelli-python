@@ -447,6 +447,7 @@ class SidecarFormat(StrEnum):
     EXIF = "exif"
     EXV = "exv"
     ICC = "icc"
+    MIE = "mie"
 
 
 class KeepIcc(StrEnum):
