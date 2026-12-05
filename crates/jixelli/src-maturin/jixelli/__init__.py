@@ -36,6 +36,7 @@ from jixelli.enums import (
     Jhm17Progressive,
     Jhm17QuantizationTable,
     JpegPixelFormat,
+    KeepIcc,
     LibaomChroma,
     LibaomColor,
     LibaomPixelFormat,
@@ -106,11 +107,15 @@ from jixelli.metadata import (
     WriteReport,
     WriteResult,
     create_sidecar,
+    has_foreign_icc,
+    has_foreign_icc_path,
 )
 from jixelli.metadata import read as read_metadata
 from jixelli.metadata import read_path as read_metadata_path
 from jixelli.metadata import rewrite as rewrite_metadata
 from jixelli.metadata import rewrite_path as rewrite_metadata_path
+from jixelli.metadata import strip as strip_metadata
+from jixelli.metadata import strip_path as strip_metadata_path
 from jixelli.optimize import (
     JpegOptimizeOptions,
     PngOptimizeOptions,
@@ -164,6 +169,7 @@ __all__ = [
     "JpegliVersion",
     "JxlEncodeError",
     "JxlOptions",
+    "KeepIcc",
     "LibaomChroma",
     "LibaomColor",
     "LibaomError",
@@ -213,6 +219,8 @@ __all__ = [
     "encode_jxl",
     "encode_libaom",
     "encode_maroontree",
+    "has_foreign_icc",
+    "has_foreign_icc_path",
     "jpegli_version",
     "metadata",
     "optimize_jpeg",
@@ -223,5 +231,7 @@ __all__ = [
     "rewrite_metadata",
     "rewrite_metadata_path",
     "ssimulacra2",
+    "strip_metadata",
+    "strip_metadata_path",
     "transcode_jpeg_lossless",
 ]

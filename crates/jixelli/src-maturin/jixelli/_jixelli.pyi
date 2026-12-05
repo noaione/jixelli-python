@@ -120,6 +120,10 @@ class Edit:
     @staticmethod
     def clear_exif() -> Edit: ...
     @staticmethod
+    def clear_all() -> Edit: ...
+    @staticmethod
+    def clear_except(keep: Any) -> Edit: ...
+    @staticmethod
     def copy(tag: Tag, target: TagSelector | str) -> Edit: ...
 
 class EditPlan:
@@ -215,6 +219,32 @@ def rewrite_metadata_path(
     source: str | PathLike[str],
     destination: str | PathLike[str],
     edits: EditInput,
+    options: dict[str, Any] | None = None,
+    *,
+    preserve_timestamps: bool = False,
+) -> WriteReport: ...
+def has_foreign_icc(
+    source: Any,
+    options: dict[str, Any] | None = None,
+) -> bool: ...
+def has_foreign_icc_path(
+    path: str | PathLike[str],
+    options: dict[str, Any] | None = None,
+) -> bool: ...
+def strip_metadata(
+    source: Any,
+    *,
+    keep_icc: bool | str | None = None,
+    keep: Any = None,
+    options: dict[str, Any] | None = None,
+) -> WriteResult: ...
+def strip_metadata_path(
+    source: str | PathLike[str],
+    destination: str | PathLike[str] | None = None,
+    *,
+    keep_icc: bool | str | None = None,
+    keep: Any = None,
+    preserve_timestamps: bool = False,
     options: dict[str, Any] | None = None,
 ) -> WriteReport: ...
 def create_sidecar(

@@ -449,6 +449,14 @@ class SidecarFormat(StrEnum):
     ICC = "icc"
 
 
+class KeepIcc(StrEnum):
+    """Policy for keeping embedded ICC profiles when stripping metadata."""
+
+    NONE = "none"
+    ALL = "all"
+    FOREIGN = "foreign"
+
+
 class EditOutcome(StrEnum):
     """Per-edit result reported after rewriting or sidecar creation."""
 

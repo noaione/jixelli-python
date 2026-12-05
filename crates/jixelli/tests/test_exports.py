@@ -79,8 +79,13 @@ def test_metadata_enums_are_str_enums() -> None:
     assert jixelli.SidecarFormat.XMP == "xmp"
     assert jixelli.MetadataByteOrder.BIG == "big"
     assert jixelli.EditOutcome.APPLIED == "applied"
+    assert jixelli.KeepIcc.FOREIGN == "foreign"
     assert jixelli.metadata.read is jixelli.read_metadata
     assert jixelli.metadata.read_path is jixelli.read_metadata_path
     assert jixelli.metadata.rewrite is jixelli.rewrite_metadata
     assert jixelli.metadata.rewrite_path is jixelli.rewrite_metadata_path
+    assert jixelli.metadata.strip is jixelli.strip_metadata
+    assert jixelli.metadata.strip_path is jixelli.strip_metadata_path
+    assert jixelli.metadata.has_foreign_icc is jixelli.has_foreign_icc
+    assert jixelli.metadata.has_foreign_icc_path is jixelli.has_foreign_icc_path
     assert jixelli.metadata.create_sidecar is jixelli.create_sidecar
