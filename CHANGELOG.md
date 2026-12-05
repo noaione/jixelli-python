@@ -277,6 +277,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` preserves ExifTool's word alignment after odd-length JPEG XR
+  image data during metadata edits.
 - `metagambar` uses the shortest valid header for JPEG XL codestream boxes
   during metadata edits, as ExifTool does.
 - `metagambar` rejects edits to fragmented JPX files even when the requested
