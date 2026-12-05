@@ -273,6 +273,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` rejects edits to fragmented JPX files even when the requested
+  tag is absent, matching ExifTool.
 - `metagambar` upgrades GIF87a when adding metadata and repacks existing GIF
   comments on writes, matching ExifTool.
 - `metagambar` reports late text and EXIF chunks as PNG during APNG rewrites,
