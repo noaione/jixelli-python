@@ -8,6 +8,13 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` supports `-Trailer:All=` deletion on classic TIFF, preserves
+  empty IPTC entries in AFCP and FotoStation when all datasets are deleted,
+  keeps unpadded PhotoMechanic trailers untouched on no-op edits, refuses
+  rewriting files where another trailer follows OnePlus (matching ExifTool),
+  reads Vivo `HDRImage` alongside `JSONInfo`, and reads additional Samsung
+  trailer tags (`EmbeddedVideoOffsetSize`, `SamsungMotionPhotoVersion`,
+  `MotionPhotoAutoPlayVideo`, and unknown `SamsungTrailer_0xXXXX` entries).
 - `metagambar` reads `jumb` and Brotli-compressed `jumb` JUMBF boxes in
   JPEG 2000 and JPEG XL containers, and preserves them when rewriting
   other metadata.
