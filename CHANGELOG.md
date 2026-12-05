@@ -258,6 +258,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` prints unlisted values of XMP lookups whose ExifTool
+  conversion passes them through (`ApproximateFocusDistance` and the
+  `exif:Flash` booleans) as themselves instead of `Unknown (...)`.
 - `metagambar` reads an IFD1 thumbnail stored past the EXIF segment from
   the file, keeps every byte of a JPEG comment (it no longer stops at a
   NUL) and prints invalid UTF-8 in it as `?`, as ExifTool does.
