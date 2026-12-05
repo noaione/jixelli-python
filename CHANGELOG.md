@@ -8,6 +8,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` matches ExifTool's directory collision handling when
+  reading EXIF and XMP items in HEIF.
 - `metagambar` reads and edits XMP and IPTC copies in later classic TIFF
   directories. The main IPTC block and the last matching XMP value follow
   ExifTool's read precedence. Multiple IPTC resources in a Photoshop
