@@ -8,6 +8,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` builds ExifTool's derived optics composites
+  (`ScaleFactor35efl`, `FocalLength35efl`, `CircleOfConfusion`, `DOF`,
+  `FOV`, `HyperfocalDistance`, `LightValue`), the GPS composites
+  `GPSDateTime`, `GPSDestLatitude` and `GPSDestLongitude`, and the XMP
+  composites (`Flash` and the GPS reference letters), and lists all
+  composites in ExifTool's order. `GPSAltitude` is cut to tenths and
+  GPS coordinates take N/S/E/W from their sign, as in ExifTool.
+
 - `metagambar` reads damaged EXIF as ExifTool does: a bad entry, offset or
   directory is skipped with ExifTool's warning instead of losing the whole
   block, a repeated warning is reported once with ` [xN]`, and garbage
