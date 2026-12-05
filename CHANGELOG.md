@@ -8,6 +8,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` reads `jumb` and Brotli-compressed `jumb` JUMBF boxes in
+  JPEG 2000 and JPEG XL containers, and preserves them when rewriting
+  other metadata.
 - `metagambar` streams coded SlimHEIF payloads when editing metadata,
   including images larger than the metadata budget.
 - `metagambar` writes SlimHEIF header orientation alongside the EXIF copy
