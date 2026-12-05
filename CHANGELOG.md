@@ -8,6 +8,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` reads pixel aspect ratio and clean aperture from HEIF and
+  AVIF image properties.
 - `metagambar` reads every group of an MIE trailer as the reference does:
   document, location, GPS, image, preview, thumbnail, audio, video, camera,
   lens and flash groups, unknown groups and tags, units, localized strings,
