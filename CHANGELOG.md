@@ -8,6 +8,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` edits FotoStation and PhotoMechanic soft-edit fields and
+  removes AFCP, FotoStation, PhotoMechanic and Vivo trailers in JPEG and
+  TIFF. Displaced AFCP offsets are recovered on read and repaired on write.
 - `metagambar` reads pixel aspect ratio and clean aperture from HEIF and
   AVIF image properties.
 - `metagambar` reads every group of an MIE trailer as the reference does:
