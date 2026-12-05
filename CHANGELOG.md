@@ -21,7 +21,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
   - Native read and write support across JPEG (`MPO`, `JPS`), Classic TIFF,
     DNG (self-contained private data), HD Photo / JPEG XR, PNG / APNG / MNG /
     JNG, GIF, WebP, Photoshop (`PSD`/`PSB`/`PSDT`), standalone `MIE` (also
-    creatable), JPEG 2000 (`JP2`/`JPH`/`JPM`), JPEG XL (container and
+    creatable), InDesign (`IND`/`INDD`/`INDT`), JPEG 2000 (`JP2`/`JPH`/`JPM`), JPEG XL (container and
     wrapped codestreams), HEIF / HEIC / AVIF / SlimHEIF (`mini`), FLIF, Netpbm
     (`PBM`/`PGM`/`PPM`), and sidecars (`XMP`, `EXIF`, `EXV`, `ICC`, `MIE`, Nikon `NKSC`/`NXD`), including
     `Edit::ClearAll` and `Edit::ClearExcept` (`ClearExif`, `JUMBF:All`,
