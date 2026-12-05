@@ -8,6 +8,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` closes out Milestone 2 format variant and alias parity with
+  ExifTool 13.64: WebP `VP8 ` and `VP8L` dimensions yield priority to `VP8X`,
+  `File:Comment` takes `Priority => 0` across JPEG, GIF, Netpbm and J2C `CME`
+  segments (handling J2C Latin and binary registration codes), JPEG XL
+  preserves non-zero 4-byte EXIF offset prefixes when rewriting `Exif` boxes,
+  `metagambar` recognizes `.mpo` path aliases as `MPO`, sidecar reads build EXIF
+  and IPTC composites, and EXIF optics composites match ExifTool's `ToFloat`
+  and Euclidean diagonal rounding (`BPG` composites match without exclusions).
 - `metagambar` aligns TIFF directory and carrier metadata precedence with
   ExifTool 13.64: reads, replaces and deletes multi-directory `ICC_Profile`
   entries (`0x8773`) and numbered Photoshop `0x040f` profiles, reads and edits
