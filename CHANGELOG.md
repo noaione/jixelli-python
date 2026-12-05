@@ -8,6 +8,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `metagambar` reads and edits XMP and IPTC copies in later classic TIFF
+  directories. The main IPTC block and the last matching XMP value follow
+  ExifTool's read precedence.
 - `metagambar` edits FotoStation and PhotoMechanic soft-edit fields and
   removes AFCP, FotoStation, PhotoMechanic and Vivo trailers in JPEG and
   TIFF. Displaced AFCP offsets are recovered on read and repaired on write.
