@@ -273,6 +273,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `metagambar` uses the shortest valid header for JPEG XL codestream boxes
+  during metadata edits, as ExifTool does.
 - `metagambar` rejects edits to fragmented JPX files even when the requested
   tag is absent, matching ExifTool.
 - `metagambar` upgrades GIF87a when adding metadata and repacks existing GIF
