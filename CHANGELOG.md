@@ -40,6 +40,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
     return the same refusal as ExifTool 13.64.
   - Reads SEAL metadata in JPEG, TIFF, XMP, PNG, WebP, HEIF, AVIF, Netpbm and
     PDF.
+  - Reads Olympus ORF/ORI, DNG camera profiles, Panasonic TIFF `RAW` and
+    Canon 1D RAW files, typed from the TIFF header as ExifTool 13.64 does.
+    Rewrites of these are refused for now.
+  - Builds composites in ExifTool's pass order, with LensID from the
+    vendor lens tables, the Canon composites, `RedBalance`/`BlueBalance` and
+    `CFAPattern`.
   - Pure-Rust metadata reader, rewriter, stripper, and sidecar creator in
     `crates/metagambar` with ExifTool 13.64 parity across EXIF, XMP (including
     Extended XMP, structures, lists, lang-alt, and shifts), IPTC-IIM,
