@@ -44,6 +44,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
     Canon 1D RAW files, typed from the TIFF header as ExifTool 13.64 does.
     Rewrites of these are refused for now. Files read as TIFF are retyped
     from their content (Sony ARQ as ARW, RAW compression values).
+  - Sony ARW and SR2 files report the SR2Private, SR2SubIFD and SR2DataIFD
+    tags, with the encrypted SR2SubIFD decrypted as the reference does.
   - Builds composites in ExifTool's pass order, with LensID from the
     vendor lens tables, the Canon composites, `RedBalance`/`BlueBalance` and
     `CFAPattern`.
