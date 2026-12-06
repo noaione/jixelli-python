@@ -11,6 +11,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - **Metadata editing (`metagambar`):**
   - Reads CinemaDNG SMPTE time codes and extracts DNG linearization tables
     in the same form as ExifTool.
+  - Reads Print Image Matching data in camera MakerNotes and uses the raw
+    frame dimensions for Minolta MRW image-size composites.
   - Batch metadata workflows (`read_batch`, `rewrite_batch`, `strip_batch` on
     `jixelli.metadata` and `*_metadata_batch` aliases on `jixelli`, returning
     `BatchResult` per path) plus `metagambar::read_batch` and
