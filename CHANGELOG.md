@@ -71,6 +71,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
     composite. 16-bit maker-note rationals round to 7 digits.
   - Sony SRF files report the SRF0 to SRF6 maker-note directories, decrypted
     as the reference does, with SRF6's image tags under `EXIF:SRF6`.
+  - Samsung SRW files read the Samsung maker notes, decrypting the
+    encrypted integer fields with the camera's key, and their PreviewIFD,
+    both SubIFDs, LensID and `WB_RGGBLevels` as the reference does.
   - GoPro `.gpr` files report FileType GPR rather than DNG, as the reference
     does.
   - Builds composites in ExifTool's pass order, with LensID from the
