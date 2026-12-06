@@ -9,7 +9,6 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - **Metadata editing (`metagambar`):**
-  - Reads DjVu page metadata and plain or BZZ-compressed annotations, including embedded XMP.
   - Reads Apple Photos AAE adjustments and ON1 ONP presets with embedded property lists.
   - Reads Capture One settings from COS and NEWER sidecars.
   - Reads MRC image headers and FEI microscope metadata, including optional per-frame extraction.

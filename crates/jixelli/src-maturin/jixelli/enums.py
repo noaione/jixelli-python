@@ -499,7 +499,6 @@ class MetadataGroup(StrEnum):
     DICOM = "DICOM"
     FITS = "FITS"
     ITC = "ITC"
-    DJVU = "DjVu"
     PLIST = "PLIST"
     JSON = "JSON"
     GIMP = "GIMP"

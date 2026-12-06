@@ -530,25 +530,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "djvu-bzz"
-version = "0.41.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "babe03c9e6ad27b8d8c441dc95200b4903440b0b11be7726b9158282b341346d"
-dependencies = [
- "djvu-zp",
- "thiserror",
-]
-
-[[package]]
-name = "djvu-zp"
-version = "0.41.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f8f7ffd8502a63ec853cfc93196ab269c404041bf59d5dfe89354d5ccedc8496"
-dependencies = [
- "thiserror",
-]
-
-[[package]]
 name = "either"
 version = "1.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1021,7 +1002,6 @@ dependencies = [
  "brotli",
  "ciborium",
  "crc32fast",
- "djvu-bzz",
  "flate2",
  "jiff",
  "md-5",
