@@ -540,4 +540,7 @@ class MetadataGroup(StrEnum):
     GRAPH_CONV = "GraphConv"
     STIM = "Stim"
     MIE = "MIE"
+    POST_SCRIPT = "PostScript"
+    PDF = "PDF"
+    PDF_UPDATE = "PDF-update"
     COMPOSITE = "Composite"

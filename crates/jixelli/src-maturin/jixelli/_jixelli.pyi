@@ -1,7 +1,8 @@
 """Type stubs for the jixelli native extension module."""
 
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from os import PathLike
+from pathlib import Path
 from typing import Any
 
 __version__: str
@@ -42,7 +43,14 @@ class Rational:
     def __hash__(self) -> int: ...
 
 class TagSelector:
-    def __init__(self, name: str, group: str | None = None) -> None: ...
+    def __init__(
+        self,
+        name: str,
+        group: str | None = None,
+        *,
+        location: str | None = None,
+        document_path: Sequence[int] | None = None,
+    ) -> None: ...
     @staticmethod
     def named(name: str) -> TagSelector: ...
     @staticmethod
@@ -53,6 +61,10 @@ class TagSelector:
     def name(self) -> str: ...
     @property
     def group(self) -> str | None: ...
+    @property
+    def location(self) -> str | None: ...
+    @property
+    def document_path(self) -> list[int] | None: ...
     def __hash__(self) -> int: ...
 
 class Diagnostic:
@@ -103,6 +115,10 @@ class Metadata:
     def diagnostics(self) -> list[Diagnostic]: ...
     def get(self, selector: TagSelector | str) -> Tag | None: ...
     def select(self, selector: TagSelector | str) -> list[Tag]: ...
+    def select_group(self, group: str) -> list[Tag]: ...
+    def select_by_id(self, id: int | tuple[int, int]) -> list[Tag]: ...
+    def get_by_id(self, id: int | tuple[int, int]) -> Tag | None: ...
+    def unique_tags(self) -> list[Tag]: ...
     def __len__(self) -> int: ...
     def __iter__(self) -> Iterator[Tag]: ...
     def __contains__(self, selector: TagSelector | str) -> bool: ...
@@ -210,6 +226,10 @@ def ssimulacra2(
 ) -> float: ...
 def read_metadata(source: Any, options: dict[str, Any] | None = None) -> Metadata: ...
 def read_metadata_path(path: str | PathLike[str], options: dict[str, Any] | None = None) -> Metadata: ...
+def read_metadata_batch(
+    paths: Iterable[str | PathLike[str]],
+    options: dict[str, Any] | None = None,
+) -> list[tuple[Path, Metadata | None, Exception | None]]: ...
 def rewrite_metadata(
     source: Any,
     edits: EditInput,
@@ -222,7 +242,20 @@ def rewrite_metadata_path(
     options: dict[str, Any] | None = None,
     *,
     preserve_timestamps: bool = False,
+    backup: bool = False,
+    overwrite: bool = True,
+    follow_symlinks: bool = True,
 ) -> WriteReport: ...
+def rewrite_metadata_batch(
+    items: Iterable[str | PathLike[str] | tuple[str | PathLike[str], str | PathLike[str]]],
+    edits: EditInput,
+    options: dict[str, Any] | None = None,
+    *,
+    preserve_timestamps: bool = False,
+    backup: bool = False,
+    overwrite: bool = True,
+    follow_symlinks: bool = True,
+) -> list[tuple[Path, WriteReport | None, Exception | None]]: ...
 def has_foreign_icc(
     source: Any,
     options: dict[str, Any] | None = None,
@@ -245,8 +278,22 @@ def strip_metadata_path(
     keep_icc: bool | str | None = None,
     keep: Any = None,
     preserve_timestamps: bool = False,
+    backup: bool = False,
+    overwrite: bool = True,
+    follow_symlinks: bool = True,
     options: dict[str, Any] | None = None,
 ) -> WriteReport: ...
+def strip_metadata_batch(
+    items: Iterable[str | PathLike[str] | tuple[str | PathLike[str], str | PathLike[str]]],
+    *,
+    keep_icc: bool | str | None = None,
+    keep: Any = None,
+    preserve_timestamps: bool = False,
+    backup: bool = False,
+    overwrite: bool = True,
+    follow_symlinks: bool = True,
+    options: dict[str, Any] | None = None,
+) -> list[tuple[Path, WriteReport | None, Exception | None]]: ...
 def create_sidecar(
     edits: EditInput,
     format: str = "xmp",

@@ -95,6 +95,7 @@ from jixelli.libaom import encode as encode_libaom
 from jixelli.maroontree import MaroontreeOptions
 from jixelli.maroontree import encode as encode_maroontree
 from jixelli.metadata import (
+    BatchResult,
     Diagnostic,
     Edit,
     EditPlan,
@@ -111,10 +112,13 @@ from jixelli.metadata import (
     has_foreign_icc_path,
 )
 from jixelli.metadata import read as read_metadata
+from jixelli.metadata import read_batch as read_metadata_batch
 from jixelli.metadata import read_path as read_metadata_path
 from jixelli.metadata import rewrite as rewrite_metadata
+from jixelli.metadata import rewrite_batch as rewrite_metadata_batch
 from jixelli.metadata import rewrite_path as rewrite_metadata_path
 from jixelli.metadata import strip as strip_metadata
+from jixelli.metadata import strip_batch as strip_metadata_batch
 from jixelli.metadata import strip_path as strip_metadata_path
 from jixelli.optimize import (
     JpegOptimizeOptions,
@@ -137,6 +141,7 @@ def __getattr__(name: str) -> Any:
 
 __all__ = [
     "Arbiter",
+    "BatchResult",
     "ChromaSubsampling",
     "CodingTransform",
     "ColorSpacePreset",
@@ -227,11 +232,14 @@ __all__ = [
     "optimize_png",
     "quality_to_distance",
     "read_metadata",
+    "read_metadata_batch",
     "read_metadata_path",
     "rewrite_metadata",
+    "rewrite_metadata_batch",
     "rewrite_metadata_path",
     "ssimulacra2",
     "strip_metadata",
+    "strip_metadata_batch",
     "strip_metadata_path",
     "transcode_jpeg_lossless",
 ]
