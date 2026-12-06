@@ -273,12 +273,49 @@ has_foreign = metadata.has_foreign_icc_path("photo.jpg")
 
 # Standalone metadata sidecars ("xmp", "exif", "exv", "icc", "mie")
 xmp = jixelli.create_sidecar({"XMP:Title": "Sidecar"}, format="xmp")
+
+# Selection by family-1 location, embedded document path, group, or native ID
+iptc_city = meta.get(metadata.TagSelector("City", location="IPTC"))
+main_only = meta.select(metadata.TagSelector("Artist", document_path=[]))
+ifd0_tags = meta.select_group(metadata.MetadataGroup.IFD0)
+unique = meta.unique_tags()
+
+# Geolocation city/region enrichment using an ExifTool Geolocation.dat database
+enriched = metadata.read_path(
+    "photo.jpg",
+    filesystem_tags=True,
+    geolocation_database="/path/to/Geolocation.dat",
+)
+
+# Path policies: _original backups, create-only safety, symlink guard, and writable System tags
+metadata.rewrite_path(
+    "photo.jpg",
+    "photo.jpg",
+    {"System:FileModifyDate": "now", "IFD0:Artist": "Ada"},
+    backup=True,
+    follow_symlinks=False,
+)
+
+# Fault-isolated batch operations (per-item BatchResult(path, value, error))
+reads = jixelli.read_metadata_batch(
+    ["a.jpg", "missing.jpg"],
+    geolocation_database="/path/to/Geolocation.dat",
+)
+rewrites = metadata.rewrite_batch(
+    [("a.jpg", "a_out.jpg"), ("b.jpg", "b_out.jpg")],
+    {"IFD0:Artist": "Ada"},
+    backup=True,
+    overwrite=False,
+)
+strips = metadata.strip_batch(["a_out.jpg", "b_out.jpg"], keep_icc="foreign")
 ```
 
 Top-level aliases (`jixelli.read_metadata`, `jixelli.read_metadata_path`,
-`jixelli.rewrite_metadata`, `jixelli.rewrite_metadata_path`,
+`jixelli.read_metadata_batch`, `jixelli.rewrite_metadata`,
+`jixelli.rewrite_metadata_path`, `jixelli.rewrite_metadata_batch`,
 `jixelli.strip_metadata`, `jixelli.strip_metadata_path`,
-`jixelli.has_foreign_icc`, `jixelli.has_foreign_icc_path`,
-`jixelli.create_sidecar`), `ReadOptions`, `WriteOptions`, enums (`MetadataGroup`,
-`MetadataByteOrder`, `SidecarFormat`, `EditOutcome`, `KeepIcc`), and error
-types (`MetadataError` subclasses) are exported directly on `jixelli`.
+`jixelli.strip_metadata_batch`, `jixelli.has_foreign_icc`,
+`jixelli.has_foreign_icc_path`, `jixelli.create_sidecar`), `BatchResult`,
+`ReadOptions`, `WriteOptions`, enums (`MetadataGroup`, `MetadataByteOrder`,
+`SidecarFormat`, `EditOutcome`, `KeepIcc`), and error types (`MetadataError`
+subclasses) are exported directly on `jixelli`.

@@ -9,6 +9,21 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - **Metadata editing (`metagambar`):**
+  - Batch metadata workflows (`read_batch`, `rewrite_batch`, `strip_batch` on
+    `jixelli.metadata` and `*_metadata_batch` aliases on `jixelli`, returning
+    `BatchResult` per path) plus `metagambar::read_batch` and
+    `rewrite_batch`.
+  - Filesystem publication policies on `rewrite_path`, `strip_path`, and
+    batch writes (`backup`, `overwrite`, `follow_symlinks`, alongside
+    `metagambar::PathOptions`), plus writable `System:FileModifyDate`
+    (set/shift/`"now"`) and Unix `System:FilePermissions`.
+  - Optional `Geolocation.dat` city enrichment via
+    `ReadOptions.geolocation_database` (`geolocation_database=...` in Python).
+  - Expanded tag selection (`TagSelector` `location` and `document_path`
+    filters, plus `Metadata.select_group`, `select_by_id`, `get_by_id`, and
+    `unique_tags`), added `MetadataGroup.POST_SCRIPT`, `PDF`, and
+    `PDF_UPDATE`, fixed misaligned docstrings on `ReadOptions`, and matched
+    ExifTool 13.64 tie-breaking priority and XMP/XML/LensID composites.
   - In-place Python metadata edits preserve permissions and keep the original
     file when the edit reports no change.
   - Path reads can opt into filesystem pseudo-tags for the filename, size,
