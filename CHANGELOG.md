@@ -42,7 +42,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
     PDF.
   - Reads Olympus ORF/ORI, DNG camera profiles, Panasonic TIFF `RAW` and
     Canon 1D RAW files, typed from the TIFF header as ExifTool 13.64 does.
-    Rewrites of these are refused for now.
+    Rewrites of these are refused for now. Files read as TIFF are retyped
+    from their content (Sony ARQ as ARW, RAW compression values).
   - Builds composites in ExifTool's pass order, with LensID from the
     vendor lens tables, the Canon composites, `RedBalance`/`BlueBalance` and
     `CFAPattern`.
