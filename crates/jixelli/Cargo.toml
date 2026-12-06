@@ -11,19 +11,20 @@ rust-version.workspace = true
 description = "Safe Python bindings to jixel and jpegli-redux project"
 
 [dependencies]
+# Python bridge
 pyo3.workspace = true
 
-# image
+# Images & codecs
 jixel.workspace = true
 jhm17.workspace = true
 maroontree.workspace = true
 jpegli-bridge = { path = "../jpegli-bridge" }
 libaom-bridge = { path = "../libaom-bridge" }
 
-# metrics and meta
-ssimu2-lite.workspace = true
+# Optimization, metrics & metadata
 brotli.workspace = true
 oxipng.workspace = true
+ssimu2-lite.workspace = true
 metagambar = { path = "../metagambar" }
 
 [lib]
