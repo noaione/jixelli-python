@@ -56,6 +56,10 @@ jobs:
       - name: check the formatting
         run: cargo fmt --all -- --check
 
+      # metagambar's tests include_bytes! these, so --all-targets needs them to compile.
+      - name: fetch the exiftool fixtures
+        run: git clone --depth 1 --branch 13.64 https://github.com/exiftool/exiftool sandbox/exiftool-13.64
+
       - name: run clippy
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
 
