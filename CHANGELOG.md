@@ -77,6 +77,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
     CanonVRD block inside MIE files.
   - Nikon maker-note prints with a sign (`%+.2f`, such as FlashLevel and
     the FineTuneOpt values) now print as ExifTool does.
+  - Reads FLIR thermal images: standalone FFF files (FileType FLIR), the
+    first frame of SEQ sequences, and the FLIR APP1 segments of JPEG files,
+    with every record ExifTool 13.64 reads (raw thermal image, camera and
+    Planck values, measurements, palette, text, GPS, MeterLink and more)
+    and the PeakSpectralSensitivity composite. A FLIR GPS record also gives
+    Composite:GPSPosition.
   - Maker-note values that ExifTool marks `PrintHex` print their unknown
     values in hex (`Unknown (0x1b)`), as ExifTool does, in every vendor.
   - Sony SRF files report the SRF0 to SRF6 maker-note directories, decrypted
