@@ -91,6 +91,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
     group.
   - Composite:LightValue is no longer computed from a list ISO (XMP's
     `exif:ISOSpeedRatings`), matching ExifTool's structured output.
+  - Canon maker notes of newer bodies (CR3) now read like ExifTool 13.64:
+    ImageUniqueID and LensSerialNumber in hex, BatteryType without its
+    length prefix, the LensInfo counters as numbers, MPUVersion, RollAngle
+    and PitchAngle in degrees, TimeZone as `+hh:mm`, ExitPupilCode, and
+    values such as Clarity or AFConfigTool that ExifTool prints as
+    themselves. Ricoh InternalSerialNumber is now hex too.
   - Maker-note values that ExifTool marks `PrintHex` print their unknown
     values in hex (`Unknown (0x1b)`), as ExifTool does, in every vendor.
   - Sony SRF files report the SRF0 to SRF6 maker-note directories, decrypted
