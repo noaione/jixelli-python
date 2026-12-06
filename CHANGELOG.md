@@ -9,6 +9,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - **Metadata editing (`metagambar`):**
+  - In-place Python metadata edits preserve permissions and keep the original
+    file when the edit reports no change.
   - Path reads can opt into filesystem pseudo-tags for the filename, size,
     timestamps and available permissions.
   - Reads ON1 preset JSON metadata and exposes embedded settings as bytes.
