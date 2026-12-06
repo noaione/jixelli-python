@@ -497,6 +497,7 @@ class MetadataGroup(StrEnum):
     RADIANCE = "Radiance"
     OPEN_EXR = "OpenEXR"
     DICOM = "DICOM"
+    FITS = "FITS"
     GIMP = "GIMP"
     MIFF = "MIFF"
     PSP = "PSP"

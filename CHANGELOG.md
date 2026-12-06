@@ -9,6 +9,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - **Metadata editing (`metagambar`):**
+  - Reads FITS primary headers and Portable FloatMap image metadata.
   - Reads DICOM and ACR-NEMA metadata for `ACR`, `DC3`, `DCM`, `DIC` and
     `DICM`, including implicit, big-endian and deflated datasets.
   - Reads MSF3 image sequences, including picture-track metadata. MSF3 edits
