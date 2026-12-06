@@ -18,6 +18,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
   - Reads FujiFilm RAF sensor metadata from the FujiIFD and RAFData
     directories, including as-shot white balance and distortion parameters.
   - Converts Pentax PEF sensor dimensions, white-balance presets and Kelvin gains.
+  - Recognizes JPEG-based THM thumbnails and Insta360 INSP photos by extension.
   - Batch metadata workflows (`read_batch`, `rewrite_batch`, `strip_batch` on
     `jixelli.metadata` and `*_metadata_batch` aliases on `jixelli`, returning
     `BatchResult` per path) plus `metagambar::read_batch` and
