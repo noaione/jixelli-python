@@ -9,6 +9,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - **Metadata editing (`metagambar`):**
+  - Reads DICOM and ACR-NEMA metadata for `ACR`, `DC3`, `DCM`, `DIC` and
+    `DICM`, including implicit, big-endian and deflated datasets.
   - Reads MSF3 image sequences, including picture-track metadata. MSF3 edits
     return the same refusal as ExifTool 13.64.
   - Reads SEAL metadata in JPEG, TIFF, XMP, PNG, WebP, HEIF, AVIF, Netpbm and
