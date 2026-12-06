@@ -13,6 +13,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
     in the same form as ExifTool.
   - Reads Print Image Matching data in camera MakerNotes and uses the raw
     frame dimensions for Minolta MRW image-size composites.
+  - Converts Canon MakerNote timestamps and raw white-balance words, and
+    displays numeric picture-style settings.
   - Batch metadata workflows (`read_batch`, `rewrite_batch`, `strip_batch` on
     `jixelli.metadata` and `*_metadata_batch` aliases on `jixelli`, returning
     `BatchResult` per path) plus `metagambar::read_batch` and
