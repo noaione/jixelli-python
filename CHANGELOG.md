@@ -72,6 +72,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
   - Reads Canon DPP recipe data: VRD and DR4 files, and the full CanonVRD
     trailer of CRW files (edit data, DR4 records, IHL previews and XMP),
     under the CanonVRD family 0 group as ExifTool 13.64 does.
+  - Reads CanonVRD trailers after JPEG, PSD and TIFF-based files (CR2
+    included: trailers are now read after every TIFF-based file) and the
+    CanonVRD block inside MIE files.
   - Nikon maker-note prints with a sign (`%+.2f`, such as FlashLevel and
     the FineTuneOpt values) now print as ExifTool does.
   - Sony SRF files report the SRF0 to SRF6 maker-note directories, decrypted
