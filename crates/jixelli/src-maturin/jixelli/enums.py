@@ -498,6 +498,7 @@ class MetadataGroup(StrEnum):
     OPEN_EXR = "OpenEXR"
     DICOM = "DICOM"
     FITS = "FITS"
+    ITC = "ITC"
     GIMP = "GIMP"
     MIFF = "MIFF"
     PSP = "PSP"
