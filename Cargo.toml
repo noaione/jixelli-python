@@ -39,8 +39,8 @@ jhm17 = { version = "0.1.1", default-features = false, features = [
     "polish",
 ] }
 
-# AVIF (pinned: the API moves between commits)
-maroontree = { git = "https://github.com/awxkee/maroontree", rev = "20f12b22b15f9dca0f8343d2d25486cf32a5acc3", default-features = false, features = [
+# AVIF
+maroontree = { version = "0.1.18", default-features = false, features = [
     "avx",
     "neon",
 ] }
@@ -65,7 +65,7 @@ ssimu2-lite = { version = "0.1.4", default-features = false, features = [
 brotli = "9.1.5"
 ciborium = "0.2.2"
 crc32fast = "1.5.6"
-flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
+flate2 = { version = "1.1.11", default-features = false, features = ["zlib-rs", "runtime_detection"] }
 regex = { version = "1.13.2", default-features = false, features = [
     "std",
     "perf",
