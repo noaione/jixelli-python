@@ -28,6 +28,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
   - Reads Lytro LFP and LFR metadata and extracts JSON blocks and JPEG previews.
   - Reads EOS-1D RAW capture dimensions, shutter counts, focus points, and
     personal functions, and extracts Canon tone and white-balance tables.
+  - Reads Kodak DCR and KDC camera metadata from KodakIFD and its text records.
   - Batch metadata workflows (`read_batch`, `rewrite_batch`, `strip_batch` on
     `jixelli.metadata` and `*_metadata_batch` aliases on `jixelli`, returning
     `BatchResult` per path) plus `metagambar::read_batch` and
