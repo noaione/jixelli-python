@@ -25,6 +25,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
     TTW segments with a preview outside the MakerNote.
   - Reads Nikon NRW thumbnails and secondary images and converts Nikon
     white balance, retouch history, and Picture Control settings.
+  - Reads Lytro LFP and LFR metadata and extracts JSON blocks and JPEG previews.
   - Batch metadata workflows (`read_batch`, `rewrite_batch`, `strip_batch` on
     `jixelli.metadata` and `*_metadata_batch` aliases on `jixelli`, returning
     `BatchResult` per path) plus `metagambar::read_batch` and

@@ -525,6 +525,7 @@ class MetadataGroup(StrEnum):
     PANASONIC_RAW = "PanasonicRaw"
     RAF = "RAF"
     FLIR = "FLIR"
+    LYTRO = "Lytro"
     SIGMA_RAW = "SigmaRaw"
     AVI1 = "AVI1"
     OCAD = "Ocad"
