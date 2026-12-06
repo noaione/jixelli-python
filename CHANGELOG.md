@@ -69,6 +69,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
   - Sony maker notes read Tag9402, LensSpec, PixelShiftInfo, Shutter and
     TiffMeteringImage as the reference does, and add the FocusDistance2
     composite. 16-bit maker-note rationals round to 7 digits.
+  - Reads Canon DPP recipe data: VRD and DR4 files, and the full CanonVRD
+    trailer of CRW files (edit data, DR4 records, IHL previews and XMP),
+    under the CanonVRD family 0 group as ExifTool 13.64 does.
+  - Nikon maker-note prints with a sign (`%+.2f`, such as FlashLevel and
+    the FineTuneOpt values) now print as ExifTool does.
   - Sony SRF files report the SRF0 to SRF6 maker-note directories, decrypted
     as the reference does, with SRF6's image tags under `EXIF:SRF6`.
   - Samsung SRW files read the Samsung maker notes, decrypting the
