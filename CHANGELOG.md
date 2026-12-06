@@ -69,6 +69,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   - Sony maker notes read Tag9402, LensSpec, PixelShiftInfo, Shutter and
     TiffMeteringImage as the reference does, and add the FocusDistance2
     composite. 16-bit maker-note rationals round to 7 digits.
+  - Sony SRF files report the SRF0 to SRF6 maker-note directories, decrypted
+    as the reference does, with SRF6's image tags under `EXIF:SRF6`.
   - GoPro `.gpr` files report FileType GPR rather than DNG, as the reference
     does.
   - Builds composites in ExifTool's pass order, with LensID from the
