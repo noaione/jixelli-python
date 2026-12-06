@@ -469,6 +469,7 @@ class MetadataGroup(StrEnum):
     """Metadata groups exposed by metagambar."""
 
     FILE = "File"
+    SYSTEM = "System"
     JFIF = "JFIF"
     JFXX = "JFXX"
     IFD0 = "IFD0"

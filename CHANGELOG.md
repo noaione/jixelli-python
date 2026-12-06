@@ -9,6 +9,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - **Metadata editing (`metagambar`):**
+  - Path reads can opt into filesystem pseudo-tags for the filename, size,
+    timestamps and available permissions.
   - Reads ON1 preset JSON metadata and exposes embedded settings as bytes.
   - Reads Capture One settings from COS and NEWER sidecars.
   - Reads MRC image headers and FEI microscope metadata, including optional per-frame extraction.
