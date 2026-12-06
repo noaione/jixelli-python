@@ -11,6 +11,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - **Metadata editing (`metagambar`):**
   - Reads MSF3 image sequences, including picture-track metadata. MSF3 edits
     return the same refusal as ExifTool 13.64.
+  - Reads SEAL metadata in JPEG, TIFF, XMP, PNG, WebP, HEIF, AVIF, Netpbm and
+    PDF.
   - Pure-Rust metadata reader, rewriter, stripper, and sidecar creator in
     `crates/metagambar` with ExifTool 13.64 parity across EXIF, XMP (including
     Extended XMP, structures, lists, lang-alt, and shifts), IPTC-IIM,
