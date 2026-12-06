@@ -77,6 +77,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
     CanonVRD block inside MIE files.
   - Nikon maker-note prints with a sign (`%+.2f`, such as FlashLevel and
     the FineTuneOpt values) now print as ExifTool does.
+  - Maker-note values that ExifTool marks `PrintHex` print their unknown
+    values in hex (`Unknown (0x1b)`), as ExifTool does, in every vendor.
   - Sony SRF files report the SRF0 to SRF6 maker-note directories, decrypted
     as the reference does, with SRF6's image tags under `EXIF:SRF6`.
   - Samsung SRW files read the Samsung maker notes, decrypting the
