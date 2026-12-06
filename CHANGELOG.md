@@ -26,6 +26,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   - Reads Nikon NRW thumbnails and secondary images and converts Nikon
     white balance, retouch history, and Picture Control settings.
   - Reads Lytro LFP and LFR metadata and extracts JSON blocks and JPEG previews.
+  - Reads EOS-1D RAW capture dimensions, shutter counts, focus points, and
+    personal functions, and extracts Canon tone and white-balance tables.
   - Batch metadata workflows (`read_batch`, `rewrite_batch`, `strip_batch` on
     `jixelli.metadata` and `*_metadata_batch` aliases on `jixelli`, returning
     `BatchResult` per path) plus `metagambar::read_batch` and
