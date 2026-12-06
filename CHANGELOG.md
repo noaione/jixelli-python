@@ -21,6 +21,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   - Recognizes JPEG-based THM thumbnails and Insta360 INSP photos by extension.
   - Reads FLIR FPF thermal image headers and exposes their metadata in the
     `FLIR` group.
+  - Rewrites EXIF, XMP, IPTC, and ICC metadata in Minolta MRW files, including
+    TTW segments with a preview outside the MakerNote.
   - Batch metadata workflows (`read_batch`, `rewrite_batch`, `strip_batch` on
     `jixelli.metadata` and `*_metadata_batch` aliases on `jixelli`, returning
     `BatchResult` per path) plus `metagambar::read_batch` and
