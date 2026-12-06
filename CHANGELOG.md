@@ -19,6 +19,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
     directories, including as-shot white balance and distortion parameters.
   - Converts Pentax PEF sensor dimensions, white-balance presets and Kelvin gains.
   - Recognizes JPEG-based THM thumbnails and Insta360 INSP photos by extension.
+  - Reads FLIR FPF thermal image headers and exposes their metadata in the
+    `FLIR` group.
   - Batch metadata workflows (`read_batch`, `rewrite_batch`, `strip_batch` on
     `jixelli.metadata` and `*_metadata_batch` aliases on `jixelli`, returning
     `BatchResult` per path) plus `metagambar::read_batch` and

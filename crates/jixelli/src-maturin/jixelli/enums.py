@@ -524,6 +524,7 @@ class MetadataGroup(StrEnum):
     SAMSUNG = "Samsung"
     PANASONIC_RAW = "PanasonicRaw"
     RAF = "RAF"
+    FLIR = "FLIR"
     SIGMA_RAW = "SigmaRaw"
     AVI1 = "AVI1"
     OCAD = "Ocad"
