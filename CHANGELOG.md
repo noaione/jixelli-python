@@ -46,6 +46,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
     from their content (Sony ARQ as ARW, RAW compression values).
   - Sony ARW and SR2 files report the SR2Private, SR2SubIFD and SR2DataIFD
     tags, with the encrypted SR2SubIFD decrypted as the reference does.
+  - Sony maker notes read Tag9402, LensSpec, PixelShiftInfo, Shutter and
+    TiffMeteringImage as the reference does, and add the FocusDistance2
+    composite. 16-bit maker-note rationals round to 7 digits.
   - Builds composites in ExifTool's pass order, with LensID from the
     vendor lens tables, the Canon composites, `RedBalance`/`BlueBalance` and
     `CFAPattern`.
