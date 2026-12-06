@@ -83,6 +83,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
     Planck values, measurements, palette, text, GPS, MeterLink and more)
     and the PeakSpectralSensitivity composite. A FLIR GPS record also gives
     Composite:GPSPosition.
+  - TIFF reads no longer stop IFD0 at a HasselbladXML value that runs past
+    the end of the file (Hasselblad FFF): like ExifTool, they warn
+    "[minor] Error reading value ..." and read the rest of IFD0 and IFD1.
+    The warnings a TIFF read gives for skipped entries are now reported.
+  - TIFF reads extract the AFCP_IPTC block (tag 0x8568) as a numbered IPTC
+    group.
+  - Composite:LightValue is no longer computed from a list ISO (XMP's
+    `exif:ISOSpeedRatings`), matching ExifTool's structured output.
   - Maker-note values that ExifTool marks `PrintHex` print their unknown
     values in hex (`Unknown (0x1b)`), as ExifTool does, in every vendor.
   - Sony SRF files report the SRF0 to SRF6 maker-note directories, decrypted
