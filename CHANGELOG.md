@@ -9,6 +9,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - **Metadata editing (`metagambar`):**
+  - Reads MRC image headers and FEI microscope metadata, including optional per-frame extraction.
   - Reads XML metadata from CZI and LIF microscopy images and Nikon NKA adjustments.
   - Reads iTunes Cover Flow metadata and extracts embedded artwork from ITC files.
   - Reads FITS primary headers and Portable FloatMap image metadata.
