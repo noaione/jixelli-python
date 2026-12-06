@@ -9,6 +9,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - **Metadata editing (`metagambar`):**
+  - Reads Apple Photos AAE adjustments and ON1 ONP presets with embedded property lists.
   - Reads Capture One settings from COS and NEWER sidecars.
   - Reads MRC image headers and FEI microscope metadata, including optional per-frame extraction.
   - Reads XML metadata from CZI and LIF microscopy images and Nikon NKA adjustments.
