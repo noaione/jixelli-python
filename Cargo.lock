@@ -192,6 +192,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 
 [[package]]
+name = "gambaran-dasar"
+version = "0.0.1"
+dependencies = [
+ "pyo3",
+ "thiserror",
+ "yuv",
+]
+
+[[package]]
 name = "getrandom"
 version = "0.4.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -351,6 +360,7 @@ name = "lukisan"
 version = "0.0.5"
 dependencies = [
  "brotli",
+ "gambaran-dasar",
  "jhm17",
  "jixel",
  "jpegli-bridge",

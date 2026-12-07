@@ -87,3 +87,7 @@ def encode_webp(
     height: int,
     options: dict[str, Any],
 ) -> bytes: ...
+def gambaran_layout(
+    image: object,
+    /,
+) -> tuple[int, int, str, int, bool, bytes | None, bytes | None]: ...

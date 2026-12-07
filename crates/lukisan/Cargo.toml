@@ -13,6 +13,7 @@ description = "Safe Python bindings to jixel and jpegli-redux project"
 [dependencies]
 # Python bridge
 pyo3.workspace = true
+gambaran-dasar.workspace = true
 
 # Images & codecs
 jixel.workspace = true

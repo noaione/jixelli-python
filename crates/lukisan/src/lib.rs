@@ -7,6 +7,7 @@
 
 mod buffer;
 mod errors;
+mod gambaran;
 mod jhm17;
 mod jpegli;
 mod jxl;
@@ -41,6 +42,7 @@ fn build_info(py: Python<'_>) -> PyResult<Py<PyDict>> {
 fn _lukisan(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("__version__", env!("CARGO_PKG_VERSION"))?;
     module.add("__build_info__", build_info(module.py())?)?;
+    module.add_function(wrap_pyfunction!(gambaran::gambaran_layout, module)?)?;
     jxl::register(module)?;
     jpegli::register(module)?;
     metrics::register(module)?;

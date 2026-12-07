@@ -200,6 +200,30 @@ jhm17 reads 8-bit layouts only: `L`, `RGB`, `RGBA`, `CMYK` and `YCbCr` map
 directly (alpha is dropped), `LA` is converted to `L`, and `I;16`/`F` raise
 `ValueError`. Asking for both `jpeg=True` and `jhm17=True` raises `TypeError`.
 
+## gambaran integration
+
+`lukisan.gambaran` saves what [gambaran](https://github.com/noaione/gambaran-python)
+decodes. Size, pixel format and depth come from the image, its ICC profile, Exif
+and colour tag are kept, and the pixels are borrowed without a copy.
+
+```python
+import gambaran
+from lukisan.gambaran import encode_jxl, encode_png
+
+image = gambaran.open("page.avif").convert()  # YUV and palette need this
+png = encode_png(image, compression=9)
+jxl = encode_jxl(image, distance=1.0, exif=None)  # passing a value wins
+```
+
+There is `encode_jxl`, `encode_jpeg`, `encode_jhm17`, `encode_maroontree`,
+`encode_libaom`, `encode_png`, `encode_tiff` and `encode_webp`.
+
+- A layout or depth an encoder cannot take raises `ValueError`; nothing is converted for you.
+- JPEG drops alpha. `encode_jpeg` and `encode_tiff` do not carry Exif.
+- Wide gamut and HDR colour tags are written where the format can say them, and
+  are an error elsewhere unless you pass `icc_profile`.
+- Resolution (dpi) and further animation frames are not carried.
+
 ## HDR gain map in ten lines
 
 ```python

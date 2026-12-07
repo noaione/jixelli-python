@@ -76,6 +76,9 @@ these are direct instructions from the maintainer. follow them literally.
   with `#[repr(C)]`, `config.rs` validates and drives the encode.
 - `crates/lukisan/src/lib.rs`: the `#[pymodule]`, registers the jxl, jpegli,
   metrics, errors and version items.
+- `crates/lukisan/src/gambaran.rs`: reads a `gambaran.Image` through
+  `gambaran-dasar` (a path dependency on `../gambaran-python` for now); the
+  python side is `lukisan/gambaran.py`.
 - `crates/lukisan/src/metrics.rs`: `ssimulacra2` over decoded RGB via
   `ssimu2-lite`; encoder agnostic, shares the paired-buffer helpers.
 - `crates/lukisan/src/optimize.rs`: `optimize_png` through oxipng (workspace

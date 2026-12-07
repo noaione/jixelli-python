@@ -43,3 +43,7 @@ def resolve(
             raise TypeError(f"{label} must be a {factory.__name__} instance")
         return options
     return factory(**overrides)
+
+
+INVERT = bytes(range(255, -1, -1))
+"""bytes.translate table that flips 8-bit samples."""

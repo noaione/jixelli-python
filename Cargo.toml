@@ -44,6 +44,10 @@ png = { git = "https://github.com/image-rs/image-png.git", rev = "b2f10c6a7e3127
     "zlib-rs"
 ] }
 
+# reading `gambaran.Image` objects
+# shortcut: a sibling checkout, so only builds beside it; use git + rev before CI or a release
+gambaran-dasar = { path = "../gambaran-python/crates/gambaran-dasar", features = ["python"] }
+
 # TIFF; only the compressors the encoder can write
 tiff = { version = "0.11.3", default-features = false, features = [
     "deflate",

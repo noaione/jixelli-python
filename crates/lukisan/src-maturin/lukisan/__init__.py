@@ -116,9 +116,9 @@ if TYPE_CHECKING:
 
 
 def __getattr__(name: str) -> Any:
-    """Lazily exposes the Pillow integration without importing Pillow."""
-    if name == "pillow":
-        return importlib.import_module("lukisan.pillow")
+    """Lazily exposes the Pillow and gambaran integrations."""
+    if name in ("gambaran", "pillow"):
+        return importlib.import_module(f"lukisan.{name}")
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
