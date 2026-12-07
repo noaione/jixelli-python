@@ -45,8 +45,9 @@ png = { git = "https://github.com/image-rs/image-png.git", rev = "b2f10c6a7e3127
 ] }
 
 # reading `gambaran.Image` objects
-# shortcut: a sibling checkout, so only builds beside it; use git + rev before CI or a release
-gambaran-dasar = { path = "../gambaran-python/crates/gambaran-dasar", features = ["python"] }
+gambaran-dasar = { git = "https://github.com/noaione/gambaran-python.git", rev = "c925341eee7f5689530205c808427d51664d7cae", features = [
+    "python",
+] }
 
 # TIFF; only the compressors the encoder can write
 tiff = { version = "0.11.3", default-features = false, features = [

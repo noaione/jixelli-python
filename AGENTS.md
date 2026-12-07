@@ -77,7 +77,7 @@ these are direct instructions from the maintainer. follow them literally.
 - `crates/lukisan/src/lib.rs`: the `#[pymodule]`, registers the jxl, jpegli,
   metrics, errors and version items.
 - `crates/lukisan/src/gambaran.rs`: reads a `gambaran.Image` through
-  `gambaran-dasar` (a path dependency on `../gambaran-python` for now); the
+  `gambaran-dasar` (a git dependency pinned to one commit); the
   python side is `lukisan/gambaran.py`.
 - `crates/lukisan/src/metrics.rs`: `ssimulacra2` over decoded RGB via
   `ssimu2-lite`; encoder agnostic, shares the paired-buffer helpers.
