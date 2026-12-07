@@ -5,6 +5,7 @@
 use std::ffi::{CStr, c_int};
 
 use libwebp_sys as ffi;
+pub use libwebp_sys::{WebPImageHint as ImageHint, WebPPreset as Preset};
 use thiserror::Error;
 
 /// Largest width or height a WebP image can hold.
@@ -31,16 +32,112 @@ impl Layout {
     }
 }
 
-/// Encoder settings; `None` keeps the libwebp default.
+/// Encoder settings; `None` keeps what the preset or libwebp chooses.
+///
+/// The fields are `WebPConfig`'s own, except `passes` (`pass` there).
 #[derive(Debug, Clone, Default)]
 pub struct Config {
-    pub quality: Option<f32>,
+    pub preset: Option<Preset>,
     pub lossless: Option<bool>,
+    pub lossless_level: Option<u8>,
+    pub quality: Option<f32>,
     pub method: Option<u8>,
-    pub alpha_quality: Option<u8>,
-    pub sharp_yuv: Option<bool>,
+    pub near_lossless: Option<u8>,
+    pub image_hint: Option<ImageHint>,
     pub exact: Option<bool>,
     pub threads: Option<bool>,
+    pub target_size: Option<u32>,
+    pub target_psnr: Option<f32>,
+    pub passes: Option<u8>,
+    pub qmin: Option<u8>,
+    pub qmax: Option<u8>,
+    pub segments: Option<u8>,
+    pub sns_strength: Option<u8>,
+    pub filter_strength: Option<u8>,
+    pub filter_sharpness: Option<u8>,
+    pub filter_type: Option<u8>,
+    pub autofilter: Option<bool>,
+    pub sharp_yuv: Option<bool>,
+    pub preprocessing: Option<u8>,
+    pub partitions: Option<u8>,
+    pub partition_limit: Option<u8>,
+    pub emulate_jpeg_size: Option<bool>,
+    pub low_memory: Option<bool>,
+    pub alpha_quality: Option<u8>,
+    pub alpha_compression: Option<bool>,
+    pub alpha_filtering: Option<u8>,
+}
+
+impl Config {
+    /// Builds the libwebp configuration: preset first, then the lossless
+    /// level, then every explicit field.
+    fn build(&self) -> Result<ffi::WebPConfig, WebpError> {
+        let mut settings = ffi::WebPConfig::new_with_preset(
+            self.preset.unwrap_or(Preset::WEBP_PRESET_DEFAULT),
+            75.0,
+        )
+        .map_err(|()| WebpError::Invalid("libwebp version mismatch"))?;
+        if let Some(level) = self.lossless_level {
+            // SAFETY: settings is a fully initialised config.
+            if unsafe { ffi::WebPConfigLosslessPreset(&mut settings, c_int::from(level)) } == 0 {
+                return Err(WebpError::Invalid("lossless_level must be in 0..=9"));
+            }
+        }
+        macro_rules! apply {
+            ($($field:ident => $target:ident),* $(,)?) => {$(
+                if let Some(value) = self.$field {
+                    settings.$target = value.into();
+                }
+            )*};
+        }
+        apply!(
+            lossless => lossless,
+            method => method,
+            near_lossless => near_lossless,
+            exact => exact,
+            threads => thread_level,
+            passes => pass,
+            qmin => qmin,
+            qmax => qmax,
+            segments => segments,
+            sns_strength => sns_strength,
+            filter_strength => filter_strength,
+            filter_sharpness => filter_sharpness,
+            filter_type => filter_type,
+            autofilter => autofilter,
+            sharp_yuv => use_sharp_yuv,
+            preprocessing => preprocessing,
+            partitions => partitions,
+            partition_limit => partition_limit,
+            emulate_jpeg_size => emulate_jpeg_size,
+            low_memory => low_memory,
+            alpha_quality => alpha_quality,
+            alpha_compression => alpha_compression,
+            alpha_filtering => alpha_filtering,
+        );
+        if let Some(quality) = self.quality {
+            settings.quality = quality;
+        }
+        if let Some(hint) = self.image_hint {
+            settings.image_hint = hint;
+        }
+        if let Some(size) = self.target_size {
+            settings.target_size = c_int::try_from(size)
+                .map_err(|_| WebpError::Invalid("target_size is too large"))?;
+        }
+        if let Some(psnr) = self.target_psnr {
+            settings.target_PSNR = psnr;
+        }
+        // One pass cannot search for a target; cwebp uses six in that case.
+        if self.passes.is_none() && (self.target_size.is_some() || self.target_psnr.is_some()) {
+            settings.pass = 6;
+        }
+        // SAFETY: settings is a fully initialised config.
+        if unsafe { ffi::WebPValidateConfig(&settings) } == 0 {
+            return Err(WebpError::Invalid("libwebp rejected the configuration"));
+        }
+        Ok(settings)
+    }
 }
 
 /// Container metadata; any of these switches the file to the extended format.
@@ -110,33 +207,7 @@ pub fn encode(
         ));
     }
 
-    let mut settings =
-        ffi::WebPConfig::new().map_err(|()| WebpError::Invalid("libwebp version mismatch"))?;
-    if let Some(quality) = config.quality {
-        settings.quality = quality;
-    }
-    if let Some(lossless) = config.lossless {
-        settings.lossless = c_int::from(lossless);
-    }
-    if let Some(method) = config.method {
-        settings.method = c_int::from(method);
-    }
-    if let Some(quality) = config.alpha_quality {
-        settings.alpha_quality = c_int::from(quality);
-    }
-    if let Some(sharp) = config.sharp_yuv {
-        settings.use_sharp_yuv = c_int::from(sharp);
-    }
-    if let Some(exact) = config.exact {
-        settings.exact = c_int::from(exact);
-    }
-    if let Some(threads) = config.threads {
-        settings.thread_level = c_int::from(threads);
-    }
-    // SAFETY: settings is a fully initialised config.
-    if unsafe { ffi::WebPValidateConfig(&settings) } == 0 {
-        return Err(WebpError::Invalid("libwebp rejected the configuration"));
-    }
+    let settings = config.build()?;
 
     let expanded;
     let (data, channels) = match layout {

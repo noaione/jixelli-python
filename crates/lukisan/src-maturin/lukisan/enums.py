@@ -42,7 +42,11 @@ __all__ = [
     "TiffLevel",
     "TiffPixelFormat",
     "TransferFunction",
+    "WebpAlphaFiltering",
+    "WebpFilterType",
+    "WebpImageHint",
     "WebpPixelFormat",
+    "WebpPreset",
     "WhitePoint",
 ]
 
@@ -488,3 +492,38 @@ class WebpPixelFormat(StrEnum):
     GRAYA = "graya"
     RGB = "rgb"
     RGBA = "rgba"
+
+
+class WebpPreset(StrEnum):
+    """Lossy tuning presets of libwebp."""
+
+    DEFAULT = "default"
+    PICTURE = "picture"
+    PHOTO = "photo"
+    DRAWING = "drawing"
+    ICON = "icon"
+    TEXT = "text"
+
+
+class WebpImageHint(StrEnum):
+    """Kind of image, for lossless WebP."""
+
+    DEFAULT = "default"
+    PICTURE = "picture"
+    PHOTO = "photo"
+    GRAPH = "graph"
+
+
+class WebpFilterType(StrEnum):
+    """Deblocking filter of lossy WebP."""
+
+    SIMPLE = "simple"
+    STRONG = "strong"
+
+
+class WebpAlphaFiltering(StrEnum):
+    """Predictive filter of the WebP alpha plane."""
+
+    NONE = "none"
+    FAST = "fast"
+    BEST = "best"

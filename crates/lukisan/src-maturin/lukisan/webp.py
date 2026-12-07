@@ -11,7 +11,13 @@ from typing import Any
 
 from lukisan._lukisan import encode_webp as _encode_webp
 from lukisan._util import native, resolve
-from lukisan.enums import WebpPixelFormat
+from lukisan.enums import (
+    WebpAlphaFiltering,
+    WebpFilterType,
+    WebpImageHint,
+    WebpPixelFormat,
+    WebpPreset,
+)
 
 __all__ = ["WebpOptions", "encode"]
 
@@ -23,25 +29,70 @@ PixelBuffer = Any
 class WebpOptions:
     """Every option accepted by the WebP encoder.
 
-    None means "leave the encoder default".
+    None means "leave the encoder default". Options only libwebp's lossy or only
+    its lossless coder reads raise ValueError in the other mode.
     """
 
     format: WebpPixelFormat | str = WebpPixelFormat.RGB
     """Interleaved pixel layout of the input buffer."""
+    preset: WebpPreset | str | None = None
+    """Starting tuning for a kind of image; explicit options override it."""
     quality: float | None = None
-    """0 to 100, default 75. With lossless it is the effort spent, not the fidelity."""
+    """0 to 100. With lossless it is the effort spent, not the fidelity."""
     lossless: bool | None = None
     """Lossless coding."""
+    lossless_level: int | None = None
+    """Lossless effort preset, 0 to 9; turns lossless on and sets method and quality."""
     method: int | None = None
-    """Effort, 0 (fast) to 6 (smallest); default 4."""
-    alpha_quality: int | None = None
-    """Alpha quality of a lossy image, 0 to 100; default 100."""
-    sharp_yuv: bool | None = None
-    """Slower, more accurate RGB to YUV conversion for lossy images."""
+    """Effort, 0 (fast) to 6 (smallest)."""
+    near_lossless: int | None = None
+    """Lossless only: pixel preprocessing, 0 (strongest) to 100 (off)."""
+    image_hint: WebpImageHint | str | None = None
+    """Lossless only: kind of image."""
     exact: bool | None = None
     """Keep the colour of fully transparent pixels."""
     threads: bool | None = None
     """Let libwebp use a second thread."""
+    target_size: int | None = None
+    """Wanted file size in bytes; overrides quality."""
+    target_psnr: float | None = None
+    """Wanted PSNR in dB; overrides quality."""
+    passes: int | None = None
+    """Entropy analysis passes, 1 to 10."""
+    qmin: int | None = None
+    """Lowest quality a target search may use."""
+    qmax: int | None = None
+    """Highest quality a target search may use."""
+    segments: int | None = None
+    """Quantizer segments, 1 to 4."""
+    sns_strength: int | None = None
+    """Spatial noise shaping, 0 to 100."""
+    filter_strength: int | None = None
+    """Deblocking filter strength, 0 (off) to 100."""
+    filter_sharpness: int | None = None
+    """Deblocking filter sharpness, 0 to 7."""
+    filter_type: WebpFilterType | str | None = None
+    """Deblocking filter."""
+    autofilter: bool | None = None
+    """Tune the filter strength automatically."""
+    sharp_yuv: bool | None = None
+    """Slower, more accurate RGB to YUV conversion."""
+    preprocessing: int | None = None
+    """Bit flags: 1 segment smoothing, 2 dithering, 4 sharp conversion."""
+    partitions: int | None = None
+    """log2 of the number of token partitions, 0 to 3."""
+    partition_limit: int | None = None
+    """Quality traded to fit the first partition, 0 to 100."""
+    emulate_jpeg_size: bool | None = None
+    """Aim for the file size a JPEG of this quality would have."""
+    low_memory: bool | None = None
+    """Use less memory, more CPU."""
+    alpha_quality: int | None = None
+    """Alpha quality, 0 to 100."""
+    alpha_compression: bool | None = None
+    """Compress the alpha plane."""
+    alpha_filtering: WebpAlphaFiltering | str | None = None
+    """Predictive filter of the alpha plane."""
     icc_profile: bytes | None = None
     """ICC profile to embed."""
     exif: bytes | None = None

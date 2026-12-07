@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import random
 from typing import Any, cast
 
 import pytest
@@ -65,6 +66,107 @@ def test_metadata() -> None:
 def test_option_ranges(options: dict[str, int], message: str) -> None:
     with pytest.raises(ValueError, match=message):
         lukisan.encode_webp(rgb_image(), 16, 16, **cast("dict[str, Any]", options))
+
+
+def textured(width: int = 96, height: int = 96) -> bytes:
+    """RGBA with noise, flat areas and varying alpha, so tuning options have something to act on."""
+    return bytes(
+        value
+        for y in range(height)
+        for x in range(width)
+        for value in (
+            (x * y * 7) % 256 if x < width // 2 else 30,
+            (x * 13 + y * 5) % 256,
+            ((x // 8 + y // 8) % 2) * 200,
+            (x * 3 + y * 7 * (y % 3)) % 256,
+        )
+    )
+
+
+def webp(**options: Any) -> bytes:
+    return lukisan.encode_webp(textured(), 96, 96, format="rgba", **options)
+
+
+# Each differs from the default output, which shows the value reaches libwebp.
+LOSSY_CHANGES: list[dict[str, Any]] = [
+    {"preset": "picture"},
+    {"preset": "photo"},
+    {"preset": "drawing"},
+    {"preset": "icon"},
+    {"preset": "text"},
+    {"segments": 1},
+    {"sns_strength": 0},
+    {"filter_strength": 0},
+    {"filter_sharpness": 7},
+    {"filter_type": "simple"},
+    {"autofilter": True},
+    {"sharp_yuv": True},
+    {"preprocessing": 2},
+    {"qmax": 40},
+    {"qmin": 90},
+    {"emulate_jpeg_size": True},
+    {"alpha_quality": 10},
+    {"alpha_compression": False},
+    {"alpha_filtering": "none"},
+]
+
+
+@pytest.mark.parametrize("options", LOSSY_CHANGES, ids=str)
+def test_lossy_option_reaches_libwebp(options: dict[str, Any]) -> None:
+    out = webp(**options)
+    assert out != webp()
+    assert decode(out).size == (96, 96)
+
+
+@pytest.mark.parametrize("options", [{"partition_limit": 100}, {"low_memory": True}], ids=str)
+def test_lossy_option_is_accepted(options: dict[str, Any]) -> None:
+    assert decode(webp(**options)).size == (96, 96)
+
+
+@pytest.mark.parametrize("options", [{"partitions": 3}, {"passes": 10}], ids=str)
+def test_option_libwebp_reads_at_low_methods(options: dict[str, Any]) -> None:
+    assert webp(method=2, **options) != webp(method=2)
+
+
+def test_explicit_option_overrides_the_preset() -> None:
+    assert webp(preset="icon", sns_strength=50, filter_strength=60) == webp()
+
+
+def test_targets() -> None:
+    small, large = webp(target_size=2000), webp(target_size=6000)
+    assert len(small) < len(large)
+    assert len(webp(target_psnr=25)) < len(webp(target_psnr=40))
+
+
+def test_lossless_options() -> None:
+    # near_lossless is skipped for palette images, so it needs many colours.
+    noise = random.Random(5).randbytes(128 * 128 * 3)  # ruff: ignore[suspicious-non-cryptographic-random-usage]
+    near = lukisan.encode_webp(noise, 128, 128, lossless=True, near_lossless=0)
+    assert decode(near).tobytes() != noise
+    assert decode(webp(lossless_level=9, exact=True)).tobytes() == textured()
+    assert webp(lossless_level=0) != webp(lossless_level=9)
+    for member in lukisan.WebpImageHint:
+        assert decode(webp(lossless=True, exact=True, image_hint=member)).tobytes() == textured()
+
+
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        ({"lossless": True, "preset": "photo"}, "only applies to lossy"),
+        ({"lossless_level": 3, "sns_strength": 1}, "only applies to lossy"),
+        ({"near_lossless": 60}, "only applies to lossless"),
+        ({"lossless": False, "lossless_level": 3}, "contradicts"),
+        ({"target_size": 100, "target_psnr": 40}, "not both"),
+        ({"target_size": 0}, "target_size"),
+        ({"qmin": 50, "qmax": 40}, "qmin"),
+        ({"segments": 0}, "segments"),
+        ({"passes": 11}, "passes"),
+        ({"preset": "bogus"}, "preset"),
+    ],
+)
+def test_option_conflicts(options: dict[str, Any], message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        webp(**options)
 
 
 def test_size_limit() -> None:

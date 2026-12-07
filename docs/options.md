@@ -547,16 +547,43 @@ lukisan.encode_webp(pixels, width, height, lukisan.WebpOptions(quality=80, metho
 | Option | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `format` | str | `"rgb"` | `gray`, `graya`, `rgb`, `rgba`; gray is stored as colour |
+| `preset` | str | `"default"` | `default`, `picture`, `photo`, `drawing`, `icon`, `text`; lossy only |
 | `quality` | float | `75` | 0..=100; with `lossless` it is effort, not fidelity |
 | `lossless` | bool | `False` | exact pixels; add `exact` to keep colour under full transparency |
+| `lossless_level` | int | none | 0..=9, like `cwebp -z`; implies `lossless` |
 | `method` | int | `4` | effort, 0..=6 |
-| `alpha_quality` | int | `100` | 0..=100, lossy only |
-| `sharp_yuv` | bool | `False` | slower, more accurate chroma for lossy images |
+| `near_lossless` | int | `100` | 0..=100, 100 is off; lossless only, no effect on images with few colours |
+| `image_hint` | str | `"default"` | `default`, `picture`, `photo`, `graph`; lossless only |
 | `exact` | bool | `False` | keep the colour of fully transparent pixels |
 | `threads` | bool | `False` | a second libwebp thread |
+| `target_size` | int | none | bytes; passes default to 6 |
+| `target_psnr` | float | none | dB, above 0 to 100; not with `target_size` |
+| `passes` | int | `1` | 1..=10; matters with a target or a low `method` |
+| `qmin` | int | `0` | 0..=100, at most `qmax` |
+| `qmax` | int | `100` | 0..=100 |
+| `segments` | int | `4` | 1..=4 |
+| `sns_strength` | int | `50` | 0..=100 |
+| `filter_strength` | int | `60` | 0..=100, 0 is off |
+| `filter_sharpness` | int | `0` | 0..=7 |
+| `filter_type` | str | `"strong"` | `simple`, `strong` |
+| `autofilter` | bool | `False` | tune the filter strength automatically |
+| `sharp_yuv` | bool | `False` | slower, more accurate chroma |
+| `preprocessing` | int | `0` | 0..=7, bit flags: 1 segment smoothing, 2 dithering, 4 sharp conversion |
+| `partitions` | int | `0` | 0..=3, log2 of the token partitions; needs `method` below 3 or `low_memory` |
+| `partition_limit` | int | `0` | 0..=100 |
+| `emulate_jpeg_size` | bool | `False` | match the size of a JPEG at this quality |
+| `low_memory` | bool | `False` | less memory, more CPU |
+| `alpha_quality` | int | `100` | 0..=100 |
+| `alpha_compression` | bool | `True` | `False` stores alpha raw |
+| `alpha_filtering` | str | `"fast"` | `none`, `fast`, `best` |
 | `icc_profile` | bytes | none | embedded ICC profile |
 | `exif` | bytes | none | embedded Exif |
 | `xmp` | bytes | none | embedded XMP packet |
+
+Everything from `target_size` down is read by the lossy coder only, as is
+`preset`; `near_lossless` and `image_hint` are read by the lossless coder only.
+Passing one in the wrong mode raises `ValueError` instead of being ignored. The
+defaults shown are those of the `default` preset.
 
 ## Validation summary
 
@@ -597,7 +624,8 @@ lukisan.encode_webp(pixels, width, height, lukisan.WebpOptions(quality=80, metho
 | TIFF `dpi` | 0.001..=400000 |
 | TIFF | width/height non-zero |
 | WebP `quality` / `alpha_quality` | 0..=100 |
-| WebP `method` | 0..=6 |
+| WebP `method` / `lossless_level` | 0..=6 / 0..=9 |
+| WebP | options of the other coding mode raise `ValueError` |
 | WebP | width/height non-zero; upper bound 16383 |
 
 ## Relation to cjxl and cjpegli
