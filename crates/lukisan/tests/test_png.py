@@ -135,6 +135,46 @@ def test_option_conflicts(options: dict[str, Any], message: str) -> None:
         lukisan.encode_png(rgb_image(), 16, 16, **options)
 
 
+def alpha(data: bytes) -> list[int]:
+    return list(decode(data).convert("RGBA").tobytes()[3::4])
+
+
+@pytest.mark.parametrize("bit_depth", [1, 2, 4, 8, 10, 12, 16])
+def test_transparent_gray(bit_depth: int) -> None:
+    top = (1 << bit_depth) - 1
+    values = [0, top]
+    data = bytes(values) if bit_depth <= 8 else array("H", values)
+    out = lukisan.encode_png(data, 2, 1, format="gray", bit_depth=bit_depth, transparent_color=top)
+    names = chunk_names(out)
+    assert names.index("tRNS") < names.index("IDAT")
+    at = out.index(b"tRNS") + 4
+    # The key is stored the way the samples are: widened for 10 and 12-bit.
+    assert int.from_bytes(out[at : at + 2], "big") == (top if bit_depth <= 8 else 65535)
+    # Pillow ignores the key of 2 and 4-bit gray, so only the stored bytes are checked there.
+    if bit_depth in (1, 8):
+        assert alpha(out) == [255, 0]
+
+
+def test_transparent_rgb() -> None:
+    out = lukisan.encode_png(bytes([1, 2, 3, 1, 2, 4]), 2, 1, transparent_color=(1, 2, 3))
+    assert alpha(out) == [0, 255]
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"format": "rgb", "transparent_color": 1},
+        {"format": "gray", "transparent_color": (1, 2, 3)},
+        {"format": "gray", "transparent_color": 256},
+        {"format": "rgba", "transparent_color": (1, 2, 3)},
+    ],
+    ids=str,
+)
+def test_bad_transparent_color(options: dict[str, Any]) -> None:
+    with pytest.raises(ValueError, match="transparent_color"):
+        lukisan.encode_png(bytes(16 * 16 * 4), 16, 16, **options)
+
+
 def test_index_outside_the_palette() -> None:
     with pytest.raises(ValueError, match=r"0\.\.=1"):
         lukisan.encode_png(bytes([0, 2]), 2, 1, format="indexed", palette=bytes(6))

@@ -24,6 +24,7 @@ pub(crate) const PNG_KEYS: &[&str] = &[
     "filter",
     "palette",
     "transparency",
+    "transparent_color",
     "dpi",
     "gamma",
     "chromaticities",
@@ -91,6 +92,53 @@ pub(crate) struct PngSettings {
     cicp: Option<[u8; 4]>,
     icc_profile: Option<Vec<u8>>,
     exif: Option<Vec<u8>>,
+}
+
+/// Fills a 16-bit word with a 10 or 12-bit sample by repeating its high bits,
+/// so white stays white and `>> shift` is lossless.
+fn widen(sample: u16, bits: u8) -> u16 {
+    let (sample, bits) = (u32::from(sample), u32::from(bits));
+    ((sample << (16 - bits)) | (sample >> (2 * bits - 16))) as u16
+}
+
+/// Reads `transparent_color` (an int for gray, three for rgb) as the tRNS bytes.
+fn color_key(
+    options_dict: &Bound<'_, PyDict>,
+    color_type: ColorType,
+    bit_depth: u8,
+) -> PyResult<Option<Vec<u8>>> {
+    let Some(value) = options::get(options_dict, "transparent_color")? else {
+        return Ok(None);
+    };
+    let samples = value
+        .extract::<u16>()
+        .map(|gray| vec![gray])
+        .or_else(|_| value.extract::<Vec<u16>>())
+        .map_err(|_| PyTypeError::new_err("option 'transparent_color' must be an int or 3 ints"))?;
+    let channels = match color_type {
+        ColorType::Grayscale => 1,
+        ColorType::Rgb => 3,
+        _ => return value_error("'transparent_color' needs format \"gray\" or \"rgb\""),
+    };
+    let limit = (1u32 << bit_depth) - 1;
+    if samples.len() != channels || samples.iter().any(|&sample| u32::from(sample) > limit) {
+        return value_error(format!(
+            "option 'transparent_color' needs {channels} value(s) in 0..={limit}"
+        ));
+    }
+    Ok(Some(
+        samples
+            .into_iter()
+            .flat_map(|sample| {
+                // The key must match the stored samples, which 10 and 12-bit widen.
+                if matches!(bit_depth, 10 | 12) {
+                    widen(sample, bit_depth).to_be_bytes()
+                } else {
+                    sample.to_be_bytes()
+                }
+            })
+            .collect(),
+    ))
 }
 
 fn value_error<T>(message: impl Into<String>) -> PyResult<T> {
@@ -177,6 +225,8 @@ impl PngSettings {
         } else if palette.is_some() || transparency.is_some() {
             return value_error("'palette' and 'transparency' need format \"indexed\"");
         }
+        // Both forms end up in the one tRNS chunk; only one format takes each.
+        let transparency = transparency.or(color_key(options_dict, color_type, bit_depth)?);
 
         let dpi = options::f32_opt(options_dict, "dpi")?;
         if dpi.is_some_and(|dpi| !(0.0254..=1_000_000.0).contains(&dpi)) {
@@ -297,21 +347,18 @@ impl PngSettings {
                 Cow::Owned(self.pack(pixels, width as usize))
             }
             Samples::Eight(pixels) => Cow::Borrowed(pixels),
-            Samples::Wide(pixels) => {
-                // 10 and 12-bit samples fill the 16-bit word by repeating their
-                // high bits, so white stays white and `>> shift` is lossless.
-                let bits = u32::from(self.bit_depth);
-                Cow::Owned(
-                    pixels
-                        .iter()
-                        .flat_map(|&sample| {
-                            let sample = u32::from(sample);
-                            let word = (sample << (16 - bits)) | (sample >> (2 * bits - 16));
-                            (word as u16).to_be_bytes()
-                        })
-                        .collect(),
-                )
-            }
+            Samples::Wide(pixels) => Cow::Owned(
+                pixels
+                    .iter()
+                    .flat_map(|&sample| {
+                        if self.bit_depth == 16 {
+                            sample.to_be_bytes()
+                        } else {
+                            widen(sample, self.bit_depth).to_be_bytes()
+                        }
+                    })
+                    .collect(),
+            ),
         };
 
         let mut info = Info::with_size(width, height);

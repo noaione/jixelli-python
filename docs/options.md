@@ -521,6 +521,7 @@ lukisan.encode_png(pixels, width, height, lukisan.PngOptions(compression=9))
 | `filter` | str | `"adaptive"` | `none`, `sub`, `up`, `avg`, `paeth`, `adaptive`, `min_entropy`; `up` with `ultra_fast` |
 | `palette` | bytes | none | RGB triples, required for `indexed` |
 | `transparency` | bytes | none | alpha of the first palette entries |
+| `transparent_color` | int or 3 ints | none | `gray` or `rgb` only: this exact input colour is fully transparent; Pillow and ffmpeg ignore it for 2 and 4-bit gray |
 | `dpi` | float | none | print resolution (`pHYs`) |
 | `gamma` | float | none | `gAMA` |
 | `chromaticities` | 8 floats | none | `cHRM`: white, red, green, blue as xy |

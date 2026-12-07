@@ -39,6 +39,8 @@ class PngOptions:
     """RGB triples of an indexed image, one to 2**bit_depth entries."""
     transparency: bytes | None = None
     """Alpha of the first palette entries, one byte each."""
+    transparent_color: int | tuple[int, int, int] | None = None
+    """The one gray or rgb colour shown as fully transparent, in input sample values."""
     dpi: float | None = None
     """Print resolution in dots per inch."""
     gamma: float | None = None
