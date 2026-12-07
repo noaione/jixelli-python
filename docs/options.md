@@ -521,6 +521,23 @@ lukisan.encode_png(pixels, width, height, lukisan.PngOptions(compression=9))
 | `icc_profile` | bytes | none | embedded ICC profile |
 | `exif` | bytes | none | embedded Exif |
 
+## TIFF
+
+```python
+lukisan.encode_tiff(pixels, width, height, lukisan.TiffOptions(compression="lzw", dpi=300))
+```
+
+| Option | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `format` | str | `"rgb"` | `gray`, `graya`, `rgb`, `rgba`, `cmyk`; alpha is not premultiplied |
+| `bit_depth` | int | `8` | 8, 16 or 32 (float samples) |
+| `compression` | str | `"deflate"` | `none`, `lzw`, `deflate`, `packbits`; all lossless |
+| `level` | str | `"balanced"` | deflate only: `fast`, `balanced`, `best` |
+| `predictor` | bool | on for lzw and deflate | horizontal differencing, integer samples only |
+| `dpi` | float | none | print resolution |
+| `icc_profile` | bytes | none | embedded ICC profile |
+| `xmp` | bytes | none | embedded XMP packet |
+
 ## Validation summary
 
 | Setting | Accepted |
@@ -556,6 +573,9 @@ lukisan.encode_png(pixels, width, height, lukisan.PngOptions(compression=9))
 | PNG `compression` | 0..=9 |
 | PNG `bit_depth` | 8, 10, 12 or 16; samples must be below `2**bit_depth` |
 | PNG | width/height non-zero |
+| TIFF `bit_depth` | 8, 16 or 32 |
+| TIFF `dpi` | 0.001..=400000 |
+| TIFF | width/height non-zero |
 
 ## Relation to cjxl and cjpegli
 

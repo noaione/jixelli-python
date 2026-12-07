@@ -19,6 +19,7 @@ jixel.workspace = true
 jhm17.workspace = true
 maroontree.workspace = true
 png.workspace = true
+tiff.workspace = true
 jpegli-bridge = { path = "../jpegli-bridge" }
 libaom-bridge = { path = "../libaom-bridge" }
 

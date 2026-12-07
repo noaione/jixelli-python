@@ -167,6 +167,12 @@ It takes `gray`, `graya`, `rgb` and `rgba`, picked with `format`. 8-bit input is
 bytes. Higher depths are 16-bit samples (`array("H")` or NumPy `uint16`) with
 values below `2**bit_depth`: 10, 12 or 16.
 
+## TIFF formats
+
+`gray`, `graya`, `rgb`, `rgba` and `cmyk`, picked with `format`. `bit_depth` 8 is
+bytes, 16 is 16-bit samples and 32 is float samples (`array("f")` or NumPy
+`float32`), stored as they are.
+
 ## 10-bit and 12-bit samples
 
 The 10-bit and 12-bit formats still use 16-bit words; the encoder reads the low

@@ -53,6 +53,9 @@ from lukisan.enums import (
     Primaries,
     RenderingIntent,
     Speed,
+    TiffCompression,
+    TiffLevel,
+    TiffPixelFormat,
     TransferFunction,
     WhitePoint,
 )
@@ -64,6 +67,7 @@ from lukisan.errors import (
     LibaomError,
     MaroontreeError,
     PngError,
+    TiffError,
 )
 from lukisan.jhm17 import Jhm17Options
 from lukisan.jhm17 import encode as encode_jhm17
@@ -93,6 +97,8 @@ from lukisan.optimize import (
 )
 from lukisan.png import PngOptions
 from lukisan.png import encode as encode_png
+from lukisan.tiff import TiffOptions
+from lukisan.tiff import encode as encode_tiff
 from lukisan.version import JpegliVersion, jpegli_version
 
 if TYPE_CHECKING:
@@ -159,6 +165,11 @@ __all__ = [
     "Primaries",
     "RenderingIntent",
     "Speed",
+    "TiffCompression",
+    "TiffError",
+    "TiffLevel",
+    "TiffOptions",
+    "TiffPixelFormat",
     "TranscodeOptions",
     "TransferFunction",
     "WhitePoint",
@@ -171,6 +182,7 @@ __all__ = [
     "encode_libaom",
     "encode_maroontree",
     "encode_png",
+    "encode_tiff",
     "jpegli_version",
     "optimize_jpeg",
     "optimize_png",

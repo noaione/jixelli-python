@@ -38,6 +38,9 @@ __all__ = [
     "Primaries",
     "RenderingIntent",
     "Speed",
+    "TiffCompression",
+    "TiffLevel",
+    "TiffPixelFormat",
     "TransferFunction",
     "WhitePoint",
 ]
@@ -448,3 +451,30 @@ class PngColor(StrEnum):
     DISPLAY_P3 = "display_p3"
     BT2020_PQ = "bt2020_pq"
     BT2020_HLG = "bt2020_hlg"
+
+
+class TiffPixelFormat(StrEnum):
+    """Interleaved pixel layouts accepted by the TIFF encoder."""
+
+    GRAY = "gray"
+    GRAYA = "graya"
+    RGB = "rgb"
+    RGBA = "rgba"
+    CMYK = "cmyk"
+
+
+class TiffCompression(StrEnum):
+    """Lossless compression of a TIFF."""
+
+    NONE = "none"
+    LZW = "lzw"
+    DEFLATE = "deflate"
+    PACKBITS = "packbits"
+
+
+class TiffLevel(StrEnum):
+    """Deflate effort of a TIFF."""
+
+    FAST = "fast"
+    BALANCED = "balanced"
+    BEST = "best"

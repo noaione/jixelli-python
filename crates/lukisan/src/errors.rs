@@ -50,6 +50,13 @@ create_exception!(
     "Raised when the PNG encoder fails."
 );
 
+create_exception!(
+    lukisan,
+    TiffError,
+    EncodeError,
+    "Raised when the TIFF encoder fails."
+);
+
 /// Builds a JPEG XL encoder error.
 pub(crate) fn jxl(message: impl Into<String>) -> PyErr {
     PyErr::new::<JxlEncodeError, _>(message.into())
@@ -86,6 +93,11 @@ pub(crate) fn png(message: impl Into<String>) -> PyErr {
     PyErr::new::<PngError, _>(message.into())
 }
 
+/// Builds a TIFF encoder error.
+pub(crate) fn tiff(message: impl Into<String>) -> PyErr {
+    PyErr::new::<TiffError, _>(message.into())
+}
+
 /// Registers the exception types on the native module.
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = module.py();
@@ -96,5 +108,6 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("MaroontreeError", py.get_type::<MaroontreeError>())?;
     module.add("LibaomError", py.get_type::<LibaomError>())?;
     module.add("PngError", py.get_type::<PngError>())?;
+    module.add("TiffError", py.get_type::<TiffError>())?;
     Ok(())
 }

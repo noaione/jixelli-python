@@ -17,6 +17,7 @@ mod optimize;
 mod options;
 mod png;
 mod sample;
+mod tiff;
 
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
@@ -46,6 +47,7 @@ fn _lukisan(module: &Bound<'_, PyModule>) -> PyResult<()> {
     maroontree::register(module)?;
     libaom::register(module)?;
     png::register(module)?;
+    tiff::register(module)?;
     errors::register(module)?;
     Ok(())
 }

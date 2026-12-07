@@ -41,6 +41,12 @@ jhm17 = { version = "0.1.1", default-features = false, features = [
 # PNG; `zlib-rs` is measurably faster and smaller than the miniz_oxide default
 png = { version = "0.18.1", default-features = false, features = ["zlib-rs"] }
 
+# TIFF; only the compressors the encoder can write
+tiff = { version = "0.11.3", default-features = false, features = [
+    "deflate",
+    "lzw",
+] }
+
 # AVIF
 maroontree = { version = "0.1.18", default-features = false, features = [
     "avx",

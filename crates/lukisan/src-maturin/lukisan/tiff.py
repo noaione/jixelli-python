@@ -1,0 +1,61 @@
+"""TIFF encoding through the image-tiff crate.
+
+8-bit input is bytes, 16-bit input is 16-bit samples and bit_depth 32 is float
+samples. Files whose raw pixels approach 4 GiB are written as BigTIFF.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from lukisan._lukisan import encode_tiff as _encode_tiff
+from lukisan._util import native, resolve
+from lukisan.enums import TiffCompression, TiffLevel, TiffPixelFormat
+
+__all__ = ["TiffOptions", "encode"]
+
+PixelBuffer = Any
+"""Anything exposing the buffer protocol: bytes, array("H"), memoryview or NumPy."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TiffOptions:
+    """Every option accepted by the TIFF encoder."""
+
+    format: TiffPixelFormat | str = TiffPixelFormat.RGB
+    """Interleaved pixel layout of the input buffer."""
+    bit_depth: int = 8
+    """Sample depth: 8 (bytes), 16 (16-bit samples) or 32 (float samples)."""
+    compression: TiffCompression | str = TiffCompression.DEFLATE
+    """Lossless compression of the pixels."""
+    level: TiffLevel | str | None = None
+    """Deflate effort; None is "balanced"."""
+    predictor: bool | None = None
+    """Horizontal differencing; None turns it on for lzw and deflate with integer samples."""
+    dpi: float | None = None
+    """Print resolution in dots per inch."""
+    icc_profile: bytes | None = None
+    """ICC profile to embed."""
+    xmp: bytes | None = None
+    """XMP packet to embed."""
+
+    def to_native(self) -> dict[str, Any]:
+        """Converts the options to the plain dict the native encoder takes."""
+        return native(self)
+
+
+def encode(
+    data: PixelBuffer,
+    width: int,
+    height: int,
+    options: TiffOptions | None = None,
+    **overrides: Any,
+) -> bytes:
+    """Encodes an interleaved pixel buffer into a TIFF file.
+
+    Pass either a prebuilt TiffOptions or keyword options such as
+    compression="lzw" or format="cmyk".
+    """
+    resolved = resolve(options, overrides, TiffOptions, "options")
+    return _encode_tiff(data, width, height, resolved.to_native())
