@@ -146,13 +146,8 @@ def test_real_gambaran_images() -> None:
         assert decoder.open(encode(source)).tobytes() == rgb_image()
     # CMYK polarity: 0 means no ink on both sides.
     inks = source.convert("CMYK")
-    # gambaran cannot read jhm17's default subsampled CMYK, hence 4:4:4 there.
-    for encode, options in (
-        (gambaran.encode_tiff, {}),
-        (gambaran.encode_jpeg, {}),
-        (gambaran.encode_jhm17, {"chroma_subsampling": "444"}),
-    ):
-        decoded = decoder.open(encode(inks, **options))
+    for encode in (gambaran.encode_tiff, gambaran.encode_jpeg, gambaran.encode_jhm17):
+        decoded = decoder.open(encode(inks))
         assert decoded.mode == "CMYK"
         error = [abs(a - b) for a, b in zip(decoded.tobytes(), inks.tobytes(), strict=True)]
         assert sum(error) / len(error) < 8, encode.__name__
