@@ -45,7 +45,7 @@ png = { git = "https://github.com/image-rs/image-png.git", rev = "b2f10c6a7e3127
 ] }
 
 # reading `gambaran.Image` objects
-gambaran-dasar = { git = "https://github.com/noaione/gambaran-python.git", rev = "c925341eee7f5689530205c808427d51664d7cae", features = [
+gambaran-dasar = { git = "https://github.com/noaione/gambaran-python.git", rev = "90d7398179f3aa0d4e57968fd0c3ba80149acfcd", features = [
     "python",
 ] }
 
