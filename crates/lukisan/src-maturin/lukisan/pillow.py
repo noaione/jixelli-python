@@ -15,6 +15,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 from lukisan import jhm17, jpeg, jxl
+from lukisan._util import INVERT
 
 if TYPE_CHECKING:
     from PIL import Image
@@ -164,8 +165,12 @@ def _prepare(image: "Image.Image", target: _Target) -> tuple[Any, int, int, str]
     pixel_format = _MODE_TABLES[target].get(prepared.mode)
     if pixel_format is None:
         raise ValueError(f"unsupported Pillow mode {prepared.mode!r} for {target}")
+    data = _buffer_from_image(prepared)
+    if target is _Target.JPEG and pixel_format == "cmyk":
+        # JPEG readers expect Adobe's inverted inks, and jpegli stores what it gets.
+        data = data.translate(INVERT)
     return (
-        _buffer_from_image(prepared),
+        data,
         prepared.width,
         prepared.height,
         pixel_format,

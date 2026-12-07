@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `lukisan.pillow.encode_jpeg` no longer writes CMYK images as negatives.
+
 ### Added
 
 - **gambaran:** `lukisan.gambaran` saves `gambaran.Image` objects with every encoder.
