@@ -15,8 +15,9 @@ use tiff::tags::{ResolutionUnit, Tag};
 use super::colortype::{GrayAlpha8, GrayAlpha16, GrayAlpha32Float};
 use crate::options;
 
-/// Above this many raw bytes the 32-bit offsets of classic TIFF could overflow.
-const BIG_TIFF_BYTES: u64 = 0xF000_0000;
+/// Above this many input bytes the file could outgrow the 32-bit offsets of
+/// classic TIFF: LZW expands noise by up to half, so 2.5 GiB can reach 3.75 GiB.
+const BIG_TIFF_BYTES: u64 = 0xA000_0000;
 
 /// The ExtraSamples value for alpha that is not premultiplied.
 const UNASSOCIATED_ALPHA: u16 = 2;
@@ -30,6 +31,7 @@ pub(crate) const TIFF_KEYS: &[&str] = &[
     "compression",
     "level",
     "predictor",
+    "rows_per_strip",
     "dpi",
     "icc_profile",
     "xmp",
@@ -85,6 +87,7 @@ pub(crate) struct TiffSettings {
     pub(crate) bit_depth: u8,
     compression: Compression,
     predictor: Predictor,
+    rows_per_strip: Option<u32>,
     dpi: Option<f32>,
     icc_profile: Option<Vec<u8>>,
     xmp: Option<Vec<u8>>,
@@ -114,6 +117,18 @@ impl TiffSettings {
                 "option 'predictor' needs lzw or deflate compression and integer samples",
             ));
         }
+        let rows_per_strip = options::u32_opt(options_dict, "rows_per_strip")?;
+        if rows_per_strip == Some(0) {
+            return Err(PyValueError::new_err(
+                "option 'rows_per_strip' must be at least 1",
+            ));
+        }
+        // PackBits must not run across rows, so image-tiff writes one per strip.
+        if rows_per_strip.is_some() && method == Method::Packbits {
+            return Err(PyValueError::new_err(
+                "option 'rows_per_strip' does not apply to packbits",
+            ));
+        }
         let dpi = options::f32_opt(options_dict, "dpi")?;
         if dpi.is_some_and(|dpi| !(0.001..=400_000.0).contains(&dpi)) {
             return Err(PyValueError::new_err(
@@ -136,6 +151,7 @@ impl TiffSettings {
             } else {
                 Predictor::None
             },
+            rows_per_strip,
             dpi,
             icc_profile: options::bytes_opt(options_dict, "icc_profile")?,
             xmp: options::bytes_opt(options_dict, "xmp")?,
@@ -220,7 +236,16 @@ impl TiffSettings {
         [C::Inner]: TiffValue,
     {
         let mut output = Cursor::new(Vec::new());
-        if size_of_val(pixels) as u64 > BIG_TIFF_BYTES {
+        let metadata = [&self.icc_profile, &self.xmp];
+        let input = size_of_val(pixels)
+            + metadata
+                .iter()
+                .copied()
+                .flatten()
+                .map(Vec::len)
+                .sum::<usize>();
+        let big = input as u64 > BIG_TIFF_BYTES;
+        if big {
             self.write_to::<C, _>(TiffEncoder::new_big(&mut output)?, pixels, width, height)?;
         } else {
             self.write_to::<C, _>(TiffEncoder::new(&mut output)?, pixels, width, height)?;
@@ -242,6 +267,9 @@ impl TiffSettings {
             .with_compression(self.compression)
             .with_predictor(self.predictor);
         let mut image = encoder.new_image::<C>(width, height)?;
+        if let Some(rows) = self.rows_per_strip {
+            image.rows_per_strip(rows)?;
+        }
         if matches!(self.format, Format::GrayAlpha | Format::Rgba) {
             image
                 .encoder()

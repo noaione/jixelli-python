@@ -1,7 +1,7 @@
 """TIFF encoding through the image-tiff crate.
 
 8-bit input is bytes, 16-bit input is 16-bit samples and bit_depth 32 is float
-samples. Files whose raw pixels approach 4 GiB are written as BigTIFF.
+samples. Images over 2.5 GiB of raw data are written as BigTIFF automatically.
 """
 
 from __future__ import annotations
@@ -33,6 +33,8 @@ class TiffOptions:
     """Deflate effort; None is "balanced"."""
     predictor: bool | None = None
     """Horizontal differencing; None turns it on for lzw and deflate with integer samples."""
+    rows_per_strip: int | None = None
+    """Rows in each compressed strip; None picks strips of about 1 MB."""
     dpi: float | None = None
     """Print resolution in dots per inch."""
     icc_profile: bytes | None = None

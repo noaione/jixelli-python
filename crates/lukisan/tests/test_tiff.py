@@ -80,6 +80,13 @@ def test_pillow_reads_it(format_name: str, mode: str, data: bytes, compression: 
     assert (image.mode, image.tobytes()) == (mode, data)
 
 
+def test_rows_per_strip() -> None:
+    out = lukisan.encode_tiff(rgb_image(), 16, 16, rows_per_strip=5)
+    assert len(tags(out)[273]) == 4
+    assert bytes(samples(out)) == rgb_image()
+    assert out[2:4] == b"*\x00"  # classic TIFF; BigTIFF is only for huge images
+
+
 def test_metadata() -> None:
     icc, xmp = bytes(range(128)), b"<x:xmpmeta/>"
     out = lukisan.encode_tiff(rgb_image(), 16, 16, dpi=300, icc_profile=icc, xmp=xmp)
@@ -97,6 +104,8 @@ def test_metadata() -> None:
         ({"compression": "packbits", "predictor": True}, "predictor"),
         ({"bit_depth": 32, "predictor": True}, "predictor"),
         ({"dpi": 0}, "dpi"),
+        ({"rows_per_strip": 0}, "rows_per_strip"),
+        ({"compression": "packbits", "rows_per_strip": 4}, "packbits"),
     ],
 )
 def test_errors(options: dict[str, object], message: str) -> None:

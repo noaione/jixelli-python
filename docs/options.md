@@ -544,9 +544,12 @@ lukisan.encode_tiff(pixels, width, height, lukisan.TiffOptions(compression="lzw"
 | `compression` | str | `"deflate"` | `none`, `lzw`, `deflate`, `packbits`; all lossless |
 | `level` | str | `"balanced"` | deflate only: `fast`, `balanced`, `best` |
 | `predictor` | bool | on for lzw and deflate | horizontal differencing, integer samples only |
+| `rows_per_strip` | int | about 1 MB | rows per compressed strip; not with `packbits` |
 | `dpi` | float | none | print resolution |
 | `icc_profile` | bytes | none | embedded ICC profile |
 | `xmp` | bytes | none | embedded XMP packet |
+
+Images over 2.5 GiB of raw data are written as BigTIFF automatically.
 
 ## WebP
 
@@ -629,6 +632,7 @@ defaults shown are those of the `default` preset.
 | libaom | width/height non-zero; upper bound 65536 |
 | PNG `compression` | 0..=9 |
 | PNG `bit_depth` | see above; samples must be below `2**bit_depth`, indices below the palette size |
+| TIFF `rows_per_strip` | at least 1 |
 | PNG | width/height non-zero |
 | TIFF `bit_depth` | 8, 16 or 32 |
 | TIFF `dpi` | 0.001..=400000 |
