@@ -1,5 +1,5 @@
 //! lukisan native module: JPEG XL (jixel), JPEG (jpegli, jhm17) AVIF (maroontree, libaom),
-//! PNG encoders.
+//! HEIC (hpvca) and PNG encoders.
 //!
 //! The Python-facing API lives in the lukisan package; this module only
 //! validates buffers and option dictionaries and hands the work to the Rust
@@ -7,6 +7,7 @@
 
 mod buffer;
 mod errors;
+mod hpvca;
 mod jhm17;
 mod jpegli;
 mod jxl;
@@ -45,6 +46,7 @@ fn _lukisan(module: &Bound<'_, PyModule>) -> PyResult<()> {
     jhm17::register(module)?;
     maroontree::register(module)?;
     libaom::register(module)?;
+    hpvca::register(module)?;
     png::register(module)?;
     errors::register(module)?;
     Ok(())

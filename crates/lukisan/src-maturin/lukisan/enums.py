@@ -13,6 +13,11 @@ __all__ = [
     "DensityUnit",
     "Grain",
     "GroupOrder",
+    "HpvcaChroma",
+    "HpvcaColor",
+    "HpvcaParallelism",
+    "HpvcaPixelFormat",
+    "HpvcaSpeed",
     "InkConvention",
     "Jhm17ChromaSubsampling",
     "Jhm17PixelFormat",
@@ -429,6 +434,49 @@ class LibaomColor(StrEnum):
     SRGB = "srgb"
     BT709 = "bt709"
     BT2020_PQ = "bt2020_pq"
+
+
+class HpvcaPixelFormat(StrEnum):
+    """Interleaved pixel layouts accepted by the hpvca HEIC encoder."""
+
+    GRAY = "gray"
+    GRAYA = "graya"
+    RGB = "rgb"
+    RGBA = "rgba"
+
+
+class HpvcaChroma(StrEnum):
+    """Chroma subsampling of the HEVC image; ignored for gray input."""
+
+    S420 = "420"
+    S422 = "422"
+    S444 = "444"
+
+
+class HpvcaSpeed(StrEnum):
+    """Effort tier of the hpvca encoder."""
+
+    FAST = "fast"
+    SLOW = "slow"
+
+
+class HpvcaParallelism(StrEnum):
+    """How hpvca splits a picture for threading."""
+
+    SINGLE = "single"
+    WPP = "wpp"
+    TILES_WPP = "tiles_wpp"
+    GRID = "grid"
+    GRID_WPP = "grid_wpp"
+
+
+class HpvcaColor(StrEnum):
+    """Colour signalling written to the HEIC container."""
+
+    SRGB = "srgb"
+    BT709 = "bt709"
+    BT2020_PQ = "bt2020_pq"
+    UNSPECIFIED = "unspecified"
 
 
 class PngPixelFormat(StrEnum):

@@ -18,6 +18,7 @@ pyo3.workspace = true
 jixel.workspace = true
 jhm17.workspace = true
 maroontree.workspace = true
+hpvca.workspace = true
 png.workspace = true
 jpegli-bridge = { path = "../jpegli-bridge" }
 libaom-bridge = { path = "../libaom-bridge" }

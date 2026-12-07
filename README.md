@@ -9,7 +9,7 @@
 Encode **JPEG XL** and **JPEG** images directly from Python pixel buffers — fast,
 deterministic, and self-contained.
 
-`lukisan` wraps six still-image encoders in a single typed Python package:
+`lukisan` wraps seven still-image encoders in a single typed Python package:
 
 | Format | Encoder | Upstream |
 | --- | --- | --- |
@@ -18,6 +18,7 @@ deterministic, and self-contained.
 | JPEG (`.jpg`) | [jhm17](https://github.com/awxkee/jhm17) | Pure-Rust JPEG encoder with RDO |
 | AVIF (`.avif`) | [maroontree](https://github.com/awxkee/maroontree) | Pure-Rust AV1 still-image encoder |
 | AVIF (`.avif`) | [libaom](https://aomedia.googlesource.com/aom) | The reference AV1 encoder, with colour conversion and the container done in Rust |
+| HEIC (`.heic`) | [hpvca](https://github.com/awxkee/hpvca) | Pure-Rust HEVC still-image encoder |
 | PNG (`.png`) | [image-png](https://github.com/image-rs/image-png) | Pure-Rust PNG writer on zlib-rs |
 
 Everything is **encoding only**: you pass an interleaved pixel buffer (or a Pillow
@@ -321,7 +322,7 @@ Code formatting and checks use `cargo fmt` and `cargo clippy` for Rust,
 for the bundled libraries are collected in `licenses/` (and inside every
 wheel's `.dist-info/licenses/` directory):
 
-- `jixel`, `jhm17`, `maroontree`, `yuv` (yuvutils-rs), `ssimu2-lite`, `cvvdp-lite`, `msssim-lite`: **BSD-3-Clause OR Apache-2.0**
+- `jixel`, `jhm17`, `maroontree`, `hpvca`, `yuv` (yuvutils-rs), `ssimu2-lite`, `cvvdp-lite`, `msssim-lite`: **BSD-3-Clause OR Apache-2.0**
 - `libaom`: **BSD-2-Clause** with the AOM patent license (see `licenses/libaom.txt`)
 - `jpegli-redux`: **BSD-3-Clause** (see `third_party/jpegli-redux/LICENSE`)
 - `highway`: **Apache-2.0 OR BSD-3-Clause**

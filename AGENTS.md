@@ -2,7 +2,7 @@
 
 ## project
 
-`lukisan` is the Python front end for six encoders:
+`lukisan` is the Python front end for seven encoders:
 
 - `jixel` (pure Rust) writes JPEG XL.
 - `jpegli-redux` (a C++ maintained fork of Google jpegli) writes JPEG.
@@ -10,6 +10,7 @@
 - `maroontree` (pure Rust, a git dependency pinned to one commit) writes AVIF.
 - `libaom` (C, vendored) writes AVIF; colour conversion and the AVIF container
   are done in Rust in `crates/libaom-bridge`.
+- `hpvca` (pure Rust) writes HEIC.
 - `png` (pure Rust, `zlib-rs` backend) writes PNG.
 
 everything is encoding only. the input is an interleaved pixel buffer through the
@@ -40,7 +41,7 @@ these are direct instructions from the maintainer. follow them literally.
   specific code in `crates/lukisan/src/jpegli/`, jhm17 specific code in
   `crates/lukisan/src/jhm17/`, maroontree in `crates/lukisan/src/maroontree/`,
   libaom in `crates/lukisan/src/libaom/`,
-  png in `crates/lukisan/src/png/`. shared helpers (buffers, options, samples, errors)
+  hpvca in `crates/lukisan/src/hpvca/`, png in `crates/lukisan/src/png/`. shared helpers (buffers, options, samples, errors)
   live directly in `crates/lukisan/src/`.
 - **format with the project tools.** clang-format for C/C++ (`.clang-format` at the
   root, `third_party/*` ignored), `cargo fmt --all` for Rust, `ruff check` and

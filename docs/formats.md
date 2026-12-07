@@ -161,11 +161,11 @@ The second AVIF encoder takes the same four layouts as maroontree (`gray`,
 10 and 12-bit input is 16-bit samples (`array("H")` or NumPy `uint16`) with
 values below `2**bit_depth`, and anything larger raises `ValueError`.
 
-## PNG formats
+## hpvca and PNG formats
 
-It takes `gray`, `graya`, `rgb` and `rgba`, picked with `format`. 8-bit input is
+Both take `gray`, `graya`, `rgb` and `rgba`, picked with `format`. 8-bit input is
 bytes. Higher depths are 16-bit samples (`array("H")` or NumPy `uint16`) with
-values below `2**bit_depth`: 10, 12 or 16.
+values below `2**bit_depth`: 10 or 12 for HEIC, 10, 12 or 16 for PNG.
 
 ## 10-bit and 12-bit samples
 
