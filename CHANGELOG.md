@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **PNG:** `encode_png` / `PngOptions` write 8, 10, 12 and 16-bit PNG.
+
 ### Changed
 
 - **Project rename:** renamed the package, crate, and native module from `jixelli` (`_jixelli`) to `lukisan` (`_lukisan`).

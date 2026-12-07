@@ -48,6 +48,8 @@ from lukisan.enums import (
     MaroontreeSpeed,
     Orientation,
     PixelFormat,
+    PngColor,
+    PngPixelFormat,
     Primaries,
     RenderingIntent,
     Speed,
@@ -61,6 +63,7 @@ from lukisan.errors import (
     JxlEncodeError,
     LibaomError,
     MaroontreeError,
+    PngError,
 )
 from lukisan.jhm17 import Jhm17Options
 from lukisan.jhm17 import encode as encode_jhm17
@@ -88,6 +91,8 @@ from lukisan.optimize import (
     optimize_jpeg,
     optimize_png,
 )
+from lukisan.png import PngOptions
+from lukisan.png import encode as encode_png
 from lukisan.version import JpegliVersion, jpegli_version
 
 if TYPE_CHECKING:
@@ -146,7 +151,11 @@ __all__ = [
     "MaroontreeSpeed",
     "Orientation",
     "PixelFormat",
+    "PngColor",
+    "PngError",
     "PngOptimizeOptions",
+    "PngOptions",
+    "PngPixelFormat",
     "Primaries",
     "RenderingIntent",
     "Speed",
@@ -161,6 +170,7 @@ __all__ = [
     "encode_jxl",
     "encode_libaom",
     "encode_maroontree",
+    "encode_png",
     "jpegli_version",
     "optimize_jpeg",
     "optimize_png",

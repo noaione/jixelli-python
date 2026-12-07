@@ -33,6 +33,8 @@ __all__ = [
     "MaroontreeSpeed",
     "Orientation",
     "PixelFormat",
+    "PngColor",
+    "PngPixelFormat",
     "Primaries",
     "RenderingIntent",
     "Speed",
@@ -427,3 +429,22 @@ class LibaomColor(StrEnum):
     SRGB = "srgb"
     BT709 = "bt709"
     BT2020_PQ = "bt2020_pq"
+
+
+class PngPixelFormat(StrEnum):
+    """Interleaved pixel layouts accepted by the PNG encoder."""
+
+    GRAY = "gray"
+    GRAYA = "graya"
+    RGB = "rgb"
+    RGBA = "rgba"
+
+
+class PngColor(StrEnum):
+    """cICP colour signalling of a PNG."""
+
+    SRGB = "srgb"
+    BT709 = "bt709"
+    DISPLAY_P3 = "display_p3"
+    BT2020_PQ = "bt2020_pq"
+    BT2020_HLG = "bt2020_hlg"

@@ -13,6 +13,7 @@ from lukisan._lukisan import (
     JxlEncodeError,
     LibaomError,
     MaroontreeError,
+    PngError,
 )
 
 __all__ = [
@@ -22,4 +23,5 @@ __all__ = [
     "JxlEncodeError",
     "LibaomError",
     "MaroontreeError",
+    "PngError",
 ]

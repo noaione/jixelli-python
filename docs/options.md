@@ -506,6 +506,21 @@ image that does not fit its read buffer (it failed at 1024x1024 even for
 `cjpeg -arithmetic` output).
 
 
+## PNG
+
+```python
+lukisan.encode_png(pixels, width, height, lukisan.PngOptions(compression=9))
+```
+
+| Option | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `format` | str | `"rgb"` | `gray`, `graya`, `rgb`, `rgba` |
+| `bit_depth` | int | `8` | 8, 10, 12 or 16; 10 and 12 are stored as 16-bit with an `sBIT` chunk |
+| `compression` | int | `6` | 0..=9; 0 stores without filtering |
+| `color` | str | none | cICP chunk: `srgb`, `bt709`, `display_p3`, `bt2020_pq`, `bt2020_hlg` |
+| `icc_profile` | bytes | none | embedded ICC profile |
+| `exif` | bytes | none | embedded Exif |
+
 ## Validation summary
 
 | Setting | Accepted |
@@ -538,6 +553,9 @@ image that does not fit its read buffer (it failed at 1024x1024 even for
 | libaom `speed` | 0..=9 |
 | libaom `bit_depth` | 8, 10 or 12; 10/12 samples must be below `2**bit_depth` |
 | libaom | width/height non-zero; upper bound 65536 |
+| PNG `compression` | 0..=9 |
+| PNG `bit_depth` | 8, 10, 12 or 16; samples must be below `2**bit_depth` |
+| PNG | width/height non-zero |
 
 ## Relation to cjxl and cjpegli
 

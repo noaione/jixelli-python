@@ -43,6 +43,13 @@ create_exception!(
     "Raised when the AVIF encoder (libaom) fails."
 );
 
+create_exception!(
+    lukisan,
+    PngError,
+    EncodeError,
+    "Raised when the PNG encoder fails."
+);
+
 /// Builds a JPEG XL encoder error.
 pub(crate) fn jxl(message: impl Into<String>) -> PyErr {
     PyErr::new::<JxlEncodeError, _>(message.into())
@@ -74,6 +81,11 @@ pub(crate) fn libaom(message: impl Into<String>) -> PyErr {
     PyErr::new::<LibaomError, _>(message.into())
 }
 
+/// Builds a PNG encoder error.
+pub(crate) fn png(message: impl Into<String>) -> PyErr {
+    PyErr::new::<PngError, _>(message.into())
+}
+
 /// Registers the exception types on the native module.
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = module.py();
@@ -83,5 +95,6 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("Jhm17Error", py.get_type::<Jhm17Error>())?;
     module.add("MaroontreeError", py.get_type::<MaroontreeError>())?;
     module.add("LibaomError", py.get_type::<LibaomError>())?;
+    module.add("PngError", py.get_type::<PngError>())?;
     Ok(())
 }

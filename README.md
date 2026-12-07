@@ -9,7 +9,7 @@
 Encode **JPEG XL** and **JPEG** images directly from Python pixel buffers — fast,
 deterministic, and self-contained.
 
-`lukisan` wraps five modern still-image encoders in a single typed Python package:
+`lukisan` wraps six still-image encoders in a single typed Python package:
 
 | Format | Encoder | Upstream |
 | --- | --- | --- |
@@ -18,6 +18,7 @@ deterministic, and self-contained.
 | JPEG (`.jpg`) | [jhm17](https://github.com/awxkee/jhm17) | Pure-Rust JPEG encoder with RDO |
 | AVIF (`.avif`) | [maroontree](https://github.com/awxkee/maroontree) | Pure-Rust AV1 still-image encoder |
 | AVIF (`.avif`) | [libaom](https://aomedia.googlesource.com/aom) | The reference AV1 encoder, with colour conversion and the container done in Rust |
+| PNG (`.png`) | [image-png](https://github.com/image-rs/image-png) | Pure-Rust PNG writer on zlib-rs |
 
 Everything is **encoding only**: you pass an interleaved pixel buffer (or a Pillow
 `Image`) and get `bytes` back. If you need decoding, pair it with `libjxl`,
@@ -326,3 +327,4 @@ wheel's `.dist-info/licenses/` directory):
 - `highway`: **Apache-2.0 OR BSD-3-Clause**
 - `libjpeg-turbo`: **IJG / Modified BSD-3-Clause** (this software is based in part on the work of the Independent JPEG Group)
 - `brotli`: **BSD-3-Clause OR MIT**
+- `png` (image-png): **MIT OR Apache-2.0** (see `licenses/image-png.txt`)

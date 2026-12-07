@@ -1,0 +1,58 @@
+"""PNG encoding through the image-png crate with the zlib-rs backend.
+
+8-bit input is bytes; 10, 12 and 16-bit input is a buffer of 16-bit samples
+below 2**depth. 10 and 12-bit images are stored as 16-bit PNG with an sBIT
+chunk. Use optimize_png to spend more time on a smaller file.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from lukisan._lukisan import encode_png as _encode_png
+from lukisan._util import native, resolve
+from lukisan.enums import PngColor, PngPixelFormat
+
+__all__ = ["PngOptions", "encode"]
+
+PixelBuffer = Any
+"""Anything exposing the buffer protocol: bytes, array("H"), memoryview or NumPy."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PngOptions:
+    """Every option accepted by the PNG encoder."""
+
+    format: PngPixelFormat | str = PngPixelFormat.RGB
+    """Interleaved pixel layout of the input buffer."""
+    bit_depth: int = 8
+    """Sample depth: 8 (bytes), 10, 12 or 16 (16-bit samples)."""
+    compression: int = 6
+    """Deflate level, 0 to 9; 0 stores the pixels without filtering."""
+    color: PngColor | str | None = None
+    """cICP colour signalling; None writes no cICP chunk."""
+    icc_profile: bytes | None = None
+    """ICC profile to embed."""
+    exif: bytes | None = None
+    """Exif metadata to embed."""
+
+    def to_native(self) -> dict[str, Any]:
+        """Converts the options to the plain dict the native encoder takes."""
+        return native(self)
+
+
+def encode(
+    data: PixelBuffer,
+    width: int,
+    height: int,
+    options: PngOptions | None = None,
+    **overrides: Any,
+) -> bytes:
+    """Encodes an interleaved pixel buffer into a PNG file.
+
+    Pass either a prebuilt PngOptions or keyword options such as
+    compression=9 or format="rgba".
+    """
+    resolved = resolve(options, overrides, PngOptions, "options")
+    return _encode_png(data, width, height, resolved.to_native())
