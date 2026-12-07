@@ -1,7 +1,8 @@
 """PNG encoding through the image-png crate with the zlib-rs backend.
 
-8-bit input is bytes; 10, 12 and 16-bit input is a buffer of 16-bit samples
-below 2**depth. 10 and 12-bit images are stored as 16-bit PNG with an sBIT
+Depths up to 8 take bytes, one per sample (a palette index for "indexed");
+10, 12 and 16-bit input is a buffer of 16-bit samples. Values are below
+2**depth. 10 and 12-bit images are stored as 16-bit PNG with an sBIT
 chunk. Use optimize_png to spend more time on a smaller file.
 """
 
@@ -12,7 +13,7 @@ from typing import Any
 
 from lukisan._lukisan import encode_png as _encode_png
 from lukisan._util import native, resolve
-from lukisan.enums import PngColor, PngPixelFormat
+from lukisan.enums import PngColor, PngFilter, PngIntent, PngPixelFormat
 
 __all__ = ["PngOptions", "encode"]
 
@@ -27,9 +28,29 @@ class PngOptions:
     format: PngPixelFormat | str = PngPixelFormat.RGB
     """Interleaved pixel layout of the input buffer."""
     bit_depth: int = 8
-    """Sample depth: 8 (bytes), 10, 12 or 16 (16-bit samples)."""
-    compression: int = 6
-    """Deflate level, 0 to 9; 0 stores the pixels without filtering."""
+    """Sample depth: 8, 10, 12 or 16; gray also takes 1, 2 and 4, indexed 1, 2, 4 and 8."""
+    compression: int | None = None
+    """Deflate level, 0 to 9, default 6; 0 stores the pixels without filtering."""
+    ultra_fast: bool | None = None
+    """Use the much faster fdeflate coder instead of a deflate level."""
+    filter: PngFilter | str | None = None
+    """Row filter; the default is "adaptive", or "up" with ultra_fast."""
+    palette: bytes | None = None
+    """RGB triples of an indexed image, one to 2**bit_depth entries."""
+    transparency: bytes | None = None
+    """Alpha of the first palette entries, one byte each."""
+    dpi: float | None = None
+    """Print resolution in dots per inch."""
+    gamma: float | None = None
+    """File gamma (gAMA), for example 1 / 2.2."""
+    chromaticities: tuple[float, ...] | None = None
+    """White, red, green and blue as 8 xy values (cHRM)."""
+    srgb_intent: PngIntent | str | None = None
+    """Mark the image as sRGB with this rendering intent."""
+    text: dict[str, str] | None = None
+    """Text chunks, keyword to value."""
+    compress_text: bool | None = None
+    """Compress the text chunks."""
     color: PngColor | str | None = None
     """cICP colour signalling; None writes no cICP chunk."""
     icc_profile: bytes | None = None

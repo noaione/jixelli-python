@@ -34,6 +34,8 @@ __all__ = [
     "Orientation",
     "PixelFormat",
     "PngColor",
+    "PngFilter",
+    "PngIntent",
     "PngPixelFormat",
     "Primaries",
     "RenderingIntent",
@@ -446,6 +448,28 @@ class PngPixelFormat(StrEnum):
     GRAYA = "graya"
     RGB = "rgb"
     RGBA = "rgba"
+    INDEXED = "indexed"
+
+
+class PngFilter(StrEnum):
+    """Row filter applied before compression."""
+
+    NONE = "none"
+    SUB = "sub"
+    UP = "up"
+    AVG = "avg"
+    PAETH = "paeth"
+    ADAPTIVE = "adaptive"
+    MIN_ENTROPY = "min_entropy"
+
+
+class PngIntent(StrEnum):
+    """Rendering intent of the sRGB chunk."""
+
+    PERCEPTUAL = "perceptual"
+    RELATIVE = "relative"
+    SATURATION = "saturation"
+    ABSOLUTE = "absolute"
 
 
 class PngColor(StrEnum):

@@ -163,9 +163,10 @@ values below `2**bit_depth`, and anything larger raises `ValueError`.
 
 ## PNG formats
 
-It takes `gray`, `graya`, `rgb` and `rgba`, picked with `format`. 8-bit input is
-bytes. Higher depths are 16-bit samples (`array("H")` or NumPy `uint16`) with
-values below `2**bit_depth`: 10, 12 or 16.
+`gray`, `graya`, `rgb`, `rgba` and `indexed`, picked with `format`. Depths up to 8
+are bytes, one per sample; `indexed` takes one palette index per pixel and the
+1, 2 and 4-bit samples are packed for you. Higher depths are 16-bit samples
+(`array("H")` or NumPy `uint16`) with values below `2**bit_depth`: 10, 12 or 16.
 
 ## TIFF formats
 

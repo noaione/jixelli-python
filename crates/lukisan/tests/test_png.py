@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 from array import array
+from typing import Any, cast
 
 import pytest
 from helpers import gray_image, rgb_image, rgba_image
@@ -47,6 +48,103 @@ def test_metadata_chunks() -> None:
     assert out.index(b"eXIf") < out.index(b"IDAT")
     icc = bytes(range(128))
     assert decode(lukisan.encode_png(rgb_image(), 16, 16, icc_profile=icc)).info["icc_profile"] == icc
+
+
+def chunk_names(data: bytes) -> list[str]:
+    names, at = [], 8
+    while at < len(data):
+        names.append(data[at + 4 : at + 8].decode())
+        at += int.from_bytes(data[at : at + 4], "big") + 12
+    return names
+
+
+@pytest.mark.parametrize("bit_depth", [1, 2, 4, 8])
+def test_indexed(bit_depth: int) -> None:
+    # 13 wide, so packed rows end in the middle of a byte.
+    entries = 1 << bit_depth
+    palette = bytes(value for index in range(entries) for value in (index, 255 - index, 7))
+    indices = bytes((x + y) % entries for y in range(5) for x in range(13))
+    out = lukisan.encode_png(
+        indices, 13, 5, format="indexed", bit_depth=bit_depth, palette=palette, transparency=b"\x00", color="srgb"
+    )
+    image = decode(out)
+    assert (image.mode, image.tobytes()) == ("P", indices)
+    assert image.convert("RGBA").getpixel((1, 0)) == (1, 254, 7, 255)
+    assert image.convert("RGBA").getpixel((0, 0)) == (0, 255, 7, 0)
+    names = chunk_names(out)
+    assert names.index("cICP") < names.index("PLTE") < names.index("tRNS") < names.index("IDAT")
+
+
+@pytest.mark.parametrize("bit_depth", [1, 2, 4])
+def test_low_depth_gray(bit_depth: int) -> None:
+    top = (1 << bit_depth) - 1
+    data = bytes((x + y) % (top + 1) for y in range(5) for x in range(13))
+    out = lukisan.encode_png(data, 13, 5, format="gray", bit_depth=bit_depth)
+    assert out[24] == bit_depth
+    assert decode(out).convert("L").tobytes() == bytes(value * (255 // top) for value in data)
+
+
+@pytest.mark.parametrize("options", [{"filter": member} for member in lukisan.PngFilter] + [{"ultra_fast": True}])
+def test_filters_are_lossless(options: dict[str, Any]) -> None:
+    assert decode(lukisan.encode_png(rgb_image(), 16, 16, **options)).tobytes() == rgb_image()
+
+
+def test_filter_reaches_the_encoder() -> None:
+    assert len({lukisan.encode_png(rgb_image(), 16, 16, filter=name) for name in ("none", "sub", "up", "paeth")}) == 4
+
+
+def test_ancillary_chunks() -> None:
+    text = {"Title": "caf\u00e9", "Comment": "\u65e5\u672c"}
+    for compress in (False, True):
+        out = lukisan.encode_png(
+            rgb_image(),
+            16,
+            16,
+            dpi=300,
+            gamma=0.45455,
+            chromaticities=(0.3127, 0.329, 0.64, 0.33, 0.3, 0.6, 0.15, 0.06),
+            text=text,
+            compress_text=compress,
+        )
+        image = decode(out)
+        assert image.info["dpi"] == pytest.approx((300, 300), abs=0.01)
+        assert image.info["gamma"] == pytest.approx(0.45455)
+        assert image.info["chromaticity"][:2] == pytest.approx((0.3127, 0.329))
+        assert {key: cast("Any", image).text[key] for key in text} == text
+        assert ("zTXt" if compress else "tEXt") in chunk_names(out)
+    assert decode(lukisan.encode_png(rgb_image(), 16, 16, srgb_intent="relative")).info["srgb"] == 1
+
+
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        ({"format": "indexed"}, "palette"),
+        ({"format": "indexed", "palette": bytes(4)}, "triples"),
+        ({"format": "indexed", "palette": bytes(9), "bit_depth": 1}, "triples"),
+        ({"format": "indexed", "palette": bytes(3), "transparency": bytes(2)}, "transparency"),
+        ({"palette": bytes(3)}, "indexed"),
+        ({"bit_depth": 4}, "bit_depth"),
+        ({"ultra_fast": True, "compression": 3}, "not both"),
+        ({"srgb_intent": "absolute", "gamma": 0.5}, "srgb_intent"),
+        ({"chromaticities": (0.1,)}, "8 values"),
+        ({"dpi": 0}, "dpi"),
+    ],
+)
+def test_option_conflicts(options: dict[str, Any], message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        lukisan.encode_png(rgb_image(), 16, 16, **options)
+
+
+def test_index_outside_the_palette() -> None:
+    with pytest.raises(ValueError, match=r"0\.\.=1"):
+        lukisan.encode_png(bytes([0, 2]), 2, 1, format="indexed", palette=bytes(6))
+
+
+def test_bad_text() -> None:
+    with pytest.raises(lukisan.PngError):
+        lukisan.encode_png(rgb_image(), 16, 16, text={"k" * 80: "v"})
+    with pytest.raises(TypeError, match="text"):
+        lukisan.encode_png(rgb_image(), 16, 16, text={"k": 1})
 
 
 def test_errors() -> None:

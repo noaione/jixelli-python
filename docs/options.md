@@ -514,9 +514,19 @@ lukisan.encode_png(pixels, width, height, lukisan.PngOptions(compression=9))
 
 | Option | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `format` | str | `"rgb"` | `gray`, `graya`, `rgb`, `rgba` |
-| `bit_depth` | int | `8` | 8, 10, 12 or 16; 10 and 12 are stored as 16-bit with an `sBIT` chunk |
+| `format` | str | `"rgb"` | `gray`, `graya`, `rgb`, `rgba`, `indexed` |
+| `bit_depth` | int | `8` | 8, 10, 12 or 16; gray also 1, 2, 4; indexed 1, 2, 4, 8; 10 and 12 are stored as 16-bit with an `sBIT` chunk |
 | `compression` | int | `6` | 0..=9; 0 stores without filtering |
+| `ultra_fast` | bool | `False` | fdeflate instead of a level; much faster, larger files |
+| `filter` | str | `"adaptive"` | `none`, `sub`, `up`, `avg`, `paeth`, `adaptive`, `min_entropy`; `up` with `ultra_fast` |
+| `palette` | bytes | none | RGB triples, required for `indexed` |
+| `transparency` | bytes | none | alpha of the first palette entries |
+| `dpi` | float | none | print resolution (`pHYs`) |
+| `gamma` | float | none | `gAMA` |
+| `chromaticities` | 8 floats | none | `cHRM`: white, red, green, blue as xy |
+| `srgb_intent` | str | none | `sRGB` chunk: `perceptual`, `relative`, `saturation`, `absolute`; not with `gamma`, `chromaticities` or `icc_profile` |
+| `text` | dict | none | `tEXt`, or `iTXt` for text outside Latin-1 |
+| `compress_text` | bool | `False` | `zTXt` or compressed `iTXt` |
 | `color` | str | none | cICP chunk: `srgb`, `bt709`, `display_p3`, `bt2020_pq`, `bt2020_hlg` |
 | `icc_profile` | bytes | none | embedded ICC profile |
 | `exif` | bytes | none | embedded Exif |
@@ -618,7 +628,7 @@ defaults shown are those of the `default` preset.
 | libaom `bit_depth` | 8, 10 or 12; 10/12 samples must be below `2**bit_depth` |
 | libaom | width/height non-zero; upper bound 65536 |
 | PNG `compression` | 0..=9 |
-| PNG `bit_depth` | 8, 10, 12 or 16; samples must be below `2**bit_depth` |
+| PNG `bit_depth` | see above; samples must be below `2**bit_depth`, indices below the palette size |
 | PNG | width/height non-zero |
 | TIFF `bit_depth` | 8, 16 or 32 |
 | TIFF `dpi` | 0.001..=400000 |
