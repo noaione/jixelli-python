@@ -18,6 +18,7 @@ mod options;
 mod png;
 mod sample;
 mod tiff;
+mod webp;
 
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
@@ -31,6 +32,7 @@ fn build_info(py: Python<'_>) -> PyResult<Py<PyDict>> {
     dictionary.set_item("jpegli_git_sha", version.git_sha)?;
     dictionary.set_item("libjpeg_version", version.libjpeg_version)?;
     dictionary.set_item("libaom", libaom_bridge::version())?;
+    dictionary.set_item("libwebp", libwebp_bridge::version())?;
     dictionary.set_item("python", Python::version_str())?;
     Ok(dictionary.unbind())
 }
@@ -48,6 +50,7 @@ fn _lukisan(module: &Bound<'_, PyModule>) -> PyResult<()> {
     libaom::register(module)?;
     png::register(module)?;
     tiff::register(module)?;
+    webp::register(module)?;
     errors::register(module)?;
     Ok(())
 }

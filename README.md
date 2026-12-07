@@ -9,7 +9,7 @@
 Encode **JPEG XL** and **JPEG** images directly from Python pixel buffers — fast,
 deterministic, and self-contained.
 
-`lukisan` wraps seven still-image encoders in a single typed Python package:
+`lukisan` wraps eight still-image encoders in a single typed Python package:
 
 | Format | Encoder | Upstream |
 | --- | --- | --- |
@@ -20,6 +20,7 @@ deterministic, and self-contained.
 | AVIF (`.avif`) | [libaom](https://aomedia.googlesource.com/aom) | The reference AV1 encoder, with colour conversion and the container done in Rust |
 | PNG (`.png`) | [image-png](https://github.com/image-rs/image-png) | Pure-Rust PNG writer on zlib-rs |
 | TIFF (`.tif`) | [image-tiff](https://github.com/image-rs/image-tiff) | Pure-Rust TIFF writer |
+| WebP (`.webp`) | [libwebp](https://chromium.googlesource.com/webm/libwebp) | Google's reference WebP encoder |
 
 Everything is **encoding only**: you pass an interleaved pixel buffer (or a Pillow
 `Image`) and get `bytes` back. If you need decoding, pair it with `libjxl`,
@@ -330,3 +331,4 @@ wheel's `.dist-info/licenses/` directory):
 - `brotli`: **BSD-3-Clause OR MIT**
 - `png` (image-png): **MIT OR Apache-2.0** (see `licenses/image-png.txt`)
 - `tiff` (image-tiff): **MIT** (see `licenses/image-tiff.txt`)
+- `libwebp`: **BSD-3-Clause** with a patent grant (see `licenses/libwebp.txt`), built through `libwebp-sys` (**MIT**)

@@ -10,6 +10,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 - **PNG:** `encode_png` / `PngOptions` write 8, 10, 12 and 16-bit PNG.
 - **TIFF:** `encode_tiff` / `TiffOptions` write 8-bit, 16-bit and float TIFF, including CMYK.
+- **WebP:** `encode_webp` / `WebpOptions` write lossy and lossless WebP through libwebp.
 
 ### Changed
 

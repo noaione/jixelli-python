@@ -1,0 +1,13 @@
+[package]
+name = "libwebp-bridge"
+version = "0.0.1"
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Safe bridge to libwebp for WebP still images"
+
+[dependencies]
+libwebp-sys.workspace = true
+thiserror.workspace = true

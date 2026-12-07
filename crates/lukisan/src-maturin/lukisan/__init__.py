@@ -57,6 +57,7 @@ from lukisan.enums import (
     TiffLevel,
     TiffPixelFormat,
     TransferFunction,
+    WebpPixelFormat,
     WhitePoint,
 )
 from lukisan.errors import (
@@ -68,6 +69,7 @@ from lukisan.errors import (
     MaroontreeError,
     PngError,
     TiffError,
+    WebpError,
 )
 from lukisan.jhm17 import Jhm17Options
 from lukisan.jhm17 import encode as encode_jhm17
@@ -100,6 +102,8 @@ from lukisan.png import encode as encode_png
 from lukisan.tiff import TiffOptions
 from lukisan.tiff import encode as encode_tiff
 from lukisan.version import JpegliVersion, jpegli_version
+from lukisan.webp import WebpOptions
+from lukisan.webp import encode as encode_webp
 
 if TYPE_CHECKING:
     from typing import Any
@@ -172,6 +176,9 @@ __all__ = [
     "TiffPixelFormat",
     "TranscodeOptions",
     "TransferFunction",
+    "WebpError",
+    "WebpOptions",
+    "WebpPixelFormat",
     "WhitePoint",
     "__build_info__",
     "__version__",
@@ -183,6 +190,7 @@ __all__ = [
     "encode_maroontree",
     "encode_png",
     "encode_tiff",
+    "encode_webp",
     "jpegli_version",
     "optimize_jpeg",
     "optimize_png",

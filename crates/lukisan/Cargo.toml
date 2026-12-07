@@ -22,6 +22,7 @@ png.workspace = true
 tiff.workspace = true
 jpegli-bridge = { path = "../jpegli-bridge" }
 libaom-bridge = { path = "../libaom-bridge" }
+libwebp-bridge = { path = "../libwebp-bridge" }
 
 # Optimization & metrics
 brotli.workspace = true

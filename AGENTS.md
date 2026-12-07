@@ -2,7 +2,7 @@
 
 ## project
 
-`lukisan` is the Python front end for seven encoders:
+`lukisan` is the Python front end for eight encoders:
 
 - `jixel` (pure Rust) writes JPEG XL.
 - `jpegli-redux` (a C++ maintained fork of Google jpegli) writes JPEG.
@@ -12,6 +12,8 @@
   are done in Rust in `crates/libaom-bridge`.
 - `png` (pure Rust, `zlib-rs` backend) writes PNG.
 - `tiff` (pure Rust) writes TIFF.
+- `libwebp` (C, built by `libwebp-sys`) writes WebP; the safe wrapper is
+  `crates/libwebp-bridge`.
 
 everything is encoding only. the input is an interleaved pixel buffer through the
 buffer protocol, the output is `bytes`. decoding belongs to the caller (libjxl,
@@ -42,7 +44,8 @@ these are direct instructions from the maintainer. follow them literally.
   `crates/lukisan/src/jhm17/`, maroontree in `crates/lukisan/src/maroontree/`,
   libaom in `crates/lukisan/src/libaom/`,
   png in `crates/lukisan/src/png/`,
-  tiff in `crates/lukisan/src/tiff/`. shared helpers (buffers, options, samples, errors)
+  tiff in `crates/lukisan/src/tiff/`,
+  webp in `crates/lukisan/src/webp/`. shared helpers (buffers, options, samples, errors)
   live directly in `crates/lukisan/src/`.
 - **format with the project tools.** clang-format for C/C++ (`.clang-format` at the
   root, `third_party/*` ignored), `cargo fmt --all` for Rust, `ruff check` and
@@ -130,7 +133,7 @@ these are direct instructions from the maintainer. follow them literally.
 
 ## rust conventions
 
-- no `unsafe` outside `crates/jpegli-bridge/src/ffi.rs` and the small bindings that read
+- no `unsafe` outside `crates/jpegli-bridge/src/ffi.rs`, `crates/libwebp-bridge` and the small bindings that read
   buffers. keep the FFI structs field-for-field identical to `ffi/bridge.h`.
 - fix clippy findings instead of allowing them. `cargo clippy -- -D warnings` must stay
   clean on linux, macos and windows.

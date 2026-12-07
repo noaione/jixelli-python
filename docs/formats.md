@@ -173,6 +173,11 @@ values below `2**bit_depth`: 10, 12 or 16.
 bytes, 16 is 16-bit samples and 32 is float samples (`array("f")` or NumPy
 `float32`), stored as they are.
 
+## WebP formats
+
+`gray`, `graya`, `rgb` and `rgba`, 8-bit only. WebP has no gray mode, so gray
+input is stored as colour and decodes as RGB or RGBA.
+
 ## 10-bit and 12-bit samples
 
 The 10-bit and 12-bit formats still use 16-bit words; the encoder reads the low

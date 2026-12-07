@@ -42,6 +42,7 @@ __all__ = [
     "TiffLevel",
     "TiffPixelFormat",
     "TransferFunction",
+    "WebpPixelFormat",
     "WhitePoint",
 ]
 
@@ -478,3 +479,12 @@ class TiffLevel(StrEnum):
     FAST = "fast"
     BALANCED = "balanced"
     BEST = "best"
+
+
+class WebpPixelFormat(StrEnum):
+    """Interleaved pixel layouts accepted by the WebP encoder."""
+
+    GRAY = "gray"
+    GRAYA = "graya"
+    RGB = "rgb"
+    RGBA = "rgba"

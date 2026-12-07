@@ -15,6 +15,7 @@ from lukisan._lukisan import (
     MaroontreeError,
     PngError,
     TiffError,
+    WebpError,
 )
 
 __all__ = [
@@ -26,4 +27,5 @@ __all__ = [
     "MaroontreeError",
     "PngError",
     "TiffError",
+    "WebpError",
 ]

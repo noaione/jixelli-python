@@ -538,6 +538,26 @@ lukisan.encode_tiff(pixels, width, height, lukisan.TiffOptions(compression="lzw"
 | `icc_profile` | bytes | none | embedded ICC profile |
 | `xmp` | bytes | none | embedded XMP packet |
 
+## WebP
+
+```python
+lukisan.encode_webp(pixels, width, height, lukisan.WebpOptions(quality=80, method=6))
+```
+
+| Option | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `format` | str | `"rgb"` | `gray`, `graya`, `rgb`, `rgba`; gray is stored as colour |
+| `quality` | float | `75` | 0..=100; with `lossless` it is effort, not fidelity |
+| `lossless` | bool | `False` | exact pixels; add `exact` to keep colour under full transparency |
+| `method` | int | `4` | effort, 0..=6 |
+| `alpha_quality` | int | `100` | 0..=100, lossy only |
+| `sharp_yuv` | bool | `False` | slower, more accurate chroma for lossy images |
+| `exact` | bool | `False` | keep the colour of fully transparent pixels |
+| `threads` | bool | `False` | a second libwebp thread |
+| `icc_profile` | bytes | none | embedded ICC profile |
+| `exif` | bytes | none | embedded Exif |
+| `xmp` | bytes | none | embedded XMP packet |
+
 ## Validation summary
 
 | Setting | Accepted |
@@ -576,6 +596,9 @@ lukisan.encode_tiff(pixels, width, height, lukisan.TiffOptions(compression="lzw"
 | TIFF `bit_depth` | 8, 16 or 32 |
 | TIFF `dpi` | 0.001..=400000 |
 | TIFF | width/height non-zero |
+| WebP `quality` / `alpha_quality` | 0..=100 |
+| WebP `method` | 0..=6 |
+| WebP | width/height non-zero; upper bound 16383 |
 
 ## Relation to cjxl and cjpegli
 

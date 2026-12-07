@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/jpegli-bridge",
     "crates/libaom-bridge",
+    "crates/libwebp-bridge",
     "crates/lukisan",
 ]
 
@@ -46,6 +47,9 @@ tiff = { version = "0.11.3", default-features = false, features = [
     "deflate",
     "lzw",
 ] }
+
+# WebP; builds the libwebp sources the crate ships
+libwebp-sys = { version = "0.14.5", features = ["avx2", "neon", "sse41"] }
 
 # AVIF
 maroontree = { version = "0.1.18", default-features = false, features = [
