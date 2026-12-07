@@ -201,21 +201,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "jixelli"
-version = "0.0.5"
-dependencies = [
- "brotli",
- "jhm17",
- "jixel",
- "jpegli-bridge",
- "libaom-bridge",
- "maroontree",
- "oxipng",
- "pyo3",
- "ssimu2-lite",
-]
-
-[[package]]
 name = "jpegli-bridge"
 version = "0.0.5"
 dependencies = [
@@ -263,6 +248,21 @@ name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
+
+[[package]]
+name = "lukisan"
+version = "0.0.5"
+dependencies = [
+ "brotli",
+ "jhm17",
+ "jixel",
+ "jpegli-bridge",
+ "libaom-bridge",
+ "maroontree",
+ "oxipng",
+ "pyo3",
+ "ssimu2-lite",
+]
 
 [[package]]
 name = "maroontree"

@@ -8,12 +8,12 @@ jixel takes raw bytes for both. EXIF is the TIFF payload without the
 ```python
 from PIL import Image
 
-import jixelli
+import lukisan
 
 image = Image.open("photo.jpg")
 pixels = image.convert("RGB").tobytes()
 
-jxl = jixelli.encode_jxl(
+jxl = lukisan.encode_jxl(
     pixels,
     image.width,
     image.height,
@@ -36,8 +36,8 @@ EXIF and XMP are usually XML or TIFF and compress well. With
 `brotli_metadata=True` they are stored in `brob` boxes instead of `Exif`/`xml `:
 
 ```python
-plain = jixelli.encode_jxl(pixels, w, h, xmp=xmp_bytes)
-compressed = jixelli.encode_jxl(
+plain = lukisan.encode_jxl(pixels, w, h, xmp=xmp_bytes)
+compressed = lukisan.encode_jxl(
     pixels,
     w,
     h,
@@ -58,8 +58,8 @@ before the metadata is handed to the application. Quality 9 is a good default;
 ```python
 profile = image.info.get("icc_profile")
 
-jxl = jixelli.encode_jxl(pixels, w, h, icc_profile=profile)
-jpeg = jixelli.encode_jpeg(pixels, w, h, quality=90, icc_profile=profile)
+jxl = lukisan.encode_jxl(pixels, w, h, icc_profile=profile)
+jpeg = lukisan.encode_jpeg(pixels, w, h, quality=90, icc_profile=profile)
 ```
 
 - JPEG XL embeds the profile in the codestream; CMYK formats require one.
@@ -73,7 +73,7 @@ An HDR encode needs a PQ or HLG colour encoding and, optionally, the mastering
 metadata:
 
 ```python
-jxl = jixelli.encode_jxl(
+jxl = lukisan.encode_jxl(
     pq_pixels,
     w,
     h,
@@ -109,14 +109,14 @@ ratio between the HDR and SDR renditions:
 ```python
 import numpy as np
 
-import jixelli
+import lukisan
 
 # sdr and hdr: float arrays in 0.0..=1.0, shape (height, width, 3)
 ratio = np.maximum(hdr / np.maximum(sdr, 1e-4), 1.0)
 gain = np.clip(np.log2(ratio) / 2.0, 0.0, 1.0)  # 0..1 for a +2 stop headroom
 gain_samples = (gain.mean(axis=2) * 255.0 + 0.5).astype(np.uint8)
 
-metadata = jixelli.GainMapMetadata(
+metadata = lukisan.GainMapMetadata(
     max=(2.0, 2.0, 2.0),  # log2 of the largest gain
     gamma=(1.0, 1.0, 1.0),
     base_offset=(1 / 64, 1 / 64, 1 / 64),
@@ -124,7 +124,7 @@ metadata = jixelli.GainMapMetadata(
     alternate_hdr_headroom=2.0,
     use_base_color_space=True,
 )
-gain_map = jixelli.GainMap(
+gain_map = lukisan.GainMap(
     pixels=gain_samples,
     width=width,
     height=height,
@@ -133,7 +133,7 @@ gain_map = jixelli.GainMap(
     alternate_color_space="bt2020_pq",
 )
 
-data = jixelli.encode_jxl(sdr_samples, width, height, distance=1.0, gain_map=gain_map)
+data = lukisan.encode_jxl(sdr_samples, width, height, distance=1.0, gain_map=gain_map)
 ```
 
 | Metadata field | Meaning |
@@ -149,7 +149,7 @@ data = jixelli.encode_jxl(sdr_samples, width, height, distance=1.0, gain_map=gai
 The alternate rendition can carry its own encoding and profile:
 
 ```python
-gain_map = jixelli.GainMap(
+gain_map = lukisan.GainMap(
     pixels=gain_samples,
     width=width,
     height=height,
@@ -169,7 +169,7 @@ API, show the HDR rendition.
 ```python
 segment = b"\xff\xe2" + (len(payload) + 2).to_bytes(2, "big") + payload
 
-jpeg = jixelli.encode_jpeg(
+jpeg = lukisan.encode_jpeg(
     pixels,
     w,
     h,
@@ -192,7 +192,7 @@ length bytes, and then the payload.
 `encode_fast_lossless` accepts the same metadata and a display size:
 
 ```python
-data = jixelli.encode_fast_lossless(
+data = lukisan.encode_fast_lossless(
     pixels,
     w,
     h,
@@ -206,7 +206,7 @@ data = jixelli.encode_fast_lossless(
 ## Transcoding with reconstruction data
 
 ```python
-data = jixelli.transcode_jpeg_lossless(
+data = lukisan.transcode_jpeg_lossless(
     jpeg_bytes,
     jpeg_reconstruction=True,
     brotli_metadata=True,

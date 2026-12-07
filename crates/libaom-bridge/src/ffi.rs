@@ -49,13 +49,13 @@ pub(crate) struct RawResult {
 }
 
 unsafe extern "C" {
-    fn jixelli_aom_encode(
+    fn lukisan_aom_encode(
         config: *const RawConfig,
         image: *const RawImage,
         result: *mut RawResult,
     ) -> i32;
-    fn jixelli_aom_free(result: *mut RawResult);
-    fn jixelli_aom_version() -> *const c_char;
+    fn lukisan_aom_free(result: *mut RawResult);
+    fn lukisan_aom_version() -> *const c_char;
 }
 
 /// Runs one encode and copies the temporal unit out of the C allocation.
@@ -76,7 +76,7 @@ pub(crate) unsafe fn encode(
     };
     // SAFETY: the pointers refer to live stack values and the caller upholds
     // the plane contract documented above.
-    let code = unsafe { jixelli_aom_encode(config, image, &mut result) };
+    let code = unsafe { lukisan_aom_encode(config, image, &mut result) };
     let outcome = if code == 0 && !result.data.is_null() {
         // SAFETY: on success the bridge returns `size` initialised bytes.
         Ok(unsafe { std::slice::from_raw_parts(result.data, result.size) }.to_vec())
@@ -90,14 +90,14 @@ pub(crate) unsafe fn encode(
         Err((code, String::from_utf8_lossy(&bytes).into_owned()))
     };
     // SAFETY: result was filled by the bridge and is freed exactly once.
-    unsafe { jixelli_aom_free(&mut result) };
+    unsafe { lukisan_aom_free(&mut result) };
     outcome
 }
 
 /// libaom's version string.
 pub(crate) fn version() -> String {
     // SAFETY: the bridge returns a pointer to a static NUL-terminated string.
-    unsafe { std::ffi::CStr::from_ptr(jixelli_aom_version()) }
+    unsafe { std::ffi::CStr::from_ptr(lukisan_aom_version()) }
         .to_string_lossy()
         .into_owned()
 }

@@ -10,7 +10,7 @@ use crate::error::JpegError;
 
 pub(crate) const ERR_MSG_LEN: usize = 256;
 
-/// Input colour space (mirrors jixelli_jpeg_colorspace).
+/// Input colour space (mirrors lukisan_jpeg_colorspace).
 #[repr(i32)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Colorspace {
@@ -31,7 +31,7 @@ pub(crate) enum Colorspace {
     ExtArgb = 14,
 }
 
-/// Chroma subsampling (mirrors jixelli_jpeg_subsampling).
+/// Chroma subsampling (mirrors lukisan_jpeg_subsampling).
 #[repr(i32)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Subsampling {
@@ -42,7 +42,7 @@ pub(crate) enum Subsampling {
     S420 = 4,
 }
 
-/// Sample type of the input buffer (mirrors jixelli_jpeg_datatype).
+/// Sample type of the input buffer (mirrors lukisan_jpeg_datatype).
 #[repr(i32)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DataType {
@@ -51,7 +51,7 @@ pub(crate) enum DataType {
     F32 = 2,
 }
 
-/// One progressive scan (mirrors jixelli_jpeg_scan).
+/// One progressive scan (mirrors lukisan_jpeg_scan).
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Scan {
@@ -63,7 +63,7 @@ pub(crate) struct Scan {
     pub al: c_int,
 }
 
-/// JPEG optimizer configuration (mirrors jixelli_optimize_config).
+/// JPEG optimizer configuration (mirrors lukisan_optimize_config).
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct OptimizeConfig {
@@ -98,7 +98,7 @@ impl Default for OptimizeConfig {
     }
 }
 
-/// Encoder configuration (mirrors jixelli_jpeg_config).
+/// Encoder configuration (mirrors lukisan_jpeg_config).
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Config {
@@ -142,7 +142,7 @@ pub(crate) struct Config {
     pub threads: c_int,
 }
 
-/// Result buffer returned by the bridge (mirrors jixelli_jpeg_result).
+/// Result buffer returned by the bridge (mirrors lukisan_jpeg_result).
 #[repr(C)]
 struct RawResult {
     data: *mut u8,
@@ -152,7 +152,7 @@ struct RawResult {
     error_message: [c_char; ERR_MSG_LEN],
 }
 
-/// Version information filled by jixelli_jpeg_get_version.
+/// Version information filled by lukisan_jpeg_get_version.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Default)]
 pub struct RawVersion {
@@ -163,15 +163,15 @@ pub struct RawVersion {
 }
 
 unsafe extern "C" {
-    fn jixelli_jpeg_encode(pixels: *const c_void, config: *const Config) -> RawResult;
-    fn jixelli_jpeg_optimize(
+    fn lukisan_jpeg_encode(pixels: *const c_void, config: *const Config) -> RawResult;
+    fn lukisan_jpeg_optimize(
         data: *const u8,
         size: usize,
         config: *const OptimizeConfig,
     ) -> RawResult;
-    fn jixelli_jpeg_free_result(result: RawResult);
-    fn jixelli_jpeg_get_version(out_version: *mut RawVersion);
-    fn jixelli_jpeg_quality_to_distance(quality: c_int) -> f32;
+    fn lukisan_jpeg_free_result(result: RawResult);
+    fn lukisan_jpeg_get_version(out_version: *mut RawVersion);
+    fn lukisan_jpeg_quality_to_distance(quality: c_int) -> f32;
 }
 
 /// Encodes one image. The caller guarantees that pixels holds
@@ -179,7 +179,7 @@ unsafe extern "C" {
 pub(crate) fn encode(pixels: *const u8, config: &Config) -> Result<Vec<u8>, JpegError> {
     // SAFETY: config is a valid #[repr(C)] struct and pixels points at a buffer
     // that lives for the duration of this call.
-    let result = unsafe { jixelli_jpeg_encode(pixels.cast::<c_void>(), config) };
+    let result = unsafe { lukisan_jpeg_encode(pixels.cast::<c_void>(), config) };
 
     let success = result.success != 0;
     let error_code = result.error_code;
@@ -194,7 +194,7 @@ pub(crate) fn encode(pixels: *const u8, config: &Config) -> Result<Vec<u8>, Jpeg
 
     if !success {
         // SAFETY: freeing a failed result is a no-op on the data pointer.
-        unsafe { jixelli_jpeg_free_result(result) };
+        unsafe { lukisan_jpeg_free_result(result) };
         return Err(JpegError::Jpegli {
             code: error_code,
             message,
@@ -202,7 +202,7 @@ pub(crate) fn encode(pixels: *const u8, config: &Config) -> Result<Vec<u8>, Jpeg
     }
 
     if result.data.is_null() {
-        unsafe { jixelli_jpeg_free_result(result) };
+        unsafe { lukisan_jpeg_free_result(result) };
         return Err(JpegError::InvalidInput(
             "jpegli returned an empty output buffer".to_string(),
         ));
@@ -211,7 +211,7 @@ pub(crate) fn encode(pixels: *const u8, config: &Config) -> Result<Vec<u8>, Jpeg
     // SAFETY: on success the bridge returns an owned malloc'ed buffer of size
     // bytes, freed immediately after copying it out.
     let bytes = unsafe { std::slice::from_raw_parts(result.data, result.size) }.to_vec();
-    unsafe { jixelli_jpeg_free_result(result) };
+    unsafe { lukisan_jpeg_free_result(result) };
     Ok(bytes)
 }
 
@@ -219,7 +219,7 @@ pub(crate) fn encode(pixels: *const u8, config: &Config) -> Result<Vec<u8>, Jpeg
 pub(crate) fn optimize(data: &[u8], config: &OptimizeConfig) -> Result<Vec<u8>, JpegError> {
     // SAFETY: data points at a valid slice for the duration of the call;
     // the bridge copies everything it needs and returns an owned buffer.
-    let result = unsafe { jixelli_jpeg_optimize(data.as_ptr(), data.len(), config) };
+    let result = unsafe { lukisan_jpeg_optimize(data.as_ptr(), data.len(), config) };
     let success = result.success != 0;
     let error_code = result.error_code;
     let message = if success {
@@ -233,7 +233,7 @@ pub(crate) fn optimize(data: &[u8], config: &OptimizeConfig) -> Result<Vec<u8>, 
 
     if !success {
         // SAFETY: freeing a failed result is a no-op on the data pointer.
-        unsafe { jixelli_jpeg_free_result(result) };
+        unsafe { lukisan_jpeg_free_result(result) };
         return Err(JpegError::Jpegli {
             code: error_code,
             message,
@@ -241,7 +241,7 @@ pub(crate) fn optimize(data: &[u8], config: &OptimizeConfig) -> Result<Vec<u8>, 
     }
 
     if result.data.is_null() {
-        unsafe { jixelli_jpeg_free_result(result) };
+        unsafe { lukisan_jpeg_free_result(result) };
         return Err(JpegError::InvalidInput(
             "jpegli returned an empty optimized buffer".to_string(),
         ));
@@ -250,18 +250,18 @@ pub(crate) fn optimize(data: &[u8], config: &OptimizeConfig) -> Result<Vec<u8>, 
     // SAFETY: on success the bridge returns an owned buffer of `size` bytes
     // that is freed immediately after copying it out.
     let bytes = unsafe { std::slice::from_raw_parts(result.data, result.size) }.to_vec();
-    unsafe { jixelli_jpeg_free_result(result) };
+    unsafe { lukisan_jpeg_free_result(result) };
     Ok(bytes)
 }
 
 /// Maps a libjpeg quality (1..=100) onto jpegli's butteraugli distance.
 pub(crate) fn quality_to_distance(quality: u8) -> f32 {
-    unsafe { jixelli_jpeg_quality_to_distance(c_int::from(quality)) }
+    unsafe { lukisan_jpeg_quality_to_distance(c_int::from(quality)) }
 }
 
 /// Fetches the encoder version.
 pub(crate) fn get_version() -> RawVersion {
     let mut version = RawVersion::default();
-    unsafe { jixelli_jpeg_get_version(&mut version) };
+    unsafe { lukisan_jpeg_get_version(&mut version) };
     version
 }

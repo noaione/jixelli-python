@@ -51,6 +51,6 @@ pub fn get_version() -> VersionInfo {
     VersionInfo {
         version: (raw.major, raw.minor, raw.patch),
         libjpeg_version: raw.libjpeg_version,
-        git_sha: option_env!("JIXELLI_JPEGLI_GIT_SHA"),
+        git_sha: option_env!("LUKISAN_JPEGLI_GIT_SHA"),
     }
 }

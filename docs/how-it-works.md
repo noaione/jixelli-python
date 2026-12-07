@@ -10,7 +10,7 @@ The package is two encoders, two languages, one Python module.
         ffi/bridge.h          the C ABI (plain structs only)
         ffi/bridge.cc         all libjpeg-specific logic
         src/                  safe Rust API, config, errors
-      jixelli/                the Python extension
+      lukisan/                the Python extension
         src/                  the pyo3 module (Rust)
           jxl/                jixel-specific: formats, config, gain maps, ...
           jpegli/             jpegli-specific: formats, config, encode
@@ -20,7 +20,7 @@ The package is two encoders, two languages, one Python module.
           buffer.rs           buffer-protocol helpers
           options.rs          dict option helpers
           metrics.rs          ssimulacra2 over decoded RGB
-        src-maturin/jixelli/  the Python package (dataclasses, enums, stubs)
+        src-maturin/lukisan/  the Python package (dataclasses, enums, stubs)
         tests/                pytest suite, decodes with djxl when available
     third_party/jpegli-redux  git submodule (with its own submodules)
     third_party/libaom        git submodule (AV1 encoder, pinned to v3.15.3)
@@ -61,8 +61,8 @@ Python -> Rust (pyo3) -> jpegli-bridge (Rust) -> bridge.cc (C++) -> jpegli-stati
   set defaults, map our options, write markers, encode rows, finish. The error manager
   catches every jpegli longjmp and turns it into an error code plus a message, so a
   bad input never unwinds into Rust.
-- Only plain C structs cross the boundary (`jixelli_jpeg_config`,
-  `jixelli_jpeg_result`); the Rust side mirrors them with `#[repr(C)]` and validates
+- Only plain C structs cross the boundary (`lukisan_jpeg_config`,
+  `lukisan_jpeg_result`); the Rust side mirrors them with `#[repr(C)]` and validates
   everything before the call.
 
 
@@ -72,7 +72,7 @@ Python -> Rust (pyo3) -> jpegli-bridge (Rust) -> bridge.cc (C++) -> jpegli-stati
 so it needs no C bridge: the options are applied to an `Encoder` builder and the
 encode writes into a `Vec<u8>` with the GIL released.
 
-- `crates/jixelli/src/jhm17/` holds the formats, the options and the entry
+- `crates/lukisan/src/jhm17/` holds the formats, the options and the entry
   point, next to the jpegli binding.
 - The `polish` feature pulls `ssimu2-lite` and `cvvdp-lite`, the same metric
   crates `jixel` already uses, and decodes its own output to judge coefficient
@@ -90,7 +90,7 @@ documented rule itself, which makes automatic subsampling deterministic.
 `maroontree` is a Rust AV1 still-image encoder that also writes the AVIF
 container, so there is no C bridge and no muxer here.
 
-- `crates/jixelli/src/maroontree/` holds the config and the entry point.
+- `crates/lukisan/src/maroontree/` holds the config and the entry point.
 - It is a git dependency pinned to one commit in the workspace `Cargo.toml`;
   bump the `rev` deliberately because the API changes between commits.
 - `codec="av2"` calls the same entry points through `maroontree::av2_image`;
@@ -126,7 +126,7 @@ conversion, so both live in Rust:
 - x86-64 builds pass `ENABLE_NASM=ON` so libaom builds its assembly kernels,
   which means nasm has to be installed there.
 
-## Rust layers in `crates/jixelli`
+## Rust layers in `crates/lukisan`
 
 | File | Role |
 | --- | --- |
@@ -146,7 +146,7 @@ conversion, so both live in Rust:
 Everything the native module accepts is a dict plus explicit width and height. That
 keeps the C boundary to plain data and makes the option surface table-driven.
 
-## Python layer in `src-maturin/jixelli`
+## Python layer in `src-maturin/lukisan`
 
 - `jxl.py` and `jpeg.py` hold the keyword-only dataclasses, enums and the
   `encode` wrappers.
@@ -158,7 +158,7 @@ keeps the C boundary to plain data and makes the option surface table-driven.
 - `pillow.py` maps image modes to formats and imports Pillow and NumPy lazily
   through cached getters; the package `__getattr__` exposes the module without
   importing it.
-- `_jixelli.pyi` and `py.typed` ship type information.
+- `_lukisan.pyi` and `py.typed` ship type information.
 
 ## Optimizers
 
@@ -208,7 +208,7 @@ sources live in a git submodule that a source distribution would not carry.
 
 ```bash
 git submodule update --init --recursive
-cd crates/jixelli
+cd crates/lukisan
 VIRTUAL_ENV="$PWD/../../.venv" \
   uv run --no-project --python "$PWD/../../.venv" maturin develop
 uv run --no-project --python ../../.venv python -m pytest -q

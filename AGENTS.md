@@ -2,7 +2,7 @@
 
 ## project
 
-`jixelli` is the Python front end for five encoders:
+`lukisan` is the Python front end for five encoders:
 
 - `jixel` (pure Rust) writes JPEG XL.
 - `jpegli-redux` (a C++ maintained fork of Google jpegli) writes JPEG.
@@ -17,8 +17,8 @@ pillow, anything else).
 
 - rust workspace: `crates/jpegli-bridge` (C++ bridge and CMake build),
   `crates/libaom-bridge` (C bridge, CMake build, colour conversion and the
-  AVIF writer) and `crates/jixelli` (the pyo3 module).
-- python distribution: `jixelli`, sources in `crates/jixelli/src-maturin/jixelli`.
+  AVIF writer) and `crates/lukisan` (the pyo3 module).
+- python distribution: `lukisan`, sources in `crates/lukisan/src-maturin/lukisan`.
 - vendored encoder: `third_party/jpegli-redux` as a git submodule with its own
   submodules (highway, lcms, libjpeg-turbo), and `third_party/libaom` (v3.15.3).
 - python 3.12 or newer. the module is stable-ABI (`abi3-py312`) plus a
@@ -35,18 +35,18 @@ these are direct instructions from the maintainer. follow them literally.
   `stuff/specific: changed thing`, lowercase words, no type prefixes like `feat:`.
   no body unless the change needs an explanation.
 - **no co-author.** no need for that, just commit as usual.
-- **split by encoder.** jxl specific code goes in `crates/jixelli/src/jxl/`, jpegli
-  specific code in `crates/jixelli/src/jpegli/`, jhm17 specific code in
-  `crates/jixelli/src/jhm17/`, maroontree in `crates/jixelli/src/maroontree/`,
-  libaom in `crates/jixelli/src/libaom/`. shared helpers (buffers, options, samples, errors)
-  live directly in `crates/jixelli/src/`.
+- **split by encoder.** jxl specific code goes in `crates/lukisan/src/jxl/`, jpegli
+  specific code in `crates/lukisan/src/jpegli/`, jhm17 specific code in
+  `crates/lukisan/src/jhm17/`, maroontree in `crates/lukisan/src/maroontree/`,
+  libaom in `crates/lukisan/src/libaom/`. shared helpers (buffers, options, samples, errors)
+  live directly in `crates/lukisan/src/`.
 - **format with the project tools.** clang-format for C/C++ (`.clang-format` at the
   root, `third_party/*` ignored), `cargo fmt --all` for Rust, `ruff check` and
   `ruff format` for Python, `pyrefly` for types. install them into `.venv` at the
   repository root instead of using global installs.
 - **optional groups are extras.** `pillow` is a `[project.optional-dependencies]` extra, not a dev
   dependency group. keep new optional features that way.
-- **pillow must stay lazy.** importing `jixelli` or `jixelli.pillow` must never import
+- **pillow must stay lazy.** importing `lukisan` or `lukisan.pillow` must never import
   PIL or NumPy. import them inside functions, through the cached getters.
 - **deliberate defaults.** the `jfif=True` default, the missing JPEG XYB mode and
   the absence of an sdist are on purpose; ask before changing them.
@@ -67,30 +67,30 @@ these are direct instructions from the maintainer. follow them literally.
   a code plus a message. nothing throws across the boundary.
 - `crates/jpegli-bridge/src/`: the safe Rust side. `ffi.rs` mirrors the C structs
   with `#[repr(C)]`, `config.rs` validates and drives the encode.
-- `crates/jixelli/src/lib.rs`: the `#[pymodule]`, registers the jxl, jpegli,
+- `crates/lukisan/src/lib.rs`: the `#[pymodule]`, registers the jxl, jpegli,
   metrics, errors and version items.
-- `crates/jixelli/src/metrics.rs`: `ssimulacra2` over decoded RGB via
+- `crates/lukisan/src/metrics.rs`: `ssimulacra2` over decoded RGB via
   `ssimu2-lite`; encoder agnostic, shares the paired-buffer helpers.
-- `crates/jixelli/src/optimize.rs`: `optimize_png` through oxipng (workspace
+- `crates/lukisan/src/optimize.rs`: `optimize_png` through oxipng (workspace
   dependency, no CLI features); returns the original bytes when it cannot
   shrink the file.
-- `crates/jixelli/src/jpegli/optimize.rs`: `optimize_jpeg` through
+- `crates/lukisan/src/jpegli/optimize.rs`: `optimize_jpeg` through
   `jpegli_bridge::optimize_jpeg` (coefficient transcode + scan search).
 - `.cargo/config.toml`: per-target `rustflags`. x86-64 builds use the AVX2
   baseline (see the pitfalls).
-- `crates/jixelli/src/buffer.rs`: `with_u8`/`with_u16`/`with_f32`. checks length,
+- `crates/lukisan/src/buffer.rs`: `with_u8`/`with_u16`/`with_f32`. checks length,
   contiguity and dtype, then runs the encode outside the GIL. read-only buffers are
   read in place, writable ones are copied once.
-- `crates/jixelli/src/options.rs`: dict accessors, unknown-key detection and choice
+- `crates/lukisan/src/options.rs`: dict accessors, unknown-key detection and choice
   tables. every option name lives in `JXL_KEYS` or `JPEG_KEYS` in the matching
   `config.rs`.
-- `crates/jixelli/src/jxl/`, `crates/jixelli/src/jpegli/` and
-  `crates/jixelli/src/jhm17/`: formats, config, encode, and the jxl-only extras
+- `crates/lukisan/src/jxl/`, `crates/lukisan/src/jpegli/` and
+  `crates/lukisan/src/jhm17/`: formats, config, encode, and the jxl-only extras
   (gain maps, brotli, transcoding, fast lossless).
-- `crates/jixelli/src-maturin/jixelli/`: the python package. dataclasses in
+- `crates/lukisan/src-maturin/lukisan/`: the python package. dataclasses in
   `jxl.py`/`jpeg.py`, enums in `enums.py`, exceptions re-exported in `errors.py`,
   lazy helpers in `_util.py`, the pillow facade in `pillow.py`, the native stub in
-  `_jixelli.pyi`.
+  `_lukisan.pyi`.
 
 ## python conventions
 
@@ -106,15 +106,15 @@ these are direct instructions from the maintainer. follow them literally.
       try:
           from PIL import Image
       except ImportError as exc:
-          raise ImportError("Pillow is required ... jixelli[pillow]") from exc
+          raise ImportError("Pillow is required ... lukisan[pillow]") from exc
       return Image
   ```
 
-- convert option dataclasses with `jixelli._util.native`, never with
+- convert option dataclasses with `lukisan._util.native`, never with
   `dataclasses.asdict`: asdict deep-copies and would duplicate pixel buffers, ICC
   profiles and gain maps.
 - expose lazy modules through `__getattr__` with `importlib.import_module`, not
-  `from jixelli import x`. the latter recurses through the import machinery and blows
+  `from lukisan import x`. the latter recurses through the import machinery and blows
   the stack.
 - enums subclass `StrEnum`. the native layer accepts the string, so enums are only a
   typing convenience.
@@ -154,11 +154,11 @@ these are direct instructions from the maintainer. follow them literally.
 ## testing
 
 ```console
-cd crates/jixelli
+cd crates/lukisan
 ../../.venv/bin/python -m pytest -q
 ```
 
-- tests live in `crates/jixelli/tests`. shared image builders, jpeg marker parsing
+- tests live in `crates/lukisan/tests`. shared image builders, jpeg marker parsing
   and the `djxl` helper are in `tests/helpers.py`.
 - anything that decodes our output uses libjxl's `djxl` and is marked with
   `@requires_djxl`, so the suite passes without it.

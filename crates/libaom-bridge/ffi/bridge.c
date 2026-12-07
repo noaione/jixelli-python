@@ -14,19 +14,19 @@
 #define ERR_NO_MEMORY 1001
 #define ERR_NO_OUTPUT 1002
 
-static int32_t fail(jixelli_aom_result *result, int32_t code,
+static int32_t fail(lukisan_aom_result *result, int32_t code,
                     const char *message, const char *detail) {
     result->error_code = code;
     if (detail != NULL && detail[0] != '\0') {
-        snprintf(result->error_message, JIXELLI_AOM_ERR_MSG_LEN, "%s: %s",
+        snprintf(result->error_message, LUKISAN_AOM_ERR_MSG_LEN, "%s: %s",
                  message, detail);
     } else {
-        snprintf(result->error_message, JIXELLI_AOM_ERR_MSG_LEN, "%s", message);
+        snprintf(result->error_message, LUKISAN_AOM_ERR_MSG_LEN, "%s", message);
     }
     return code;
 }
 
-static int32_t fail_ctx(jixelli_aom_result *result, aom_codec_ctx_t *ctx,
+static int32_t fail_ctx(lukisan_aom_result *result, aom_codec_ctx_t *ctx,
                         aom_codec_err_t error, const char *what) {
     const char *detail = aom_codec_error_detail(ctx);
     if (detail == NULL || detail[0] == '\0') {
@@ -64,7 +64,7 @@ static aom_codec_err_t control_if(aom_codec_ctx_t *ctx, int id, int32_t value) {
         }                                                                      \
     } while (0)
 
-static aom_img_fmt_t image_format(const jixelli_aom_config *config,
+static aom_img_fmt_t image_format(const lukisan_aom_config *config,
                                   uint32_t wide) {
     aom_img_fmt_t fmt = AOM_IMG_FMT_I420;
     if (!config->monochrome) {
@@ -79,7 +79,7 @@ static aom_img_fmt_t image_format(const jixelli_aom_config *config,
 
 /* The AV1 profile follows from the sampling: 0 is 4:2:0 and monochrome up to
  * 10 bits, 1 is 4:4:4, 2 is 4:2:2 and every 12-bit stream. */
-static unsigned int pick_profile(const jixelli_aom_config *config) {
+static unsigned int pick_profile(const lukisan_aom_config *config) {
     if (config->monochrome) {
         return config->bit_depth == 12 ? 2u : 0u;
     }
@@ -113,9 +113,9 @@ static int collect_packets(aom_codec_ctx_t *ctx, uint8_t **data, size_t *size) {
     return 1;
 }
 
-int32_t jixelli_aom_encode(const jixelli_aom_config *config,
-                           const jixelli_aom_image *image,
-                           jixelli_aom_result *result) {
+int32_t lukisan_aom_encode(const lukisan_aom_config *config,
+                           const lukisan_aom_image *image,
+                           lukisan_aom_result *result) {
     static uint8_t dummy[1];
     aom_codec_ctx_t ctx;
     aom_codec_enc_cfg_t cfg;
@@ -178,7 +178,7 @@ int32_t jixelli_aom_encode(const jixelli_aom_config *config,
     CONTROL_IF(&ctx, AV1E_SET_TILE_COLUMNS, config->tile_columns_log2,
                "tile columns");
     CONTROL_IF(&ctx, AV1E_SET_TILE_ROWS, config->tile_rows_log2, "tile rows");
-  CONTROL_IF(&ctx, AV1E_SET_AUTO_TILES, config->auto_tiles, "auto tiles");
+    CONTROL_IF(&ctx, AV1E_SET_AUTO_TILES, config->auto_tiles, "auto tiles");
     CONTROL_IF(&ctx, AOME_SET_SHARPNESS, config->sharpness, "sharpness");
     CONTROL_IF(&ctx, AV1E_SET_DELTAQ_MODE, config->deltaq_mode, "deltaq mode");
     CONTROL_IF(&ctx, AV1E_SET_ENABLE_QM, config->enable_qm,
@@ -239,7 +239,7 @@ int32_t jixelli_aom_encode(const jixelli_aom_config *config,
     return 0;
 }
 
-void jixelli_aom_free(jixelli_aom_result *result) {
+void lukisan_aom_free(lukisan_aom_result *result) {
     if (result != NULL) {
         free(result->data);
         result->data = NULL;
@@ -247,4 +247,4 @@ void jixelli_aom_free(jixelli_aom_result *result) {
     }
 }
 
-const char *jixelli_aom_version(void) { return aom_codec_version_str(); }
+const char *lukisan_aom_version(void) { return aom_codec_version_str(); }

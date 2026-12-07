@@ -238,7 +238,7 @@ fn compile_bridge(
         apply_sanitizer_to_cc(&mut build, s);
     }
 
-    build.compile("jixelli_jpegli_bridge");
+    build.compile("lukisan_jpegli_bridge");
 }
 
 fn emit_system_library_hints() {
@@ -305,6 +305,6 @@ fn emit_git_sha_version(jpegli_src: &Path) {
         && output.status.success()
         && let Ok(sha) = String::from_utf8(output.stdout)
     {
-        println!("cargo:rustc-env=JIXELLI_JPEGLI_GIT_SHA={}", sha.trim());
+        println!("cargo:rustc-env=LUKISAN_JPEGLI_GIT_SHA={}", sha.trim());
     }
 }

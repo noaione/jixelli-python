@@ -1,7 +1,7 @@
 /* C ABI between the Rust side and libaom. Plain structs only: the Rust mirror
  * lives in src/ffi.rs and must stay field-for-field identical. */
-#ifndef JIXELLI_LIBAOM_BRIDGE_H
-#define JIXELLI_LIBAOM_BRIDGE_H
+#ifndef LUKISAN_LIBAOM_BRIDGE_H
+#define LUKISAN_LIBAOM_BRIDGE_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 
-#define JIXELLI_AOM_ERR_MSG_LEN 256
+#define LUKISAN_AOM_ERR_MSG_LEN 256
 
 /* A negative value keeps the libaom default for the optional controls. */
 typedef struct {
@@ -30,35 +30,35 @@ typedef struct {
     int32_t row_mt;
     int32_t tile_columns_log2;
     int32_t tile_rows_log2;
-  int32_t auto_tiles; /* 1 lets libaom pick the tile layout from the threads */
+    int32_t auto_tiles; /* 1 lets libaom pick the tile layout from the threads */
     int32_t sharpness;
     int32_t deltaq_mode;
     int32_t enable_qm;
     int32_t qm_min;
     int32_t qm_max;
-} jixelli_aom_config;
+} lukisan_aom_config;
 
 typedef struct {
     const void *planes[3]; /* Y, U, V; monochrome only reads Y */
     size_t strides[3];     /* in bytes */
     uint32_t wide;         /* the planes hold 16-bit samples */
-} jixelli_aom_image;
+} lukisan_aom_image;
 
 typedef struct {
     uint8_t *data; /* one temporal unit, owned by the bridge */
     size_t size;
     int32_t error_code; /* 0 on success, else a libaom error or 1000 + */
-    char error_message[JIXELLI_AOM_ERR_MSG_LEN];
-} jixelli_aom_result;
+    char error_message[LUKISAN_AOM_ERR_MSG_LEN];
+} lukisan_aom_result;
 
 /* Encodes one still frame. Never throws and always fills error_message on
  * failure. */
-int32_t jixelli_aom_encode(const jixelli_aom_config *config, const jixelli_aom_image *image,
-                           jixelli_aom_result *result);
+int32_t lukisan_aom_encode(const lukisan_aom_config *config, const lukisan_aom_image *image,
+                           lukisan_aom_result *result);
 
-void jixelli_aom_free(jixelli_aom_result *result);
+void lukisan_aom_free(lukisan_aom_result *result);
 
-const char *jixelli_aom_version(void);
+const char *lukisan_aom_version(void);
 
 #ifdef __cplusplus
 }

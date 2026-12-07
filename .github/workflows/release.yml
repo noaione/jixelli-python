@@ -88,7 +88,7 @@ jobs:
       - name: build the wheel
         uses: PyO3/maturin-action@v1
         with:
-          working-directory: crates/jixelli
+          working-directory: crates/lukisan
           target: ${{ matrix.target.triple }}
           manylinux: ${{ matrix.target.manylinux }}
           args: --release --locked --out ../../dist -i python${{ matrix.python }}
@@ -153,7 +153,7 @@ jobs:
         shell: bash
         run: |
           uv python install 3.12 3.14t 3.15
-          cd crates/jixelli
+          cd crates/lukisan
           uvx maturin build --release --locked \
             --target ${{ matrix.target.triple }} \
             --out ../../dist \
@@ -205,10 +205,10 @@ jobs:
         run: |
           uv python install ${{ matrix.python }}
           uv venv .venv --python ${{ matrix.python }}
-          uv pip install --python .venv --no-index --find-links dist jixelli
+          uv pip install --python .venv --no-index --find-links dist lukisan
           uv pip install --python .venv pytest numpy pillow
-          uv run --no-project --python .venv python -c "import jixelli; print(jixelli.__version__)"
-          cd crates/jixelli
+          uv run --no-project --python .venv python -c "import lukisan; print(lukisan.__version__)"
+          cd crates/lukisan
           # the venv lives at the repository root; a bare .venv is read as an
           # executable name once it is not in the current directory.
           uv run --no-project --python ../../.venv python -m pytest -q
@@ -224,7 +224,7 @@ jobs:
     runs-on: ubuntu-26.04
     environment:
       name: pypi
-      url: https://pypi.serik.at/simple/jixelli/
+      url: https://pypi.serik.at/simple/lukisan/
 
     steps:
       - name: download every wheel

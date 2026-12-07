@@ -3,10 +3,10 @@
 Every entry point accepts keyword options or a prebuilt dataclass:
 
 ```python
-import jixelli
+import lukisan
 
-data = jixelli.encode_jxl(pixels, width, height, distance=1.0, speed="slow")
-data = jixelli.encode_jxl(pixels, width, height, jixelli.JxlOptions(distance=1.0, speed="slow"))
+data = lukisan.encode_jxl(pixels, width, height, distance=1.0, speed="slow")
+data = lukisan.encode_jxl(pixels, width, height, lukisan.JxlOptions(distance=1.0, speed="slow"))
 ```
 
 Passing both raises `TypeError`. Unknown names raise `TypeError` listing the
@@ -18,12 +18,12 @@ is deliberate: jixel's speed tiers enable or disable coding tools, so a hard-cod
 default here would silently override the tier.
 
 Enumerated options accept the enum member or its string value, for example
-`speed=jixelli.Speed.SLOW` or `speed="slow"`.
+`speed=lukisan.Speed.SLOW` or `speed="slow"`.
 
 ## JPEG XL: quality and output
 
 ```python
-jixelli.JxlOptions(
+lukisan.JxlOptions(
     format="rgb8",
     distance=1.0,  # or quality=90, never both
     lossless=False,
@@ -48,7 +48,7 @@ jixelli.JxlOptions(
 | `fill_invisible` | bool | none | smooth colours under fully transparent pixels before lossy coding |
 
 `quality` and `distance` are mutually exclusive. With neither, distance 1.0 is used.
-`jixelli.quality_to_distance(quality)` exposes the same mapping the JPEG encoder
+`lukisan.quality_to_distance(quality)` exposes the same mapping the JPEG encoder
 uses, if you want to compare the two.
 
 ### Effort tiers
@@ -66,12 +66,12 @@ uses, if you want to compare the two.
 ## JPEG XL: progressive encoding
 
 ```python
-jixelli.JxlOptions(
+lukisan.JxlOptions(
     progressive=True,  # the cjxl -p shortcut, see below
 )
 
 # or the pieces one by one
-jixelli.JxlOptions(
+lukisan.JxlOptions(
     qprogressive_ac=True,
     progressive_passes=3,
     progressive_shifts=[2, 1, 0],
@@ -129,7 +129,7 @@ Lossless encoding is always modular; `lossy_modular` only applies to lossy encod
 ## JPEG XL: colour and pixel interpretation
 
 ```python
-jixelli.JxlOptions(
+lukisan.JxlOptions(
     color_space="display_p3",
     white_point="d65",
     primaries="bt2020",
@@ -182,14 +182,14 @@ model, grain takes the strengths from the image.
 ## HDR gain maps
 
 ```python
-import jixelli
+import lukisan
 
-gain = jixelli.GainMap(
+gain = lukisan.GainMap(
     pixels=gain_map_samples,  # gray8 samples here
     width=width,
     height=height,
     format="gray8",  # gray8/rgb8, 10/12/16-bit variants
-    metadata=jixelli.GainMapMetadata(
+    metadata=lukisan.GainMapMetadata(
         max=(1.0, 1.0, 1.0),  # log2 of the largest gain
         gamma=(1.0, 1.0, 1.0),
         alternate_hdr_headroom=2.0,  # log2, the HDR rendition
@@ -201,7 +201,7 @@ gain = jixelli.GainMap(
     alternate_icc_profile=None,
 )
 
-data = jixelli.encode_jxl(sdr_pixels, width, height, distance=1.0, gain_map=gain)
+data = lukisan.encode_jxl(sdr_pixels, width, height, distance=1.0, gain_map=gain)
 ```
 
 | `GainMap` field | Type | Default | Notes |
@@ -231,7 +231,7 @@ The gain map forces container output and adds a `jhgm` box; see
 
 ## Fast lossless options
 
-`jixelli.encode_fast_lossless` uses a different, much faster encoder that only
+`lukisan.encode_fast_lossless` uses a different, much faster encoder that only
 writes lossless codestreams:
 
 | Option | Type | Default | Notes |
@@ -254,7 +254,7 @@ Float formats are not supported here; use `encode_jxl` with `lossless=True` inst
 ## JPEG to JPEG XL transcoding
 
 ```python
-data = jixelli.transcode_jpeg_lossless(jpeg_bytes, jpeg_reconstruction=True)
+data = lukisan.transcode_jpeg_lossless(jpeg_bytes, jpeg_reconstruction=True)
 ```
 
 | Option | Type | Default | Notes |
@@ -272,7 +272,7 @@ libjxl (`djxl image.jxl original.jpg`).
 ## JPEG: quality and size
 
 ```python
-jixelli.JpegOptions(
+lukisan.JpegOptions(
     quality=90,
     distance=None,
     target_size=None,
@@ -339,7 +339,7 @@ switches the output colour space to RGB.
 
 `app_markers` must contain complete segments: `FF Ex ` + 2-byte length + payload,
 where the length includes the two length bytes. Malformed input raises
-`jixelli.JpegliError`.
+`lukisan.JpegliError`.
 
 ## JPEG (jhm17): quality and size
 
@@ -349,7 +349,7 @@ quantization. It takes 8-bit buffers only and has its own option vocabulary, so
 search.
 
 ```python
-jixelli.encode_jhm17(pixels, width, height, jixelli.Jhm17Options(quality=90))
+lukisan.encode_jhm17(pixels, width, height, lukisan.Jhm17Options(quality=90))
 ```
 
 | Option | Type | Default | Notes |
@@ -383,7 +383,7 @@ is optional and `None` keeps the encoder default. 10 and 12-bit input is a
 buffer of 16-bit samples with values below `2**bit_depth`.
 
 ```python
-jixelli.encode_maroontree(pixels, width, height, jixelli.MaroontreeOptions(quality=60))
+lukisan.encode_maroontree(pixels, width, height, lukisan.MaroontreeOptions(quality=60))
 ```
 
 | Option | Type | Default | Notes |
@@ -425,13 +425,13 @@ the metadata options; alpha is always lossless and CDEF is always searched, so
 
 ## AVIF (libaom)
 
-libaom is the reference AV1 encoder. jixelli converts the colour and writes the
+libaom is the reference AV1 encoder. lukisan converts the colour and writes the
 container, so the options below are the encoder controls plus the container
 metadata. 10 and 12-bit input is a buffer of 16-bit samples with values below
 `2**bit_depth`.
 
 ```python
-jixelli.encode_libaom(pixels, width, height, jixelli.LibaomOptions(quality=60, speed=6))
+lukisan.encode_libaom(pixels, width, height, lukisan.LibaomOptions(quality=60, speed=6))
 ```
 
 | Option | Type | Default | Notes |

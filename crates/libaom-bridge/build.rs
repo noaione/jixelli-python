@@ -81,5 +81,5 @@ fn main() {
         .include(manifest_dir.join("ffi"))
         .include(&aom_src)
         .flag_if_supported("-Wno-unused-parameter")
-        .compile("jixelli_libaom_bridge");
+        .compile("lukisan_libaom_bridge");
 }

@@ -17,13 +17,13 @@
  * constructor, so we initialise the flag ApplyDistanceHeuristics reads. */
 #include <lib/jpegli/encode_internal.h>
 
-#define JIXELLI_SUCCESS 1
-#define JIXELLI_ERROR 0
+#define LUKISAN_SUCCESS 1
+#define LUKISAN_ERROR 0
 
 /* Custom error codes; the rest come from libjpeg's JERR_* space. */
-#define JIXELLI_ERR_BAD_COLORSPACE 10
-#define JIXELLI_ERR_BAD_INPUT 90
-#define JIXELLI_ERR_BAD_DPI 91
+#define LUKISAN_ERR_BAD_COLORSPACE 10
+#define LUKISAN_ERR_BAD_INPUT 90
+#define LUKISAN_ERR_BAD_DPI 91
 
 namespace {
 
@@ -38,15 +38,15 @@ constexpr unsigned char kIccSignature[12] = {0x49, 0x43, 0x43, 0x5f, 0x50, 0x52,
 constexpr unsigned char kCicpTagSignature[4] = {0x63, 0x69, 0x63, 0x70};
 constexpr size_t kCicpTagSize = 12;
 
-struct JixelliErrorManager {
+struct LukisanErrorManager {
     struct jpeg_error_mgr pub;
     jmp_buf jump_buffer;
-    char last_error_msg[JIXELLI_JPEG_ERR_MSG_LEN];
+    char last_error_msg[LUKISAN_JPEG_ERR_MSG_LEN];
 };
 
-void jixelli_error_exit(j_common_ptr cinfo)
+void lukisan_error_exit(j_common_ptr cinfo)
 {
-    auto *err = reinterpret_cast<JixelliErrorManager *>(cinfo->err);
+    auto *err = reinterpret_cast<LukisanErrorManager *>(cinfo->err);
     (*cinfo->err->format_message)(cinfo, err->last_error_msg);
     longjmp(err->jump_buffer, 1);
 }
@@ -55,17 +55,17 @@ void jixelli_error_exit(j_common_ptr cinfo)
 void strcopy(char *dest, const char *src)
 {
     size_t len = std::strlen(src);
-    if (len >= JIXELLI_JPEG_ERR_MSG_LEN)
+    if (len >= LUKISAN_JPEG_ERR_MSG_LEN)
     {
-        len = JIXELLI_JPEG_ERR_MSG_LEN - 1;
+        len = LUKISAN_JPEG_ERR_MSG_LEN - 1;
     }
     std::memcpy(dest, src, len);
     dest[len] = '\0';
 }
 
-void fail(jixelli_jpeg_result *result, int code, const char *message)
+void fail(lukisan_jpeg_result *result, int code, const char *message)
 {
-    result->success = JIXELLI_ERROR;
+    result->success = LUKISAN_ERROR;
     result->error_code = code;
     strcopy(result->error_message, message);
 }
@@ -80,35 +80,35 @@ J_COLOR_SPACE to_jpeg_colorspace(int colorspace)
 {
     switch (colorspace)
     {
-    case JIXELLI_CS_GRAY:
+    case LUKISAN_CS_GRAY:
         return JCS_GRAYSCALE;
-    case JIXELLI_CS_RGB:
+    case LUKISAN_CS_RGB:
         return JCS_RGB;
-    case JIXELLI_CS_YCBCR:
+    case LUKISAN_CS_YCBCR:
         return JCS_YCbCr;
-    case JIXELLI_CS_CMYK:
+    case LUKISAN_CS_CMYK:
         return JCS_CMYK;
-    case JIXELLI_CS_YCCK:
+    case LUKISAN_CS_YCCK:
         return JCS_YCCK;
-    case JIXELLI_CS_EXT_RGB:
+    case LUKISAN_CS_EXT_RGB:
         return JCS_EXT_RGB;
-    case JIXELLI_CS_EXT_RGBX:
+    case LUKISAN_CS_EXT_RGBX:
         return JCS_EXT_RGBX;
-    case JIXELLI_CS_EXT_BGR:
+    case LUKISAN_CS_EXT_BGR:
         return JCS_EXT_BGR;
-    case JIXELLI_CS_EXT_BGRX:
+    case LUKISAN_CS_EXT_BGRX:
         return JCS_EXT_BGRX;
-    case JIXELLI_CS_EXT_XBGR:
+    case LUKISAN_CS_EXT_XBGR:
         return JCS_EXT_XBGR;
-    case JIXELLI_CS_EXT_XRGB:
+    case LUKISAN_CS_EXT_XRGB:
         return JCS_EXT_XRGB;
-    case JIXELLI_CS_EXT_RGBA:
+    case LUKISAN_CS_EXT_RGBA:
         return JCS_EXT_RGBA;
-    case JIXELLI_CS_EXT_BGRA:
+    case LUKISAN_CS_EXT_BGRA:
         return JCS_EXT_BGRA;
-    case JIXELLI_CS_EXT_ABGR:
+    case LUKISAN_CS_EXT_ABGR:
         return JCS_EXT_ABGR;
-    case JIXELLI_CS_EXT_ARGB:
+    case LUKISAN_CS_EXT_ARGB:
         return JCS_EXT_ARGB;
     default:
         return JCS_UNKNOWN;
@@ -146,9 +146,9 @@ size_t bytes_per_sample(int datatype)
 {
     switch (datatype)
     {
-    case JIXELLI_DT_U16:
+    case LUKISAN_DT_U16:
         return 2;
-    case JIXELLI_DT_F32:
+    case LUKISAN_DT_F32:
         return 4;
     default:
         return 1;
@@ -159,9 +159,9 @@ JpegliDataType to_jpegli_datatype(int datatype)
 {
     switch (datatype)
     {
-    case JIXELLI_DT_U16:
+    case LUKISAN_DT_U16:
         return JPEGLI_TYPE_UINT16;
-    case JIXELLI_DT_F32:
+    case LUKISAN_DT_F32:
         return JPEGLI_TYPE_FLOAT;
     default:
         return JPEGLI_TYPE_UINT8;
@@ -173,11 +173,11 @@ float sample_channel(const void *pixels, int datatype, size_t index)
 {
     switch (datatype)
     {
-    case JIXELLI_DT_U16: {
+    case LUKISAN_DT_U16: {
         const auto *p = static_cast<const uint16_t *>(pixels);
         return static_cast<float>(p[index]) * (1.0f / 65535.0f);
     }
-    case JIXELLI_DT_F32: {
+    case LUKISAN_DT_F32: {
         const auto *p = static_cast<const float *>(pixels);
         return p[index];
     }
@@ -193,7 +193,7 @@ float sample_channel(const void *pixels, int datatype, size_t index)
  * Cr in warm yellow detail, which desaturates it. Sample the image on a
  * coarse grid and derive a correction factor in [0, 1].
  */
-float auto_color_shift_correction(const void *pixels, const jixelli_jpeg_config *config,
+float auto_color_shift_correction(const void *pixels, const lukisan_jpeg_config *config,
                                   int components)
 {
     if (components < 3)
@@ -379,26 +379,26 @@ void apply_auto_subsampling(j_compress_ptr cinfo, float distance)
  */
 void apply_explicit_subsampling(j_compress_ptr cinfo, int subsampling, float distance)
 {
-    if (subsampling == JIXELLI_SS_AUTO)
+    if (subsampling == LUKISAN_SS_AUTO)
     {
         apply_auto_subsampling(cinfo, distance);
         return;
     }
     reset_sampling_factors(cinfo);
-    if (subsampling != JIXELLI_SS_444 && cinfo->num_components >= 3)
+    if (subsampling != LUKISAN_SS_444 && cinfo->num_components >= 3)
     {
         int h = 1;
         int v = 1;
-        if (subsampling == JIXELLI_SS_420)
+        if (subsampling == LUKISAN_SS_420)
         {
             h = 2;
             v = 2;
         }
-        else if (subsampling == JIXELLI_SS_422)
+        else if (subsampling == LUKISAN_SS_422)
         {
             h = 2;
         }
-        else if (subsampling == JIXELLI_SS_440)
+        else if (subsampling == LUKISAN_SS_440)
         {
             v = 2;
         }
@@ -418,7 +418,7 @@ void apply_explicit_subsampling(j_compress_ptr cinfo, int subsampling, float dis
     }
 }
 
-void apply_marker_params(j_compress_ptr cinfo, const jixelli_jpeg_config *config,
+void apply_marker_params(j_compress_ptr cinfo, const lukisan_jpeg_config *config,
                          int smoothing_factor)
 {
     cinfo->optimize_coding = config->optimize_coding ? TRUE : FALSE;
@@ -459,7 +459,7 @@ void apply_marker_params(j_compress_ptr cinfo, const jixelli_jpeg_config *config
     }
 }
 
-bool write_extra_markers(j_compress_ptr cinfo, const jixelli_jpeg_config *config)
+bool write_extra_markers(j_compress_ptr cinfo, const lukisan_jpeg_config *config)
 {
     if (config->icc_len > 0)
     {
@@ -502,7 +502,7 @@ struct SearchKey {
 };
 
 struct DecompressState {
-    JixelliErrorManager jerr;
+    LukisanErrorManager jerr;
     jpeg_decompress_struct dinfo;
     bool active = false;
 
@@ -546,7 +546,7 @@ bool marker_starts_with(const jpeg_saved_marker_ptr saved, const char *prefix, s
 }
 
 /* Decides whether an optimizer keeps a marker, by category. */
-bool keep_marker(const jpeg_saved_marker_ptr saved, const jixelli_optimize_config *config)
+bool keep_marker(const jpeg_saved_marker_ptr saved, const lukisan_optimize_config *config)
 {
     if (saved->marker == JPEG_COM)
     {
@@ -570,7 +570,7 @@ bool keep_marker(const jpeg_saved_marker_ptr saved, const jixelli_optimize_confi
     return true;
 }
 
-MarkerBlob *capture_markers(j_decompress_ptr dinfo, const jixelli_optimize_config *config)
+MarkerBlob *capture_markers(j_decompress_ptr dinfo, const lukisan_optimize_config *config)
 {
     MarkerBlob *head = nullptr;
     MarkerBlob **tail = &head;
@@ -724,12 +724,12 @@ int build_mozjpeg_script(int ncomps, const SearchKey &key, jpeg_scan_info *out)
 
 bool decode_coefficients(const unsigned char *jpeg_data, unsigned long jpeg_size,
                          DecompressState *state, jvirt_barray_ptr **out_coeffs, int save_markers,
-                         jixelli_jpeg_result *err_result)
+                         lukisan_jpeg_result *err_result)
 {
     std::memset(&state->dinfo, 0, sizeof(state->dinfo));
     std::memset(&state->jerr, 0, sizeof(state->jerr));
     state->dinfo.err = jpegli_std_error(&state->jerr.pub);
-    state->jerr.pub.error_exit = jixelli_error_exit;
+    state->jerr.pub.error_exit = lukisan_error_exit;
 
     if (setjmp(state->jerr.jump_buffer))
     {
@@ -756,7 +756,7 @@ bool decode_coefficients(const unsigned char *jpeg_data, unsigned long jpeg_size
     jvirt_barray_ptr *coeffs = jpegli_read_coefficients(&state->dinfo);
     if (coeffs == nullptr)
     {
-        fail(err_result, JIXELLI_ERR_BAD_INPUT, "Failed to read quantized coefficients");
+        fail(err_result, LUKISAN_ERR_BAD_INPUT, "Failed to read quantized coefficients");
         jpegli_destroy_decompress(&state->dinfo);
         state->active = false;
         return false;
@@ -817,22 +817,22 @@ void restore_coeffs(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
  * parallel. Holds only plain structs so setjmp/longjmp never skips destructors.
  */
 bool repack_coefficients(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
-                         const jixelli_jpeg_config *config, int smoothing_factor,
+                         const lukisan_jpeg_config *config, int smoothing_factor,
                          const MarkerBlob *markers, const jpeg_scan_info *scans, int num_scans,
                          unsigned char **out_buf, unsigned long *out_size,
-                         jixelli_jpeg_result *err_result, const CoeffBackup *backup = nullptr)
+                         lukisan_jpeg_result *err_result, const CoeffBackup *backup = nullptr)
 {
     unsigned char *volatile trial_buf = nullptr;
     unsigned long volatile trial_size = 0;
     struct jpeg_compress_struct dstinfo;
-    jpeg_scan_info scan_infos[JIXELLI_JPEG_MAX_SCANS];
+    jpeg_scan_info scan_infos[LUKISAN_JPEG_MAX_SCANS];
     jvirt_barray_ptr local_coeffs[4] = {};
-    JixelliErrorManager jerr;
+    LukisanErrorManager jerr;
     std::memset(&dstinfo, 0, sizeof(dstinfo));
     std::memset(&jerr, 0, sizeof(jerr));
 
     dstinfo.err = jpegli_std_error(&jerr.pub);
-    jerr.pub.error_exit = jixelli_error_exit;
+    jerr.pub.error_exit = lukisan_error_exit;
 
     if (setjmp(jerr.jump_buffer))
     {
@@ -875,7 +875,7 @@ bool repack_coefficients(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
         if (ncomps < 1 || ncomps > 4 || backup->planes.size() != static_cast<size_t>(ncomps))
         {
             jpegli_destroy_compress(&dstinfo);
-            fail(err_result, JIXELLI_ERR_BAD_INPUT, "Invalid component count for coeff backup");
+            fail(err_result, LUKISAN_ERR_BAD_INPUT, "Invalid component count for coeff backup");
             return false;
         }
         for (int c = 0; c < ncomps; ++c)
@@ -911,7 +911,7 @@ bool repack_coefficients(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
         {
             std::free(trial_buf);
         }
-        fail(err_result, JIXELLI_ERR_BAD_INPUT, "Invalid APP marker segments");
+        fail(err_result, LUKISAN_ERR_BAD_INPUT, "Invalid APP marker segments");
         return false;
     }
     jpegli_finish_compress(&dstinfo);
@@ -928,7 +928,7 @@ struct TrialResult {
     unsigned long size = 0;
     bool ok = false;
     bool cached = false;
-    jixelli_jpeg_result err = {};
+    lukisan_jpeg_result err = {};
 };
 
 void discard_trials(std::vector<TrialResult> &trials)
@@ -944,9 +944,9 @@ void discard_trials(std::vector<TrialResult> &trials)
 }
 
 bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
-                        const jixelli_jpeg_config *config, int smoothing_factor,
+                        const lukisan_jpeg_config *config, int smoothing_factor,
                         const MarkerBlob *markers, unsigned char **best_buf,
-                        unsigned long *best_size, jixelli_jpeg_result *err_result)
+                        unsigned long *best_size, lukisan_jpeg_result *err_result)
 {
     const int ncomps = dinfo->num_components;
     const CoeffBackup backup = snapshot_coeffs(dinfo, coef_arrays);
@@ -955,9 +955,9 @@ bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
 
     const unsigned int hw_raw = std::thread::hardware_concurrency();
     const size_t hw_threads = hw_raw > 0 ? static_cast<size_t>(hw_raw) : 1;
-    const size_t thread_limit =
-        config->threads > 0 ? std::min(hw_threads, static_cast<size_t>(config->threads))
-                            : hw_threads;
+    const size_t thread_limit = config->threads > 0
+                                    ? std::min(hw_threads, static_cast<size_t>(config->threads))
+                                    : hw_threads;
     const size_t total_pixels =
         static_cast<size_t>(dinfo->image_width) * static_cast<size_t>(dinfo->image_height);
     const size_t max_workers = (total_pixels >= 65536) ? std::min<size_t>(thread_limit, 4) : 1;
@@ -1005,7 +1005,7 @@ bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
             for (const size_t idx : todo)
             {
                 TrialResult &t = (*out)[idx];
-                jpeg_scan_info scans[JIXELLI_JPEG_MAX_SCANS];
+                jpeg_scan_info scans[LUKISAN_JPEG_MAX_SCANS];
                 const int num_scans = build_mozjpeg_script(ncomps, t.key, scans);
                 restore_coeffs(dinfo, coef_arrays, backup);
                 t.ok = repack_coefficients(dinfo, coef_arrays, config, smoothing_factor, markers,
@@ -1024,7 +1024,7 @@ bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
                 const size_t target_idx = todo[pos];
                 workers.emplace_back([&, target_idx]() {
                     TrialResult &t = (*out)[target_idx];
-                    jpeg_scan_info scans[JIXELLI_JPEG_MAX_SCANS];
+                    jpeg_scan_info scans[LUKISAN_JPEG_MAX_SCANS];
                     const int num_scans = build_mozjpeg_script(ncomps, t.key, scans);
                     t.ok = repack_coefficients(dinfo, nullptr, config, smoothing_factor, markers,
                                                scans, num_scans, &t.buf, &t.size, &t.err, &backup);
@@ -1032,7 +1032,7 @@ bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
             }
             {
                 TrialResult &t0 = (*out)[todo[chunk_start]];
-                jpeg_scan_info scans[JIXELLI_JPEG_MAX_SCANS];
+                jpeg_scan_info scans[LUKISAN_JPEG_MAX_SCANS];
                 const int num_scans = build_mozjpeg_script(ncomps, t0.key, scans);
                 restore_coeffs(dinfo, coef_arrays, backup);
                 t0.ok = repack_coefficients(dinfo, coef_arrays, config, smoothing_factor, markers,
@@ -1323,95 +1323,95 @@ bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
 
 } // namespace
 
-extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
-                                                   const jixelli_jpeg_config *config)
+extern "C" lukisan_jpeg_result lukisan_jpeg_encode(const void *pixels,
+                                                   const lukisan_jpeg_config *config)
 {
-    jixelli_jpeg_result result;
+    lukisan_jpeg_result result;
     result.data = nullptr;
     result.size = 0;
-    result.success = JIXELLI_ERROR;
+    result.success = LUKISAN_ERROR;
     result.error_code = 0;
-    std::memset(result.error_message, 0, JIXELLI_JPEG_ERR_MSG_LEN);
+    std::memset(result.error_message, 0, LUKISAN_JPEG_ERR_MSG_LEN);
 
     if (pixels == nullptr || config == nullptr)
     {
-        fail(&result, JIXELLI_ERR_BAD_INPUT, "Invalid input, got nullptr");
+        fail(&result, LUKISAN_ERR_BAD_INPUT, "Invalid input, got nullptr");
         return result;
     }
     if (config->width <= 0 || config->height <= 0)
     {
-        fail(&result, JIXELLI_ERR_BAD_INPUT, "Image dimensions must be non-zero");
+        fail(&result, LUKISAN_ERR_BAD_INPUT, "Image dimensions must be non-zero");
         return result;
     }
     if (config->width > 65500 || config->height > 65500)
     {
-        fail(&result, JIXELLI_ERR_BAD_INPUT, "Image dimensions must not exceed 65500");
+        fail(&result, LUKISAN_ERR_BAD_INPUT, "Image dimensions must not exceed 65500");
         return result;
     }
-    if (config->datatype != JIXELLI_DT_U8 && config->datatype != JIXELLI_DT_U16 &&
-        config->datatype != JIXELLI_DT_F32)
+    if (config->datatype != LUKISAN_DT_U8 && config->datatype != LUKISAN_DT_U16 &&
+        config->datatype != LUKISAN_DT_F32)
     {
-        fail(&result, JIXELLI_ERR_BAD_INPUT, "Unsupported input data type");
+        fail(&result, LUKISAN_ERR_BAD_INPUT, "Unsupported input data type");
         return result;
     }
 
     const J_COLOR_SPACE colorspace = to_jpeg_colorspace(config->colorspace);
     if (colorspace == JCS_UNKNOWN)
     {
-        fail(&result, JIXELLI_ERR_BAD_COLORSPACE, "Unsupported colorspace");
+        fail(&result, LUKISAN_ERR_BAD_COLORSPACE, "Unsupported colorspace");
         return result;
     }
     const int components = input_components(colorspace);
     if (components == 0)
     {
-        fail(&result, JIXELLI_ERR_BAD_COLORSPACE, "Unsupported colorspace");
+        fail(&result, LUKISAN_ERR_BAD_COLORSPACE, "Unsupported colorspace");
         return result;
     }
     if (config->rgb_colorspace)
     {
         if (colorspace == JCS_GRAYSCALE || colorspace == JCS_CMYK || colorspace == JCS_YCCK)
         {
-            fail(&result, JIXELLI_ERR_BAD_COLORSPACE,
+            fail(&result, LUKISAN_ERR_BAD_COLORSPACE,
                  "RGB output requires a 3 or 4 channel RGB input");
             return result;
         }
     }
     if (config->x_dpi > 65535 || config->y_dpi > 65535)
     {
-        fail(&result, JIXELLI_ERR_BAD_DPI, "DPI values cannot exceed 65535");
+        fail(&result, LUKISAN_ERR_BAD_DPI, "DPI values cannot exceed 65535");
         return result;
     }
     if (config->x_dpi < 0 || config->y_dpi < 0)
     {
-        fail(&result, JIXELLI_ERR_BAD_DPI, "DPI values must be non-negative");
+        fail(&result, LUKISAN_ERR_BAD_DPI, "DPI values must be non-negative");
         return result;
     }
     if ((config->icc_len > 0 && config->icc == nullptr) ||
         (config->app_markers_len > 0 && config->app_markers == nullptr))
     {
-        fail(&result, JIXELLI_ERR_BAD_INPUT, "Metadata pointer is null");
+        fail(&result, LUKISAN_ERR_BAD_INPUT, "Metadata pointer is null");
         return result;
     }
     if (config->icc_len > 0xffffffffull)
     {
-        fail(&result, JIXELLI_ERR_BAD_INPUT, "ICC profile is too large");
+        fail(&result, LUKISAN_ERR_BAD_INPUT, "ICC profile is too large");
         return result;
     }
 
     if (config->scans != nullptr)
     {
-        if (config->num_scans <= 0 || config->num_scans > JIXELLI_JPEG_MAX_SCANS)
+        if (config->num_scans <= 0 || config->num_scans > LUKISAN_JPEG_MAX_SCANS)
         {
-            fail(&result, JIXELLI_ERR_BAD_INPUT, "Invalid scan script length");
+            fail(&result, LUKISAN_ERR_BAD_INPUT, "Invalid scan script length");
             return result;
         }
         for (int scan_idx = 0; scan_idx < config->num_scans; ++scan_idx)
         {
-            const jixelli_jpeg_scan &scan = config->scans[scan_idx];
+            const lukisan_jpeg_scan &scan = config->scans[scan_idx];
             if (scan.num_components < 1 || scan.num_components > MAX_COMPS_IN_SCAN || scan.ss < 0 ||
                 scan.se < scan.ss || scan.se >= DCTSIZE2 || scan.ah < 0 || scan.al < 0)
             {
-                fail(&result, JIXELLI_ERR_BAD_INPUT, "Invalid scan script entry");
+                fail(&result, LUKISAN_ERR_BAD_INPUT, "Invalid scan script entry");
                 return result;
             }
         }
@@ -1442,19 +1442,19 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
     {
         if (config->scans != nullptr)
         {
-            fail(&result, JIXELLI_ERR_BAD_INPUT,
+            fail(&result, LUKISAN_ERR_BAD_INPUT,
                  "progressive_search cannot be combined with scan_script");
             return result;
         }
         if (progressive_level == 0)
         {
-            fail(&result, JIXELLI_ERR_BAD_INPUT,
+            fail(&result, LUKISAN_ERR_BAD_INPUT,
                  "progressive_search needs progressive_level greater than 0");
             return result;
         }
         if (config->psnr_target > 0.0f)
         {
-            fail(&result, JIXELLI_ERR_BAD_INPUT,
+            fail(&result, LUKISAN_ERR_BAD_INPUT,
                  "progressive_search cannot be combined with psnr_target");
             return result;
         }
@@ -1470,17 +1470,17 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
     unsigned long volatile outsize = 0;
     struct jpeg_compress_struct cinfo;
     /* Custom progressive script storage: plain data, alive until finish. */
-    jpeg_scan_info scan_infos[JIXELLI_JPEG_MAX_SCANS];
-    JixelliErrorManager jerr;
+    jpeg_scan_info scan_infos[LUKISAN_JPEG_MAX_SCANS];
+    LukisanErrorManager jerr;
     std::memset(&cinfo, 0, sizeof(cinfo));
     std::memset(&jerr, 0, sizeof(jerr));
 
     cinfo.err = jpegli_std_error(&jerr.pub);
-    jerr.pub.error_exit = jixelli_error_exit;
+    jerr.pub.error_exit = lukisan_error_exit;
 
     if (setjmp(jerr.jump_buffer))
     {
-        result.success = JIXELLI_ERROR;
+        result.success = LUKISAN_ERROR;
         result.error_code = jerr.pub.msg_code;
         strcopy(result.error_message,
                 jerr.last_error_msg[0] != '\0' ? jerr.last_error_msg : "jpegli encoding failed");
@@ -1596,7 +1596,7 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
     {
         for (int scan_idx = 0; scan_idx < config->num_scans; ++scan_idx)
         {
-            const jixelli_jpeg_scan &in = config->scans[scan_idx];
+            const lukisan_jpeg_scan &in = config->scans[scan_idx];
             jpeg_scan_info &out = scan_infos[scan_idx];
             std::memset(&out, 0, sizeof(out));
             out.comps_in_scan = in.num_components;
@@ -1625,7 +1625,7 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
         {
             std::free(outbuffer);
         }
-        fail(&result, JIXELLI_ERR_BAD_INPUT, "Invalid APP marker segments");
+        fail(&result, LUKISAN_ERR_BAD_INPUT, "Invalid APP marker segments");
         return result;
     }
 
@@ -1655,7 +1655,7 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
             {
                 std::free(outbuffer);
             }
-            fail(&result, JIXELLI_ERR_BAD_INPUT, "jpegli_write_scanlines made no progress");
+            fail(&result, LUKISAN_ERR_BAD_INPUT, "jpegli_write_scanlines made no progress");
             return result;
         }
     }
@@ -1693,7 +1693,7 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
         }
     }
 
-    result.success = JIXELLI_SUCCESS;
+    result.success = LUKISAN_SUCCESS;
     result.data = best_buf;
     result.size = static_cast<size_t>(best_size);
     result.error_code = 0;
@@ -1707,29 +1707,29 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_encode(const void *pixels,
  * pixels are unchanged, and markers (ICC, Exif, XMP, comments) are copied
  * verbatim.
  */
-extern "C" jixelli_jpeg_result jixelli_jpeg_optimize(const unsigned char *data, size_t size,
-                                                     const jixelli_optimize_config *options)
+extern "C" lukisan_jpeg_result lukisan_jpeg_optimize(const unsigned char *data, size_t size,
+                                                     const lukisan_optimize_config *options)
 {
-    const jixelli_optimize_config defaults = {1, 2, nullptr, 0, 1, 0, 1, 1, 1, 1, 0};
+    const lukisan_optimize_config defaults = {1, 2, nullptr, 0, 1, 0, 1, 1, 1, 1, 0};
     if (options == nullptr)
     {
         options = &defaults;
     }
-    jixelli_jpeg_result result;
+    lukisan_jpeg_result result;
     result.data = nullptr;
     result.size = 0;
-    result.success = JIXELLI_ERROR;
+    result.success = LUKISAN_ERROR;
     result.error_code = 0;
-    std::memset(result.error_message, 0, JIXELLI_JPEG_ERR_MSG_LEN);
+    std::memset(result.error_message, 0, LUKISAN_JPEG_ERR_MSG_LEN);
 
     if (data == nullptr || size < 4)
     {
-        fail(&result, JIXELLI_ERR_BAD_INPUT, "Invalid input, empty or missing JPEG data");
+        fail(&result, LUKISAN_ERR_BAD_INPUT, "Invalid input, empty or missing JPEG data");
         return result;
     }
     if (data[0] != 0xff || data[1] != 0xd8)
     {
-        fail(&result, JIXELLI_ERR_BAD_INPUT, "Input is not a JPEG file");
+        fail(&result, LUKISAN_ERR_BAD_INPUT, "Input is not a JPEG file");
         return result;
     }
 
@@ -1744,24 +1744,24 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_optimize(const unsigned char *data, 
     const int ncomps = state.dinfo.num_components;
     if (ncomps != 1 && ncomps != 3)
     {
-        fail(&result, JIXELLI_ERR_BAD_INPUT,
+        fail(&result, LUKISAN_ERR_BAD_INPUT,
              "Only grayscale and three-component JPEGs can be optimized");
         return result;
     }
     if (ncomps == 3 && state.dinfo.jpeg_color_space != JCS_YCbCr)
     {
-        fail(&result, JIXELLI_ERR_BAD_INPUT, "Only YCbCr JPEGs can be optimized");
+        fail(&result, LUKISAN_ERR_BAD_INPUT, "Only YCbCr JPEGs can be optimized");
         return result;
     }
 
     MarkerBlob *markers = capture_markers(&state.dinfo, options);
     if (state.dinfo.marker_list != nullptr && markers == nullptr)
     {
-        fail(&result, JIXELLI_ERR_BAD_INPUT, "Out of memory while copying markers");
+        fail(&result, LUKISAN_ERR_BAD_INPUT, "Out of memory while copying markers");
         return result;
     }
 
-    jixelli_jpeg_config config;
+    lukisan_jpeg_config config;
     std::memset(&config, 0, sizeof(config));
     config.width = static_cast<int>(state.dinfo.image_width);
     config.height = static_cast<int>(state.dinfo.image_height);
@@ -1783,11 +1783,11 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_optimize(const unsigned char *data, 
     else
     {
         const int num_scans = options->num_scans;
-        jpeg_scan_info scan_infos[JIXELLI_JPEG_MAX_SCANS];
-        bool valid = num_scans >= 0 && num_scans <= JIXELLI_JPEG_MAX_SCANS;
+        jpeg_scan_info scan_infos[LUKISAN_JPEG_MAX_SCANS];
+        bool valid = num_scans >= 0 && num_scans <= LUKISAN_JPEG_MAX_SCANS;
         for (int i = 0; valid && i < num_scans; ++i)
         {
-            const jixelli_jpeg_scan &scan = options->scans[i];
+            const lukisan_jpeg_scan &scan = options->scans[i];
             valid = scan.num_components >= 1 && scan.num_components <= 4;
             if (!valid)
             {
@@ -1807,7 +1807,7 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_optimize(const unsigned char *data, 
         if (!valid)
         {
             free_markers(markers);
-            fail(&result, JIXELLI_ERR_BAD_INPUT, "Invalid scan script");
+            fail(&result, LUKISAN_ERR_BAD_INPUT, "Invalid scan script");
             return result;
         }
         ok = repack_coefficients(&state.dinfo, coef_arrays, &config, 0, markers,
@@ -1824,14 +1824,14 @@ extern "C" jixelli_jpeg_result jixelli_jpeg_optimize(const unsigned char *data, 
         return result;
     }
 
-    result.success = JIXELLI_SUCCESS;
+    result.success = LUKISAN_SUCCESS;
     result.data = best_buf;
     result.size = static_cast<size_t>(best_size);
     result.error_code = 0;
     return result;
 }
 
-extern "C" void jixelli_jpeg_free_result(jixelli_jpeg_result result)
+extern "C" void lukisan_jpeg_free_result(lukisan_jpeg_result result)
 {
     if (result.data != nullptr)
     {
@@ -1839,7 +1839,7 @@ extern "C" void jixelli_jpeg_free_result(jixelli_jpeg_result result)
     }
 }
 
-extern "C" float jixelli_jpeg_quality_to_distance(int quality)
+extern "C" float lukisan_jpeg_quality_to_distance(int quality)
 {
     int clamped = quality;
     if (clamped < 1)
@@ -1853,7 +1853,7 @@ extern "C" float jixelli_jpeg_quality_to_distance(int quality)
     return jpegli_quality_to_distance(clamped);
 }
 
-extern "C" void jixelli_jpeg_get_version(jixelli_jpeg_version *out_version)
+extern "C" void lukisan_jpeg_get_version(lukisan_jpeg_version *out_version)
 {
     if (out_version == nullptr)
     {

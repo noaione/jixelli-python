@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Project rename:** renamed the package, crate, and native module from `jixelli` (`_jixelli`) to `lukisan` (`_lukisan`).
+
 ### Build
 
 - **JXL**: Bump jixel to 0.5.15

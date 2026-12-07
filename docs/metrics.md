@@ -1,6 +1,6 @@
 # Metrics
 
-`jixelli.ssimulacra2` scores how close two decoded RGB images are, using the
+`lukisan.ssimulacra2` scores how close two decoded RGB images are, using the
 SSIMULACRA2 metric from [ssimu2-lite](https://github.com/awxkee/ssimu2-lite) - the
 same metric jixel tunes for when `arbiter="ssimulacra2"`.
 
@@ -22,7 +22,7 @@ decoded with libjxl, Pillow or another decoder.
 ## Signature
 
 ```python
-jixelli.ssimulacra2(reference, distorted, width, height, *, format="rgb8") -> float
+lukisan.ssimulacra2(reference, distorted, width, height, *, format="rgb8") -> float
 ```
 
 | Parameter | Meaning |
@@ -43,7 +43,7 @@ size; alpha is not accepted, composite it first.
 ```python
 import io
 
-import jixelli
+import lukisan
 from PIL import Image
 
 pixels = bytes(
@@ -51,9 +51,9 @@ pixels = bytes(
 )
 
 for quality in (95, 85, 60, 30):
-    encoded = jixelli.encode_jpeg(pixels, 64, 64, quality=quality)
+    encoded = lukisan.encode_jpeg(pixels, 64, 64, quality=quality)
     decoded = Image.open(io.BytesIO(encoded)).convert("RGB").tobytes()
-    score = jixelli.ssimulacra2(pixels, decoded, 64, 64)
+    score = lukisan.ssimulacra2(pixels, decoded, 64, 64)
     print(f"q{quality}: {score:.2f}")
 ```
 
@@ -61,10 +61,10 @@ The same works for JPEG XL:
 
 ```python
 for distance in (0.5, 1.0, 2.0):
-    encoded = jixelli.encode_jxl(pixels, 64, 64, distance=distance)
+    encoded = lukisan.encode_jxl(pixels, 64, 64, distance=distance)
     # decode with djxl or any libjxl binding first
     decoded = decode_with_libjxl(encoded)
-    print(distance, jixelli.ssimulacra2(pixels, decoded, 64, 64))
+    print(distance, lukisan.ssimulacra2(pixels, decoded, 64, 64))
 ```
 
 ## Picking a quality target
@@ -74,8 +74,8 @@ threshold:
 
 ```python
 for distance in (0.5, 1.0, 1.5, 2.0, 3.0):
-    encoded = jixelli.encode_jxl(pixels, 64, 64, distance=distance)
-    score = jixelli.ssimulacra2(pixels, decode_with_libjxl(encoded), 64, 64)
+    encoded = lukisan.encode_jxl(pixels, 64, 64, distance=distance)
+    score = lukisan.ssimulacra2(pixels, decode_with_libjxl(encoded), 64, 64)
     if score >= 80.0:
         break
 ```

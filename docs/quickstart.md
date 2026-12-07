@@ -6,22 +6,22 @@ contract and lists what can go wrong.
 ## Install
 
 ```bash
-pip install --index-url https://pypi.serik.at/simple/ jixelli
-pip install --index-url https://pypi.serik.at/simple/ jixelli[pillow]   # optional helpers
+pip install --index-url https://pypi.serik.at/simple/ lukisan
+pip install --index-url https://pypi.serik.at/simple/ lukisan[pillow]   # optional helpers
 ```
 
 Python 3.12 or newer. Check the build:
 
 ```python
-import jixelli
+import lukisan
 
-print(jixelli.__version__)  # 0.0.4
-print(jixelli.__build_info__)  # jixelli, jpegli, git sha, libjpeg version, python
-print(jixelli.jpegli_version())  # JpegliVersion(version='0.1.0', ...)
+print(lukisan.__version__)  # 0.0.4
+print(lukisan.__build_info__)  # lukisan, jpegli, git sha, libjpeg version, python
+print(lukisan.jpegli_version())  # JpegliVersion(version='0.1.0', ...)
 ```
 
-If Pillow is missing, `import jixelli` still works: Pillow and NumPy are only
-imported by `jixelli.pillow`, on first use.
+If Pillow is missing, `import lukisan` still works: Pillow and NumPy are only
+imported by `lukisan.pillow`, on first use.
 
 ## The buffer contract
 
@@ -62,15 +62,15 @@ Non-contiguous arrays (slices, transposes) are rejected; call
 ## Encode JPEG XL
 
 ```python
-import jixelli
+import lukisan
 
 width = height = 32
 pixels = bytes(
     value for y in range(height) for x in range(width) for value in ((x * 8) % 256, (y * 8) % 256, ((x + y) * 4) % 256)
 )
 
-lossy = jixelli.encode_jxl(pixels, width, height, quality=90)
-lossless = jixelli.encode_jxl(pixels, width, height, lossless=True)
+lossy = lukisan.encode_jxl(pixels, width, height, quality=90)
+lossless = lukisan.encode_jxl(pixels, width, height, lossless=True)
 
 open("lossy.jxl", "wb").write(lossy)
 open("lossless.jxl", "wb").write(lossless)
@@ -95,14 +95,14 @@ assert Image.open("lossless.png").convert("RGB").tobytes() == pixels
 ## Encode JPEG
 
 ```python
-import jixelli
+import lukisan
 
-jpeg = jixelli.encode_jpeg(pixels, 32, 32, quality=85, chroma_subsampling="420")
+jpeg = lukisan.encode_jpeg(pixels, 32, 32, quality=85, chroma_subsampling="420")
 open("image.jpg", "wb").write(jpeg)
 
 # or aim at a file size / a PSNR instead of a quality
-small = jixelli.encode_jpeg(pixels, 32, 32, target_size=4000)
-sharp = jixelli.encode_jpeg(pixels, 32, 32, psnr_target=42.0)
+small = lukisan.encode_jpeg(pixels, 32, 32, target_size=4000)
+sharp = lukisan.encode_jpeg(pixels, 32, 32, psnr_target=42.0)
 ```
 
 ## Encode AVIF with maroontree
@@ -110,10 +110,10 @@ sharp = jixelli.encode_jpeg(pixels, 32, 32, psnr_target=42.0)
 The pure-Rust AV1 encoder writes a complete AVIF file:
 
 ```python
-import jixelli
+import lukisan
 
-avif = jixelli.encode_maroontree(pixels, 32, 32, quality=60)
-fast = jixelli.encode_maroontree(pixels, 32, 32, speed="fast", chroma="444")
+avif = lukisan.encode_maroontree(pixels, 32, 32, quality=60)
+fast = lukisan.encode_maroontree(pixels, 32, 32, speed="fast", chroma="444")
 ```
 
 See [options.md](options.md) for the full list.
@@ -123,11 +123,11 @@ See [options.md](options.md) for the full list.
 The reference AV1 encoder takes the same buffers:
 
 ```python
-import jixelli
+import lukisan
 
-avif = jixelli.encode_libaom(pixels, 32, 32, quality=60)
-sharp = jixelli.encode_libaom(pixels, 32, 32, quality=80, speed=4)
-old = jixelli.encode_libaom(pixels, 32, 32, tune="psnr")  # libaom's own default
+avif = lukisan.encode_libaom(pixels, 32, 32, quality=60)
+sharp = lukisan.encode_libaom(pixels, 32, 32, quality=80, speed=4)
+old = lukisan.encode_libaom(pixels, 32, 32, tune="psnr")  # libaom's own default
 ```
 
 See [options.md](options.md) for the full list. Building from source on x86-64
@@ -139,10 +139,10 @@ The pure-Rust JPEG encoder takes the same buffers, has its own option set and
 defaults to quality 90 with the optimized progressive script:
 
 ```python
-import jixelli
+import lukisan
 
-jpeg = jixelli.encode_jhm17(pixels, 32, 32, quality=90)
-smallest = jixelli.encode_jhm17(pixels, 32, 32, polish="trellis_greedy")
+jpeg = lukisan.encode_jhm17(pixels, 32, 32, quality=90)
+smallest = lukisan.encode_jhm17(pixels, 32, 32, polish="trellis_greedy")
 ```
 
 `polish` is much slower than a plain encode and only applies to `format="rgb"`
@@ -157,17 +157,17 @@ Every entry point accepts either keyword options or a prebuilt options object,
 never both:
 
 ```python
-import jixelli
+import lukisan
 
 # keywords
-data = jixelli.encode_jxl(pixels, 32, 32, distance=1.0, speed="slow")
+data = lukisan.encode_jxl(pixels, 32, 32, distance=1.0, speed="slow")
 
 # object, reusable
-options = jixelli.JxlOptions(distance=1.0, speed=jixelli.Speed.SLOW, progressive=True)
+options = lukisan.JxlOptions(distance=1.0, speed=lukisan.Speed.SLOW, progressive=True)
 data = options.encode(pixels, 32, 32)
 
 # the native dict protocol is public as well
-data = jixelli._jixelli.encode_jxl(pixels, 32, 32, options.to_native())
+data = lukisan._lukisan.encode_jxl(pixels, 32, 32, options.to_native())
 ```
 
 Unknown names raise `TypeError`; invalid values raise `ValueError`. The full
@@ -178,18 +178,18 @@ list is in [options.md](options.md).
 ```python
 from PIL import Image
 
-import jixelli
+import lukisan
 
 image = Image.open("photo.png").convert("RGB")
 
 # the pixel format is derived from the image mode (RGB -> rgb8)
-jxl = jixelli.pillow.encode_jxl(image, distance=1.0)
-jpeg = jixelli.pillow.encode_jpeg(image, quality=90)
-jhm17 = jixelli.pillow.encode_jhm17(image, quality=90)
+jxl = lukisan.pillow.encode_jxl(image, distance=1.0)
+jpeg = lukisan.pillow.encode_jpeg(image, quality=90)
+jhm17 = lukisan.pillow.encode_jhm17(image, quality=90)
 
-print(jixelli.pillow.format_from_image(image))  # rgb8
-print(jixelli.pillow.format_from_image(image, jpeg=True))  # rgb
-print(jixelli.pillow.format_from_image(image, jhm17=True))  # rgb
+print(lukisan.pillow.format_from_image(image))  # rgb8
+print(lukisan.pillow.format_from_image(image, jpeg=True))  # rgb
+print(lukisan.pillow.format_from_image(image, jhm17=True))  # rgb
 ```
 
 `L`, `LA`, `RGB`, `RGBA`, `CMYK`, `I;16` and `F` map directly; palette, `1`,
@@ -203,13 +203,13 @@ directly (alpha is dropped), `LA` is converted to `L`, and `I;16`/`F` raise
 ## HDR gain map in ten lines
 
 ```python
-import jixelli
+import lukisan
 
 width = height = 64
 sdr = bytes([128] * (width * height * 3))
-gain = jixelli.GainMap(pixels=bytes([32] * (width * height)), width=width, height=height)
+gain = lukisan.GainMap(pixels=bytes([32] * (width * height)), width=width, height=height)
 
-data = jixelli.encode_jxl(sdr, width, height, distance=1.0, gain_map=gain)
+data = lukisan.encode_jxl(sdr, width, height, distance=1.0, gain_map=gain)
 open("hdr.jxl", "wb").write(data)
 ```
 
@@ -222,14 +222,14 @@ The output is always a container with a `jhgm` box. See
 | --- | --- |
 | `TypeError` | wrong buffer type/dtype, unknown option, wrong option type |
 | `ValueError` | out-of-range option, buffer length mismatch, zero dimensions |
-| `jixelli.JxlEncodeError` | jixel refused the input |
-| `jixelli.JpegliError` | jpegli failed; also has `.code` and `.message` |
+| `lukisan.JxlEncodeError` | jixel refused the input |
+| `lukisan.JpegliError` | jpegli failed; also has `.code` and `.message` |
 
-Every encoder exception subclasses `jixelli.EncodeError`.
+Every encoder exception subclasses `lukisan.EncodeError`.
 
 ```python
 try:
-    jixelli.encode_jpeg(pixels, 32, 32, quality=0)
+    lukisan.encode_jpeg(pixels, 32, 32, quality=0)
 except ValueError as error:
     print(error)  # quality must be in 1..=100
 ```
@@ -243,10 +243,10 @@ on the free-threaded builds.
 ```python
 from concurrent.futures import ThreadPoolExecutor
 
-import jixelli
+import lukisan
 
 with ThreadPoolExecutor() as pool:
-    results = list(pool.map(lambda _: jixelli.encode_jxl(pixels, 32, 32), range(8)))
+    results = list(pool.map(lambda _: lukisan.encode_jxl(pixels, 32, 32), range(8)))
 
 assert len(set(results)) == 1
 ```

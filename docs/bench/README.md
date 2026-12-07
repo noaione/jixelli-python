@@ -2,14 +2,14 @@
 
 Compare **maroontree**, **rav1e (via ravif)** and **libaom (via `libaom-bridge`)** on still images.
 
-> **Where things live in jixelli-python.** The harness is the `bench/` workspace member (`cargo run --release -p
+> **Where things live in lukisan-python.** The harness is the `bench/` workspace member (`cargo run --release -p
 > rust-avif-bench -- run configs/smoke.toml`, from `bench/`), these docs are in `docs/bench/`, and the plotting and
 > dataset scripts are in `scripts/`. There are two libaom arms, so you can see what our bridge does against the
 > reference tool:
 >
 > - **`avifenc`**, shown as "libaom (avifenc)": the avifenc CLI (needs libavif's `avifenc` on the PATH). Its time
 >   includes process start and reading the PNG. Extra flags are CLI style, e.g. `-a tune=ssim`.
-> - **`libaom`**, shown as "libaom (jixelli)": in process through `crates/libaom-bridge` (tune `iq` by default,
+> - **`libaom`**, shown as "libaom (lukisan)": in process through `crates/libaom-bridge` (tune `iq` by default,
 >   BT.601 full range, libavif's quality to quantizer map). Extra flags are `key=value`, e.g. `tune=ssim`.
 >   It has no lossless mode, so it is skipped in `lossless` runs.
 >

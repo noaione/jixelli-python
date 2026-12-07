@@ -49,21 +49,21 @@ import array
 
 import numpy as np
 
-import jixelli
+import lukisan
 
 width = height = 16
 
 # 8-bit: bytes is the cheapest (read in place, no copy)
 rgb8 = bytes([0] * (width * height * 3))
-jixelli.encode_jxl(rgb8, width, height)
+lukisan.encode_jxl(rgb8, width, height)
 
 # 16-bit: an array with the right typecode
 rgb16 = array("H", [0] * (width * height * 3))
-jixelli.encode_jxl(rgb16, width, height, format="rgb16")
+lukisan.encode_jxl(rgb16, width, height, format="rgb16")
 
 # float: 0.0..=1.0
 rgb_f32 = np.zeros((height, width, 3), dtype=np.float32)
-jixelli.encode_jxl(rgb_f32, width, height, format="rgb_f32")
+lukisan.encode_jxl(rgb_f32, width, height, format="rgb_f32")
 ```
 
 A NumPy array of shape `(height, width, channels)` is already contiguous and has
@@ -108,14 +108,14 @@ import array
 
 from PIL import Image
 
-import jixelli
+import lukisan
 
 image = Image.open("photo.jpg").convert("RGB")
 pixels = image.tobytes()  # rgb
-data = jixelli.encode_jpeg(pixels, *image.size, quality=90)
+data = lukisan.encode_jpeg(pixels, *image.size, quality=90)
 
 wide = array("H", [32768] * (8 * 8 * 3))  # rgb16, mid grey
-data = jixelli.encode_jpeg(wide, 8, 8, format="rgb16", quality=90)
+data = lukisan.encode_jpeg(wide, 8, 8, format="rgb16", quality=90)
 ```
 
 ## jhm17 formats
@@ -136,7 +136,7 @@ The second JPEG encoder takes nine 8-bit layouts. Alpha is ignored, and
 | `ycck` | 4 | YCbCrK, Adobe APP14 written |
 
 There are no 16-bit or float layouts: jhm17 is byte only, use
-`jixelli.encode_jpeg` for those.
+`lukisan.encode_jpeg` for those.
 
 
 ## maroontree formats

@@ -1,26 +1,26 @@
 # Optimizing existing files
 
-jixelli is an encoder, but it also ships two lossless optimizers for files you
+lukisan is an encoder, but it also ships two lossless optimizers for files you
 already have. Both return `bytes` and never change the decoded pixels, so they
 are safe to run as a post-pass on an archive. Both also return the original
 bytes when the rewrite would be larger.
 
 ```python
-import jixelli
+import lukisan
 
 with open("photo.jpg", "rb") as handle:
-    optimized = jixelli.optimize_jpeg(handle.read())
+    optimized = lukisan.optimize_jpeg(handle.read())
 
 with open("scan.png", "rb") as handle:
-    optimized = jixelli.optimize_png(handle.read(), level=2)
+    optimized = lukisan.optimize_png(handle.read(), level=2)
 ```
 
 Every entry point takes either an options object or keywords:
 
 ```python
-options = jixelli.JpegOptimizeOptions(progressive_search=False, progressive_level=1)
-jixelli.optimize_jpeg(data, options)
-jixelli.optimize_jpeg(data, progressive_level=1)
+options = lukisan.JpegOptimizeOptions(progressive_search=False, progressive_level=1)
+lukisan.optimize_jpeg(data, options)
+lukisan.optimize_jpeg(data, progressive_level=1)
 ```
 
 Passing both an options object and keywords is a `TypeError`, and so is an
@@ -92,7 +92,7 @@ Notes:
   duplicated.
 
 Measured on the test images: a Pillow `quality=90` baseline shrinks by about
-8-14% (more at high quality), while jixelli's own progressive output gains
+8-14% (more at high quality), while lukisan's own progressive output gains
 0-0.6% at most, which is why the optimizer never makes it bigger.
 
 ## When to use which

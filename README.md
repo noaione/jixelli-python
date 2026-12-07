@@ -1,15 +1,15 @@
-# jixelli
+# lukisan
 
 ![rust powered](https://img.shields.io/badge/_-rust_powered-%23F74C00?logo=rust&labelColor=%23000)
-![python minimum](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2Fnoaione%2Fjixelli-python%2Frefs%2Fheads%2Fmaster%2Fcrates%2Fjixelli%2Fpyproject.toml)
-![version](https://img.shields.io/endpoint?url=https%3A%2F%2Fpypi.serik.at%2Fapi%2Fbadges%2Fversion%2Fjixelli)
-[![License](https://img.shields.io/github/license/noaione/jixelli-python)](https://github.com/noaione/jixelli-python/blob/master/LICENSE)
-[![CI](https://github.com/noaione/jixelli-python/actions/workflows/ci.yml/badge.svg)](https://github.com/noaione/jixelli-python/actions/workflows/ci.yml)
+![python minimum](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2Fnoaione%2Flukisan-python%2Frefs%2Fheads%2Fmaster%2Fcrates%2Flukisan%2Fpyproject.toml)
+![version](https://img.shields.io/endpoint?url=https%3A%2F%2Fpypi.serik.at%2Fapi%2Fbadges%2Fversion%2Flukisan)
+[![License](https://img.shields.io/github/license/noaione/lukisan-python)](https://github.com/noaione/lukisan-python/blob/master/LICENSE)
+[![CI](https://github.com/noaione/lukisan-python/actions/workflows/ci.yml/badge.svg)](https://github.com/noaione/lukisan-python/actions/workflows/ci.yml)
 
 Encode **JPEG XL** and **JPEG** images directly from Python pixel buffers — fast,
 deterministic, and self-contained.
 
-`jixelli` wraps five modern still-image encoders in a single typed Python package:
+`lukisan` wraps five modern still-image encoders in a single typed Python package:
 
 | Format | Encoder | Upstream |
 | --- | --- | --- |
@@ -25,17 +25,17 @@ Pillow, or any decoder you already use.
 
 ## Installation
 
-`jixelli` is published on the [serik.at package index](https://pypi.serik.at/simple/):
+`lukisan` is published on the [serik.at package index](https://pypi.serik.at/simple/):
 
 ```bash
-pip install --index-url https://pypi.serik.at/simple/ jixelli
+pip install --index-url https://pypi.serik.at/simple/ lukisan
 ```
 
 To encode `PIL.Image.Image` objects directly without converting pixel buffers by
 hand, install the `pillow` extra (which pulls in Pillow and NumPy):
 
 ```bash
-pip install --index-url https://pypi.serik.at/simple/ "jixelli[pillow]"
+pip install --index-url https://pypi.serik.at/simple/ "lukisan[pillow]"
 ```
 
 **Supported environments:**
@@ -46,23 +46,23 @@ pip install --index-url https://pypi.serik.at/simple/ "jixelli[pillow]"
 
 ### With Pillow
 
-With `jixelli[pillow]`, the pixel format is inferred automatically from the image
+With `lukisan[pillow]`, the pixel format is inferred automatically from the image
 mode:
 
 ```python
 from pathlib import Path
 from PIL import Image
-import jixelli
+import lukisan
 
 image = Image.open("photo.png").convert("RGB")
 
-Path("photo.jxl").write_bytes(jixelli.pillow.encode_jxl(image, distance=1.0))
-Path("photo.jpg").write_bytes(jixelli.pillow.encode_jpeg(image, quality=90))
-Path("photo-jhm17.jpg").write_bytes(jixelli.pillow.encode_jhm17(image, quality=90))
+Path("photo.jxl").write_bytes(lukisan.pillow.encode_jxl(image, distance=1.0))
+Path("photo.jpg").write_bytes(lukisan.pillow.encode_jpeg(image, quality=90))
+Path("photo-jhm17.jpg").write_bytes(lukisan.pillow.encode_jhm17(image, quality=90))
 ```
 
-Importing `jixelli` never imports Pillow or NumPy until you touch
-`jixelli.pillow`.
+Importing `lukisan` never imports Pillow or NumPy until you touch
+`lukisan.pillow`.
 
 ### With raw buffers or NumPy
 
@@ -72,18 +72,18 @@ Without Pillow, pass any contiguous row-major buffer (`bytes`, `bytearray`,
 
 ```python
 from pathlib import Path
-import jixelli
+import lukisan
 
 width, height = 64, 64
 # Interleaved 8-bit RGB, row-major, no padding
 pixels = bytes([128, 64, 32] * (width * height))
 
 # Lossy and lossless JPEG XL
-Path("out.jxl").write_bytes(jixelli.encode_jxl(pixels, width, height, quality=90))
-Path("lossless.jxl").write_bytes(jixelli.encode_jxl(pixels, width, height, lossless=True))
+Path("out.jxl").write_bytes(lukisan.encode_jxl(pixels, width, height, quality=90))
+Path("lossless.jxl").write_bytes(lukisan.encode_jxl(pixels, width, height, lossless=True))
 
 # JPEG with 4:2:0 chroma subsampling
-Path("out.jpg").write_bytes(jixelli.encode_jpeg(pixels, width, height, quality=85, chroma_subsampling="420"))
+Path("out.jpg").write_bytes(lukisan.encode_jpeg(pixels, width, height, quality=85, chroma_subsampling="420"))
 ```
 
 For quality control, specify either `quality=` (libjpeg-style) or `distance=`
@@ -92,21 +92,21 @@ The same buffer also feeds the alternative JPEG encoder, which has its own
 option set and the same dataclass pattern:
 
 ```python
-jhm17_bytes = jixelli.encode_jhm17(pixels, width, height, quality=90, polish="trellis_greedy")
+jhm17_bytes = lukisan.encode_jhm17(pixels, width, height, quality=90, polish="trellis_greedy")
 ```
 
 AVIF comes from maroontree and takes the same interleaved buffers (8-bit bytes,
 or 16-bit samples for `bit_depth=10` and `12`):
 
 ```python
-avif_bytes = jixelli.encode_maroontree(pixels, width, height, quality=60, format="rgb")
+avif_bytes = lukisan.encode_maroontree(pixels, width, height, quality=60, format="rgb")
 ```
 
 libaom is the second AVIF encoder, with its own option set (`speed` 0 to 9;
 `tune` defaults to `"iq"`, as in libavif):
 
 ```python
-avif_bytes = jixelli.encode_libaom(pixels, width, height, quality=60, speed=6)
+avif_bytes = lukisan.encode_libaom(pixels, width, height, quality=60, speed=6)
 ```
 (butteraugli distance, where lower means higher fidelity) — never both.
 
@@ -117,14 +117,14 @@ Every entry point accepts either keyword arguments or a reusable dataclass
 `TranscodeOptions`):
 
 ```python
-import jixelli
+import lukisan
 
-opts = jixelli.JxlOptions(distance=1.0, speed=jixelli.Speed.SLOW, progressive=True)
+opts = lukisan.JxlOptions(distance=1.0, speed=lukisan.Speed.SLOW, progressive=True)
 jxl_bytes = opts.encode(pixels, width, height)
 
 # Losslessly recompress an existing JPEG into JPEG XL (reversible back to identical JPEG)
-jpeg_bytes = jixelli.encode_jpeg(pixels, width, height, quality=90)
-transcoded = jixelli.transcode_jpeg_lossless(jpeg_bytes, jpeg_reconstruction=True)
+jpeg_bytes = lukisan.encode_jpeg(pixels, width, height, quality=90)
+transcoded = lukisan.transcode_jpeg_lossless(jpeg_bytes, jpeg_reconstruction=True)
 ```
 
 ## Features
@@ -194,7 +194,7 @@ transcoded = jixelli.transcode_jpeg_lossless(jpeg_bytes, jpeg_reconstruction=Tru
   transcoder: optimized Huffman tables plus the smallest progressive
   script, with marker copying per category (`keep_icc`, `keep_exif`,
   `keep_xmp`, `keep_comments`), `restart_interval`, `progressive_level` and
-  custom `scan_script`. jixelli's own output usually comes back unchanged
+  custom `scan_script`. lukisan's own output usually comes back unchanged
   because it is already optimal.
 - Both take an options object (`PngOptimizeOptions` / `JpegOptimizeOptions`)
   or keyword arguments, like the encoders.
@@ -203,16 +203,16 @@ See [docs/optimize.md](docs/optimize.md).
 
 ## Metrics
 
-`jixelli.ssimulacra2` scores two decoded RGB images with
+`lukisan.ssimulacra2` scores two decoded RGB images with
 [SSIMULACRA2](https://github.com/awxkee/ssimu2-lite) — the same metric `jixel`
 tunes for when `arbiter="ssimulacra2"`. It is encoder agnostic, so it
 scores JPEG XL output, JPEG output, or anything you decoded elsewhere.
 
 ```python
-import jixelli
+import lukisan
 
-score = jixelli.ssimulacra2(reference, distorted, width, height)  # rgb8
-score = jixelli.ssimulacra2(ref16, dist16, width, height, format="rgb16")  # or rgb_f32
+score = lukisan.ssimulacra2(reference, distorted, width, height)  # rgb8
+score = lukisan.ssimulacra2(ref16, dist16, width, height, format="rgb16")  # or rgb_f32
 ```
 
 100 is identical, ~90 visually lossless, ~70 high quality. Both images need
@@ -235,20 +235,20 @@ alpha first).
 | `grain` | JXL | `"off"` | Film grain synthesis (`off`, `auto`, or `measured`) |
 | `brotli_metadata` | JXL | `False` | Compress EXIF/XMP boxes with Brotli (`brob`) |
 
-See [docs/options.md](https://github.com/noaione/jixelli-python/blob/master/docs/options.md)
+See [docs/options.md](https://github.com/noaione/lukisan-python/blob/master/docs/options.md)
 for the complete option reference.
 
 ## Documentation
 
 | Guide | What's inside |
 | --- | --- |
-| [Quickstart](https://github.com/noaione/jixelli-python/blob/master/docs/quickstart.md) | Installation, the buffer contract, error handling, and threading |
-| [Options](https://github.com/noaione/jixelli-python/blob/master/docs/options.md) | Every JXL and JPEG option with types, defaults, and CLI equivalents |
-| [Pixel formats](https://github.com/noaione/jixelli-python/blob/master/docs/formats.md) | All 24 JXL, 21 jpegli and 9 jhm17 layouts and buffer sizing |
-| [Metadata & HDR](https://github.com/noaione/jixelli-python/blob/master/docs/metadata.md) | EXIF, XMP, ICC, Brotli boxes, HDR signalling, and gain maps |
-| [How it works](https://github.com/noaione/jixelli-python/blob/master/docs/how-it-works.md) | Crate architecture, C++ bridge, GIL handling, and wheel flavours |
-| [Metrics](https://github.com/noaione/jixelli-python/blob/master/docs/metrics.md) | SSIMULACRA2 scoring of decoded images |
-| [Releasing](https://github.com/noaione/jixelli-python/blob/master/docs/releasing.md) | CI workflows, index configuration, and release checklist |
+| [Quickstart](https://github.com/noaione/lukisan-python/blob/master/docs/quickstart.md) | Installation, the buffer contract, error handling, and threading |
+| [Options](https://github.com/noaione/lukisan-python/blob/master/docs/options.md) | Every JXL and JPEG option with types, defaults, and CLI equivalents |
+| [Pixel formats](https://github.com/noaione/lukisan-python/blob/master/docs/formats.md) | All 24 JXL, 21 jpegli and 9 jhm17 layouts and buffer sizing |
+| [Metadata & HDR](https://github.com/noaione/lukisan-python/blob/master/docs/metadata.md) | EXIF, XMP, ICC, Brotli boxes, HDR signalling, and gain maps |
+| [How it works](https://github.com/noaione/lukisan-python/blob/master/docs/how-it-works.md) | Crate architecture, C++ bridge, GIL handling, and wheel flavours |
+| [Metrics](https://github.com/noaione/lukisan-python/blob/master/docs/metrics.md) | SSIMULACRA2 scoring of decoded images |
+| [Releasing](https://github.com/noaione/lukisan-python/blob/master/docs/releasing.md) | CI workflows, index configuration, and release checklist |
 
 ## Good to know
 
@@ -292,8 +292,8 @@ for the complete option reference.
 **Prerequisites:** CMake 3.20+, a C++20 compiler, Rust 1.95+, and Python 3.12+; nasm on x86-64.
 
 ```bash
-git clone --recurse-submodules https://github.com/noaione/jixelli-python
-cd jixelli-python
+git clone --recurse-submodules https://github.com/noaione/lukisan-python
+cd lukisan-python
 
 # If you cloned without --recurse-submodules, pull jpegli-redux, highway, lcms, libjpeg-turbo, and libaom:
 git submodule update --init --recursive
@@ -301,7 +301,7 @@ git submodule update --init --recursive
 uv venv .venv --python 3.12
 uv pip install --python .venv maturin pytest numpy pillow
 
-cd crates/jixelli
+cd crates/lukisan
 VIRTUAL_ENV="$PWD/../../.venv" \
   uv run --no-project --python "$PWD/../../.venv" maturin develop
 uv run --no-project --python ../../.venv python -m pytest -q
@@ -312,11 +312,11 @@ take a few minutes.
 
 Code formatting and checks use `cargo fmt` and `cargo clippy` for Rust,
 `.clang-format` for C++, and `ruff` + `pyrefly` for Python (configured in
-`crates/jixelli/pyproject.toml`).
+`crates/lukisan/pyproject.toml`).
 
 ## License
 
-`jixelli` is licensed under **MPL-2.0** (see `LICENSE`). Third-party licenses
+`lukisan` is licensed under **MPL-2.0** (see `LICENSE`). Third-party licenses
 for the bundled libraries are collected in `licenses/` (and inside every
 wheel's `.dist-info/licenses/` directory):
 
