@@ -8,7 +8,6 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- **HEIC:** `encode_hpvca` / `HpvcaOptions` write HEIC through the pure-Rust `hpvca` encoder.
 - **PNG:** `encode_png` / `PngOptions` write 8, 10, 12 and 16-bit PNG.
 
 ### Changed

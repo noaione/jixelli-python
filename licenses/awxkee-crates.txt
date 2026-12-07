@@ -1,4 +1,4 @@
-Applies to jixel, jhm17, maroontree, hpvca, yuv (yuvutils-rs), ssimu2-lite, cvvdp-lite, and msssim-lite.
+Applies to jixel, jhm17, maroontree, yuv (yuvutils-rs), ssimu2-lite, cvvdp-lite, and msssim-lite.
 Dual-licensed under BSD-3-Clause OR Apache-2.0.
 (Full text of the Apache License 2.0 is also included in highway.txt.)
 

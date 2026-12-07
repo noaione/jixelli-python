@@ -38,12 +38,6 @@ jhm17 = { version = "0.1.1", default-features = false, features = [
     "polish",
 ] }
 
-# HEIC
-hpvca = { version = "0.2.4", default-features = false, features = [
-    "avx",
-    "neon",
-] }
-
 # PNG; `zlib-rs` is measurably faster and smaller than the miniz_oxide default
 png = { version = "0.18.1", default-features = false, features = ["zlib-rs"] }
 

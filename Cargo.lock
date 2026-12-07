@@ -201,12 +201,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
-name = "hpvca"
-version = "0.2.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "89f2fb70945aa8ea6c51993e9bca5a860decb987026aac23863ac32250ac6307"
-
-[[package]]
 name = "indexmap"
 version = "2.14.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -292,7 +286,6 @@ name = "lukisan"
 version = "0.0.5"
 dependencies = [
  "brotli",
- "hpvca",
  "jhm17",
  "jixel",
  "jpegli-bridge",

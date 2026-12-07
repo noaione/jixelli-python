@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from lukisan._lukisan import (
     EncodeError,
-    HpvcaError,
     Jhm17Error,
     JpegliError,
     JxlEncodeError,
@@ -19,7 +18,6 @@ from lukisan._lukisan import (
 
 __all__ = [
     "EncodeError",
-    "HpvcaError",
     "Jhm17Error",
     "JpegliError",
     "JxlEncodeError",

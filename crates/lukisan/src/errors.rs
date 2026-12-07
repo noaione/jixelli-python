@@ -45,13 +45,6 @@ create_exception!(
 
 create_exception!(
     lukisan,
-    HpvcaError,
-    EncodeError,
-    "Raised when the HEIC encoder (hpvca) fails."
-);
-
-create_exception!(
-    lukisan,
     PngError,
     EncodeError,
     "Raised when the PNG encoder fails."
@@ -88,11 +81,6 @@ pub(crate) fn libaom(message: impl Into<String>) -> PyErr {
     PyErr::new::<LibaomError, _>(message.into())
 }
 
-/// Builds a hpvca encoder error.
-pub(crate) fn hpvca(message: impl Into<String>) -> PyErr {
-    PyErr::new::<HpvcaError, _>(message.into())
-}
-
 /// Builds a PNG encoder error.
 pub(crate) fn png(message: impl Into<String>) -> PyErr {
     PyErr::new::<PngError, _>(message.into())
@@ -107,7 +95,6 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("Jhm17Error", py.get_type::<Jhm17Error>())?;
     module.add("MaroontreeError", py.get_type::<MaroontreeError>())?;
     module.add("LibaomError", py.get_type::<LibaomError>())?;
-    module.add("HpvcaError", py.get_type::<HpvcaError>())?;
     module.add("PngError", py.get_type::<PngError>())?;
     Ok(())
 }

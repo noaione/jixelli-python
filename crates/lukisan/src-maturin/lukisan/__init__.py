@@ -28,11 +28,6 @@ from lukisan.enums import (
     DensityUnit,
     Grain,
     GroupOrder,
-    HpvcaChroma,
-    HpvcaColor,
-    HpvcaParallelism,
-    HpvcaPixelFormat,
-    HpvcaSpeed,
     InkConvention,
     Jhm17ChromaSubsampling,
     Jhm17PixelFormat,
@@ -63,7 +58,6 @@ from lukisan.enums import (
 )
 from lukisan.errors import (
     EncodeError,
-    HpvcaError,
     Jhm17Error,
     JpegliError,
     JxlEncodeError,
@@ -71,8 +65,6 @@ from lukisan.errors import (
     MaroontreeError,
     PngError,
 )
-from lukisan.hpvca import HpvcaOptions
-from lukisan.hpvca import encode as encode_hpvca
 from lukisan.jhm17 import Jhm17Options
 from lukisan.jhm17 import encode as encode_jhm17
 from lukisan.jpeg import JpegOptions
@@ -127,13 +119,6 @@ __all__ = [
     "GainMapMetadata",
     "Grain",
     "GroupOrder",
-    "HpvcaChroma",
-    "HpvcaColor",
-    "HpvcaError",
-    "HpvcaOptions",
-    "HpvcaParallelism",
-    "HpvcaPixelFormat",
-    "HpvcaSpeed",
     "InkConvention",
     "Jhm17ChromaSubsampling",
     "Jhm17Error",
@@ -180,7 +165,6 @@ __all__ = [
     "__build_info__",
     "__version__",
     "encode_fast_lossless",
-    "encode_hpvca",
     "encode_jhm17",
     "encode_jpeg",
     "encode_jxl",

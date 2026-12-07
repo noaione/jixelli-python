@@ -506,33 +506,6 @@ image that does not fit its read buffer (it failed at 1024x1024 even for
 `cjpeg -arithmetic` output).
 
 
-## HEIC (hpvca)
-
-hpvca writes a complete HEIC file from an interleaved buffer. 10 and 12-bit input
-is a buffer of 16-bit samples with values below `2**bit_depth`.
-
-```python
-lukisan.encode_hpvca(pixels, width, height, lukisan.HpvcaOptions(quality=60))
-```
-
-| Option | Type | Default | Notes |
-| --- | --- | --- | --- |
-| `format` | str | `"rgb"` | `gray`, `graya`, `rgb`, `rgba`; alpha is stored as a separate item |
-| `bit_depth` | int | `8` | 8, 10 or 12 |
-| `quality` | int | `90` | 1..=100 |
-| `lossless` | bool | `False` | exact samples; ignores `quality`, RGB is stored 4:4:4 |
-| `chroma` | str | `"420"` | `420`, `422`, `444`; ignored for gray and lossless RGB |
-| `speed` | str | `"fast"` | `fast` or `slow` |
-| `parallelism` | str | `"wpp"` | `single`, `wpp`, `tiles_wpp`, `grid`, `grid_wpp` |
-| `threads` | int | all cores | 0 uses every core; the output does not change |
-| `sao` | bool | `True` | sample adaptive offset filter |
-| `screen_content` | bool | `False` | needs an SCC-capable decoder |
-| `color` | str | `"unspecified"` | `srgb`, `bt709`, `bt2020_pq`, `unspecified` |
-| `icc_profile` | bytes | none | embedded ICC profile |
-| `exif` | bytes | none | embedded Exif |
-| `orientation` | str | none | container orientation, pixels are not rotated |
-| `content_light_level` | (int, int) | none | max content and max frame average light level |
-
 ## PNG
 
 ```python
@@ -580,9 +553,6 @@ lukisan.encode_png(pixels, width, height, lukisan.PngOptions(compression=9))
 | libaom `speed` | 0..=9 |
 | libaom `bit_depth` | 8, 10 or 12; 10/12 samples must be below `2**bit_depth` |
 | libaom | width/height non-zero; upper bound 65536 |
-| hpvca `quality` | 1..=100 |
-| hpvca `bit_depth` | 8, 10 or 12; 10/12 samples must be below `2**bit_depth` |
-| hpvca | width/height non-zero; upper bound 16384 |
 | PNG `compression` | 0..=9 |
 | PNG `bit_depth` | 8, 10, 12 or 16; samples must be below `2**bit_depth` |
 | PNG | width/height non-zero |
