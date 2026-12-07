@@ -11,7 +11,6 @@ mod jpegli;
 mod jxl;
 mod libaom;
 mod maroontree;
-mod metadata;
 mod metrics;
 mod optimize;
 mod options;
@@ -44,7 +43,6 @@ fn _jixelli(module: &Bound<'_, PyModule>) -> PyResult<()> {
     jhm17::register(module)?;
     maroontree::register(module)?;
     libaom::register(module)?;
-    metadata::register(module)?;
     errors::register(module)?;
     Ok(())
 }

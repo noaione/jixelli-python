@@ -72,27 +72,3 @@ def test_plain_strings_are_accepted() -> None:
     pixel = bytes([128] * (4 * 4 * 3))
     assert jixelli.encode_jxl(pixel, 4, 4, speed="medium_slow", lossless=True)
     assert jixelli.encode_jpeg(pixel, 4, 4, quality=70, chroma_subsampling="422")
-
-
-def test_metadata_enums_are_str_enums() -> None:
-    assert jixelli.MetadataGroup.IFD0 == "IFD0"
-    assert jixelli.MetadataGroup.PDF == "PDF"
-    assert jixelli.MetadataGroup.POST_SCRIPT == "PostScript"
-    assert jixelli.MetadataGroup.PDF_UPDATE == "PDF-update"
-    assert jixelli.SidecarFormat.XMP == "xmp"
-    assert jixelli.MetadataByteOrder.BIG == "big"
-    assert jixelli.EditOutcome.APPLIED == "applied"
-    assert jixelli.KeepIcc.FOREIGN == "foreign"
-    assert jixelli.metadata.read is jixelli.read_metadata
-    assert jixelli.metadata.read_path is jixelli.read_metadata_path
-    assert jixelli.metadata.read_batch is jixelli.read_metadata_batch
-    assert jixelli.metadata.rewrite is jixelli.rewrite_metadata
-    assert jixelli.metadata.rewrite_path is jixelli.rewrite_metadata_path
-    assert jixelli.metadata.rewrite_batch is jixelli.rewrite_metadata_batch
-    assert jixelli.metadata.strip is jixelli.strip_metadata
-    assert jixelli.metadata.strip_path is jixelli.strip_metadata_path
-    assert jixelli.metadata.strip_batch is jixelli.strip_metadata_batch
-    assert jixelli.metadata.has_foreign_icc is jixelli.has_foreign_icc
-    assert jixelli.metadata.has_foreign_icc_path is jixelli.has_foreign_icc_path
-    assert jixelli.metadata.create_sidecar is jixelli.create_sidecar
-    assert hasattr(jixelli.metadata, "BatchResult")

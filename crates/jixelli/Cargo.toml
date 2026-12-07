@@ -21,11 +21,10 @@ maroontree.workspace = true
 jpegli-bridge = { path = "../jpegli-bridge" }
 libaom-bridge = { path = "../libaom-bridge" }
 
-# Optimization, metrics & metadata
+# Optimization & metrics
 brotli.workspace = true
 oxipng.workspace = true
 ssimu2-lite.workspace = true
-metagambar = { path = "../metagambar" }
 
 [lib]
 name = "_jixelli"
