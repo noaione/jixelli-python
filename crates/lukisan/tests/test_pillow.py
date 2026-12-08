@@ -64,6 +64,25 @@ def test_palette_with_transparency_becomes_rgba() -> None:
     assert pillow_integration.format_from_image(image) == "rgba8"
 
 
+@pytest.mark.parametrize("transparency", [None, 1, b"\x00\x80"])
+@pytest.mark.parametrize(("entries", "bit_depth"), [(2, 1), (4, 2), (5, 4), (17, 8)])
+def test_png_keeps_a_palette_image_indexed(entries: int, bit_depth: int, transparency: int | bytes | None) -> None:
+    image = Image.frombytes("P", (17, 2), bytes(index % entries for index in range(34)))
+    image.putpalette([value for index in range(entries) for value in (index, 255 - index, 7)])
+    if transparency is not None:
+        image.info["transparency"] = transparency
+    data = pillow_integration.encode_png(image)
+    assert data[24:26] == bytes([bit_depth, 3])  # bit depth, colour type
+    assert Image.open(io.BytesIO(data)).convert("RGBA").tobytes() == image.convert("RGBA").tobytes()
+
+
+def test_png_pads_a_palette_shorter_than_its_indices() -> None:
+    image = Image.frombytes("P", (2, 1), bytes([0, 3]))
+    image.putpalette([9, 9, 9])
+    decoded = Image.open(io.BytesIO(pillow_integration.encode_png(image))).convert("RGB")
+    assert decoded.tobytes() == bytes([9, 9, 9, 0, 0, 0])
+
+
 def test_jpeg_format_detection() -> None:
     assert pillow_integration.format_from_image(Image.new("RGB", (4, 4)), jpeg=True) == "rgb"
     assert pillow_integration.format_from_image(Image.new("L", (4, 4)), jpeg=True) == "gray"

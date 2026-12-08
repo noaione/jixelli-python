@@ -301,8 +301,25 @@ def _written(array: Array) -> str:
     return {"L": "gray", "LA": "gray", "F": "gray", "CMYK": "cmyk"}.get(array.mode, "rgb")
 
 
+def _encode_indexed_png(image: "Image.Image", options: dict[str, Any]) -> bytes:
+    indices = image.tobytes()
+    colours = bytearray(image.getpalette("RGBA") or ())
+    # Pillow shows an index past the palette as black, and PNG forbids one.
+    colours += b"\0\0\0\xff" * (max(indices) + 1 - len(colours) // 4)
+    transparency = image.info.get("transparency")
+    if isinstance(transparency, int):
+        transparency = b"\xff" * transparency + b"\0"
+    if transparency:
+        alpha = transparency[: len(colours) // 4]
+        colours[3 : 4 * len(alpha) : 4] = alpha
+    _metadata(image, options, "rgb")
+    return gambaran.indexed_png(indices, image.width, image.height, bytes(colours), 4, options)
+
+
 def encode_png(image: "Image.Image", **options: Any) -> bytes:
-    """Encodes a PIL image into PNG."""
+    """Encodes a PIL image into PNG. A "P" image stays indexed."""
+    if isinstance(image, get_pillow().Image) and image.mode == "P":
+        return _encode_indexed_png(image, options)
     array = _array(image)
     _metadata(image, options, _written(array))
     return gambaran.encode_png(array, **options)

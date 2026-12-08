@@ -6,7 +6,7 @@ without a copy. Extra keyword arguments go to the matching encoder.
 
 Nothing is converted behind your back: a layout an encoder cannot take raises
 ValueError, and `image.convert()` picks the one you want. Only the AVIF and
-WebP encoders take YUV. gambaran itself is
+WebP encoders take YUV, and only PNG takes palette images. gambaran itself is
 never imported here.
 """
 
@@ -196,8 +196,31 @@ def encode_libaom(image: Any, **options: Any) -> bytes:
     return _encode_avif(libaom, "libaom", image, options)
 
 
+def indexed_png(indices: Any, width: int, height: int, colours: bytes, channels: int, options: dict[str, Any]) -> bytes:
+    """Writes palette indices and their RGB or RGBA colour table as an indexed PNG."""
+    _reject_derived(options, "format", "bit_depth", "palette", "transparency", "transparent_color")
+    entries = len(colours) // channels
+    bit_depth = next((depth for depth in (1, 2, 4, 8) if entries <= 1 << depth), None)
+    if bit_depth is None:
+        raise ValueError(f"png cannot index {entries} colours; call image.convert() first")
+    palette = bytearray(colours)
+    if channels == 4:
+        del palette[3::4]
+        # tRNS may stop at the last entry that is not opaque.
+        options["transparency"] = colours[3::4].rstrip(b"\xff") or None
+    return png.encode(indices, width, height, format="indexed", bit_depth=bit_depth, palette=bytes(palette), **options)
+
+
 def encode_png(image: Any, **options: Any) -> bytes:
-    """Encodes a gambaran image into PNG."""
+    """Encodes a gambaran image into PNG. A "P" image stays indexed."""
+    if getattr(image, "mode", None) == "P":
+        colours = memoryview(image.palette)
+        if colours.format != "B":
+            raise ValueError("png palettes are 8-bit; call image.convert() first")
+        options.setdefault("icc_profile", image.icc_profile)
+        options.setdefault("exif", image.exif and image.exif.removeprefix(b"Exif\0\0"))
+        _color(options, image, "color", tuple(_COLORS.values()), "png")
+        return indexed_png(image, image.width, image.height, colours.tobytes(), colours.nbytes // len(colours), options)
     layout = _read(image)
     _reject_derived(options, "format", "bit_depth")
     if layout.float or layout.name == "cmyk":

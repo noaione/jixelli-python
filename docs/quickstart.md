@@ -219,7 +219,8 @@ print(lukisan.pillow.format_from_image(image, jhm17=True))  # rgb
 ```
 
 `L`, `LA`, `RGB`, `RGBA`, `CMYK`, `I;16` and `F` map directly; palette, `1`,
-`LAB`, `HSV` and `YCbCr` images are converted first. Passing a mismatched
+`LAB`, `HSV` and `YCbCr` images are converted first (`encode_png` instead keeps a
+`P` image indexed). Passing a mismatched
 `format=` explicitly raises `ValueError`.
 
 jhm17 reads 8-bit layouts only: `L`, `RGB`, `RGBA`, `CMYK` and `YCbCr` map
@@ -249,7 +250,7 @@ and colour tag are kept, and the pixels are borrowed without a copy.
 import gambaran
 from lukisan.gambaran import encode_jxl, encode_png
 
-image = gambaran.open("page.avif").convert("RGB")  # YUV and palette need this
+image = gambaran.open("page.avif").convert("RGB")  # YUV needs this
 png = encode_png(image, compression=9)
 jxl = encode_jxl(image, distance=1.0, exif=None)  # passing a value wins
 ```
@@ -258,6 +259,7 @@ There is `encode_jxl`, `encode_jpeg`, `encode_jhm17`, `encode_maroontree`,
 `encode_libaom`, `encode_png`, `encode_tiff` and `encode_webp`.
 
 - A layout or depth an encoder cannot take raises `ValueError`; nothing is converted for you.
+- `encode_png` writes `P` images as indexed PNG; the other encoders need `convert()` first.
 - `encode_libaom` and `encode_maroontree` also take `YUV` and `YUVA` images and
   code their planes without conversion. Depth, subsampling, CICP and range come from the image, so
   `chroma` and `color` cannot be passed. AVIF can only state a left or top-left

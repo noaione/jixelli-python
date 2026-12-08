@@ -6,7 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Nothing yet!
+### Changed
+
+- **PNG:** `lukisan.pillow.encode_png` and `lukisan.gambaran.encode_png` write `P` images
+  as indexed PNG, at the smallest depth that holds the palette, instead of RGB or RGBA.
+  `lukisan.gambaran.encode_png` used to refuse them.
 
 ## [0.0.6] - 2026-12-08
 

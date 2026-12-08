@@ -28,6 +28,7 @@ class Picture:
     icc_profile: bytes | None = None
     exif: bytes | None = None
     cicp: tuple[int, int, int, bool] | None = None
+    palette: memoryview | None = None
 
     @property
     def channels(self) -> int:
@@ -289,3 +290,17 @@ def test_real_gambaran_lossy_webp(mode: str) -> None:
     for before, after in zip(source.planes, decoded.planes, strict=True):
         error = [abs(a - b) for a, b in zip(memoryview(before).tobytes(), memoryview(after).tobytes(), strict=True)]
         assert sum(error) / len(error) < 3
+
+
+@pytest.mark.parametrize("channels", [3, 4])
+def test_png_keeps_a_palette_image_indexed(channels: int) -> None:
+    colours = bytes([10, 20, 30, 0, 40, 50, 60, 255, 70, 80, 90, 255])
+    if channels == 3:
+        colours = bytes([10, 20, 30, 40, 50, 60, 70, 80, 90])
+    image = Picture(bytes(index % 3 for index in range(256)), mode="P")
+    image.palette = memoryview(colours).cast("B", [3, channels])
+    data = gambaran.encode_png(image)
+    assert data[24:26] == bytes([2, 3])  # bit depth, colour type
+    expected = [tuple(colours[at : at + channels]) for at in range(0, len(colours), channels)]
+    decoded = Image.open(io.BytesIO(data)).convert("RGBA" if channels == 4 else "RGB")
+    assert [decoded.getpixel((x, 0)) for x in range(3)] == expected
