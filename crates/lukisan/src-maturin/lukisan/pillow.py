@@ -14,8 +14,9 @@ from array import array
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
-from lukisan import jhm17, jpeg, jxl
+from lukisan import gambaran, jhm17, jpeg, jxl
 from lukisan._util import INVERT
+from lukisan.dispatch import Array
 
 if TYPE_CHECKING:
     from PIL import Image
@@ -24,6 +25,11 @@ __all__ = [
     "encode_jhm17",
     "encode_jpeg",
     "encode_jxl",
+    "encode_libaom",
+    "encode_maroontree",
+    "encode_png",
+    "encode_tiff",
+    "encode_webp",
     "format_from_image",
     "get_numpy",
     "get_pillow",
@@ -246,3 +252,46 @@ def encode_jhm17(image: "Image.Image", **options: Any) -> bytes:
     options = dict(options)
     _resolve_format(options, pixel_format)
     return jhm17.encode(buffer, width, height, **options)
+
+
+def _array(image: "Image.Image") -> Array:
+    """Pillow samples with their layout, for the encoders that share gambaran's tables."""
+    Image = get_pillow()
+    if not isinstance(image, Image.Image):
+        raise TypeError("expected a PIL.Image.Image instance")
+    mode = image.mode
+    transparent = "transparency" in image.info
+    if mode == "I":
+        image = image.convert("I;16")
+    elif mode in _PALETTE_MODES or (transparent and mode in ("L", "RGB")):
+        image = image.convert("RGBA" if transparent else "RGB")
+    elif mode not in ("L", "LA", "RGB", "RGBA", "CMYK", "F") and not mode.startswith("I;16"):
+        image = image.convert("RGBA" if mode == "RGBa" else "RGB")
+    samples = get_numpy().asarray(image)
+    samples = get_numpy().ascontiguousarray(samples, samples.dtype.newbyteorder("="))
+    return Array.of(samples, mode="CMYK" if image.mode == "CMYK" else None)
+
+
+def encode_png(image: "Image.Image", **options: Any) -> bytes:
+    """Encodes a PIL image into PNG. Metadata is not carried; pass it as options."""
+    return gambaran.encode_png(_array(image), **options)
+
+
+def encode_tiff(image: "Image.Image", **options: Any) -> bytes:
+    """Encodes a PIL image into TIFF. Metadata is not carried; pass it as options."""
+    return gambaran.encode_tiff(_array(image), **options)
+
+
+def encode_webp(image: "Image.Image", **options: Any) -> bytes:
+    """Encodes a PIL image into WebP. Metadata is not carried; pass it as options."""
+    return gambaran.encode_webp(_array(image), **options)
+
+
+def encode_libaom(image: "Image.Image", **options: Any) -> bytes:
+    """Encodes a PIL image into AVIF with libaom. Metadata is not carried; pass it as options."""
+    return gambaran.encode_libaom(_array(image), **options)
+
+
+def encode_maroontree(image: "Image.Image", **options: Any) -> bytes:
+    """Encodes a PIL image into AVIF with maroontree. Metadata is not carried; pass it as options."""
+    return gambaran.encode_maroontree(_array(image), **options)

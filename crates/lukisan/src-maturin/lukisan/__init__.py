@@ -19,6 +19,7 @@ from lukisan._lukisan import (
     quality_to_distance,
     ssimulacra2,
 )
+from lukisan.dispatch import encode
 from lukisan.enums import (
     Arbiter,
     ChromaSubsampling,
@@ -194,6 +195,7 @@ __all__ = [
     "WhitePoint",
     "__build_info__",
     "__version__",
+    "encode",
     "encode_fast_lossless",
     "encode_jhm17",
     "encode_jpeg",

@@ -23,6 +23,32 @@ print(lukisan.jpegli_version())  # JpegliVersion(version='0.1.0', ...)
 If Pillow is missing, `import lukisan` still works: Pillow and NumPy are only
 imported by `lukisan.pillow`, on first use.
 
+## One call for everything
+
+`lukisan.encode(source, output, ...)` picks the encoder from `output`: `jxl`,
+`jpeg`, `png`, `tiff`, `webp`, `avif` (libaom), or `jpegli`, `jhm17`, `libaom`,
+`maroontree`.
+
+```python
+import numpy
+from PIL import Image
+
+import lukisan
+
+pixels = numpy.zeros((32, 48, 3), numpy.uint8)
+lukisan.encode(pixels, "webp", quality=80)  # size and format from the array
+lukisan.encode(pixels.tobytes(), "png", 48, 32)  # raw bytes need the size
+lukisan.encode(Image.new("RGBA", (48, 32)), "avif", quality=60)
+lukisan.encode(pixels, "jxl", options=lukisan.JxlOptions(lossless=True))
+```
+
+- gambaran images work the same way and keep their metadata and YUV planes, as
+  described under gambaran integration. Pillow images do not carry metadata.
+- 16-bit arrays are read as 16-bit; pass `bit_depth=10` or `12` for narrower values.
+- A 4-channel array is read as RGBA; pass `format="cmyk"` (or another layout) to
+  say otherwise.
+- Options are the chosen encoder's own, so `quality` means what that encoder means.
+
 ## The buffer contract
 
 Every encoder takes the pixels as an existing Python buffer plus explicit
@@ -199,6 +225,11 @@ print(lukisan.pillow.format_from_image(image, jhm17=True))  # rgb
 jhm17 reads 8-bit layouts only: `L`, `RGB`, `RGBA`, `CMYK` and `YCbCr` map
 directly (alpha is dropped), `LA` is converted to `L`, and `I;16`/`F` raise
 `ValueError`. Asking for both `jpeg=True` and `jhm17=True` raises `TypeError`.
+
+There is also `encode_png`, `encode_tiff`, `encode_webp`, `encode_libaom` and
+`encode_maroontree`. They derive the layout the same way, take no `format=`, and
+refuse what the format cannot hold, such as CMYK in PNG. No encoder here copies
+the image's ICC profile or Exif; pass `icc_profile=` and `exif=` yourself.
 
 ## gambaran integration
 

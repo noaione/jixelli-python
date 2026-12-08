@@ -12,6 +12,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `lukisan.encode(source, output)` takes gambaran images, Pillow images, shaped
+  arrays and raw buffers, for every encoder.
+- **Pillow:** `lukisan.pillow` also has PNG, TIFF, WebP and both AVIF encoders.
 - **gambaran:** `lukisan.gambaran` saves `gambaran.Image` objects with every encoder.
 - **gambaran:** `encode_libaom` and `encode_maroontree` code YUV images without converting them.
 - **gambaran:** `encode_webp` does the same for planes in lossy WebP's own layout.
