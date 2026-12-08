@@ -5,7 +5,8 @@ depth, keeps its ICC profile, Exif and colour tag, and borrows the pixels
 without a copy. Extra keyword arguments go to the matching encoder.
 
 Nothing is converted behind your back: a layout an encoder cannot take raises
-ValueError, and `image.convert()` picks the one you want. Only libaom takes YUV. gambaran itself is
+ValueError, and `image.convert()` picks the one you want. Only the AVIF
+encoders take YUV. gambaran itself is
 never imported here.
 """
 
@@ -15,7 +16,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from lukisan import jhm17, jpeg, jxl, libaom, maroontree, png, tiff, webp
-from lukisan._lukisan import encode_libaom_yuv, gambaran_layout
+from lukisan._lukisan import encode_libaom_yuv, encode_maroontree_yuv, gambaran_layout
 from lukisan._util import INVERT, resolve
 
 __all__ = [
@@ -163,8 +164,25 @@ def _encode_avif(module: Any, encoder: str, image: Any, options: dict[str, Any])
     return module.encode(image, layout.width, layout.height, format=layout.name, bit_depth=layout.depth, **options)
 
 
+def _encode_yuv(encode: Any, options_type: Any, image: Any, options: dict[str, Any]) -> bytes:
+    """Hands the planes of a YUV image to an AVIF encoder as they are."""
+    _reject_derived(options, "format", "bit_depth", "chroma", "color")
+    options.setdefault("icc_profile", image.icc_profile)
+    options.setdefault("exif", image.exif and image.exif.removeprefix(b"Exif\0\0"))
+    return encode(image, resolve(None, options, options_type, "options").to_native())
+
+
+def _is_yuv(image: Any) -> bool:
+    return getattr(image, "mode", None) in ("YUV", "YUVA")
+
+
 def encode_maroontree(image: Any, **options: Any) -> bytes:
-    """Encodes a gambaran image into AVIF with maroontree."""
+    """Encodes a gambaran image into AVIF with maroontree.
+
+    YUV planes are coded as they are, keeping their depth, subsampling and CICP.
+    """
+    if _is_yuv(image):
+        return _encode_yuv(encode_maroontree_yuv, maroontree.MaroontreeOptions, image, options)
     return _encode_avif(maroontree, "maroontree", image, options)
 
 
@@ -173,12 +191,8 @@ def encode_libaom(image: Any, **options: Any) -> bytes:
 
     YUV planes are coded as they are, keeping their depth, subsampling and CICP.
     """
-    if getattr(image, "mode", None) in ("YUV", "YUVA"):
-        _reject_derived(options, "format", "bit_depth", "chroma", "color")
-        options.setdefault("icc_profile", image.icc_profile)
-        options.setdefault("exif", image.exif and image.exif.removeprefix(b"Exif\0\0"))
-        resolved = resolve(None, options, libaom.LibaomOptions, "options")
-        return encode_libaom_yuv(image, resolved.to_native())
+    if _is_yuv(image):
+        return _encode_yuv(encode_libaom_yuv, libaom.LibaomOptions, image, options)
     return _encode_avif(libaom, "libaom", image, options)
 
 

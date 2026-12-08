@@ -1,11 +1,13 @@
 //! lukisan entry point for the maroontree AVIF encoder.
 
+use gambaran_dasar::python::YuvLayout;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 
 use crate::buffer;
 use crate::errors;
+use crate::gambaran::Yuv;
 use crate::maroontree::config::{MaroontreeSettings, Samples};
 use crate::options;
 
@@ -42,6 +44,43 @@ pub(crate) fn encode_maroontree(
         buffer::with_u8(py, data, expected, |pixels| {
             settings.encode(Samples::Eight(pixels), width, height)
         })?
+    };
+    let output = output.map_err(|error| errors::maroontree(error.to_string()))?;
+    Ok(PyBytes::new(py, &output).unbind())
+}
+
+/// Encodes the planes of a YUV `gambaran.Image` without converting them.
+#[pyfunction]
+#[pyo3(signature = (image, options))]
+pub(crate) fn encode_maroontree_yuv(
+    py: Python<'_>,
+    image: &Bound<'_, PyAny>,
+    options: &Bound<'_, PyAny>,
+) -> PyResult<Py<PyBytes>> {
+    let options_dict = options::as_dict(options, "the maroontree options")?;
+    let mut settings = MaroontreeSettings::parse(options_dict)?;
+    let layout: YuvLayout = image.extract()?;
+    let yuv = Yuv::of(&layout)?;
+    settings.use_planes(&layout, yuv)?;
+    let (width, height) = (layout.width as usize, layout.height as usize);
+    settings.check_size(width, height)?;
+
+    let output = if settings.wide() {
+        let planes = yuv.planes(image, &layout, buffer::copy_u16)?;
+        let limit = (1u32 << settings.bit_depth.bits()) - 1;
+        // Samples above the depth would wrap inside the transform.
+        if planes.iter().flatten().any(|&v| u32::from(v) > limit) {
+            return Err(PyValueError::new_err(format!(
+                "pixel values must be in 0..={limit} for a {}-bit encode",
+                settings.bit_depth.bits()
+            )));
+        }
+        let encoders = settings.encoders_u16();
+        py.detach(|| settings.encode_planes(planes, width, height, encoders))
+    } else {
+        let planes = yuv.planes(image, &layout, buffer::copy_u8)?;
+        let encoders = MaroontreeSettings::encoders_u8();
+        py.detach(|| settings.encode_planes(planes, width, height, encoders))
     };
     let output = output.map_err(|error| errors::maroontree(error.to_string()))?;
     Ok(PyBytes::new(py, &output).unbind())

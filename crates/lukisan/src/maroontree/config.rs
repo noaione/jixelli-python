@@ -1,13 +1,15 @@
 //! Parsed options for one maroontree encode.
 
+use gambaran_dasar::python::YuvLayout;
 use maroontree::{
-    BitDepth, ChromaFormat, Cicp, ContentLightLevel, EncodeConfig, EncodeError, Orientation,
-    PlanarImage, Speed,
+    BitDepth, ChromaFormat, ChromaSamplePosition, Cicp, ContentLightLevel, EncodeConfig,
+    EncodeError, MatrixCoefficients, Orientation, PlanarImage, Primaries, Speed, TransferFunction,
 };
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
+use crate::gambaran::{Chroma, Yuv};
 use crate::options;
 
 /// Largest dimension maroontree accepts.
@@ -131,11 +133,49 @@ pub(crate) enum Samples<'a> {
     Wide(&'a [u16]),
 }
 
+/// The CICP codes maroontree has a name for.
+const PRIMARIES: &[Primaries] = &[
+    Primaries::Bt709,
+    Primaries::Unspecified,
+    Primaries::Bt470M,
+    Primaries::Bt470Bg,
+    Primaries::Bt601,
+    Primaries::Smpte240,
+    Primaries::GenericFilm,
+    Primaries::Bt2020,
+    Primaries::Xyz,
+    Primaries::Smpte431,
+    Primaries::Smpte432,
+    Primaries::Ebu3213,
+];
+
+const TRANSFERS: &[TransferFunction] = &[
+    TransferFunction::Bt709,
+    TransferFunction::Unspecified,
+    TransferFunction::Bt470M,
+    TransferFunction::Bt470Bg,
+    TransferFunction::Bt601,
+    TransferFunction::Smpte240,
+    TransferFunction::Linear,
+    TransferFunction::Log100,
+    TransferFunction::Log100sqrt10,
+    TransferFunction::Iec61966,
+    TransferFunction::Bt1361,
+    TransferFunction::Srgb,
+    TransferFunction::Bt202010bit,
+    TransferFunction::Bt202012bit,
+    TransferFunction::Smpte2084,
+    TransferFunction::Smpte428,
+    TransferFunction::Hlg,
+];
+
 pub(crate) struct MaroontreeSettings {
     pub(crate) format: Format,
     pub(crate) bit_depth: BitDepth,
     codec: Codec,
     config: EncodeConfig,
+    /// AV1 chroma_sample_position of YUV input.
+    chroma_position: u8,
 }
 
 impl MaroontreeSettings {
@@ -254,7 +294,113 @@ impl MaroontreeSettings {
             bit_depth,
             codec,
             config,
+            chroma_position: 0,
         })
+    }
+
+    /// Takes the depth, sampling and colour of YUV planes over the options,
+    /// because the planes are coded as they are.
+    pub(crate) fn use_planes(&mut self, layout: &YuvLayout, yuv: Yuv) -> PyResult<()> {
+        // maroontree leaves the range out of an identity stream, which means full.
+        if yuv.matrix == 0 && !yuv.full_range {
+            return Err(PyValueError::new_err(
+                "maroontree cannot code limited range RGB planes",
+            ));
+        }
+        let unnamed = |what: &str, code: u8| {
+            PyValueError::new_err(format!("maroontree cannot tag colour {what} {code}"))
+        };
+        let primaries = PRIMARIES.iter().find(|&&v| v as u8 == yuv.primaries);
+        let transfer = TRANSFERS.iter().find(|&&v| v as u8 == yuv.transfer);
+        let color = Cicp {
+            primaries: *primaries.ok_or_else(|| unnamed("primaries", yuv.primaries))?,
+            transfer: *transfer.ok_or_else(|| unnamed("transfer", yuv.transfer))?,
+            matrix: MatrixCoefficients::from_u8(yuv.matrix),
+            full_range: yuv.full_range,
+            chroma_sample_position: match yuv.position {
+                1 => ChromaSamplePosition::Vertical,
+                2 => ChromaSamplePosition::Colocated,
+                _ => ChromaSamplePosition::Unknown,
+            },
+        };
+        self.format = if layout.alpha {
+            Format::Rgba
+        } else {
+            Format::Rgb
+        };
+        self.bit_depth = match layout.bit_depth {
+            8 => BitDepth::Eight,
+            10 => BitDepth::Ten,
+            _ => BitDepth::Twelve,
+        };
+        let chroma = match yuv.chroma {
+            Chroma::S420 => ChromaFormat::Yuv420,
+            Chroma::S422 => ChromaFormat::Yuv422,
+            Chroma::S444 => ChromaFormat::Yuv444,
+        };
+        self.config = std::mem::take(&mut self.config)
+            .with_chroma(chroma)
+            .with_cicp(color);
+        self.chroma_position = yuv.position;
+        Ok(())
+    }
+
+    /// Encodes ready Y, U, V and alpha planes.
+    pub(crate) fn encode_planes<T: maroontree::Pixel>(
+        &self,
+        planes: [Vec<T>; 4],
+        width: usize,
+        height: usize,
+        encoders: PlaneEncoders<T>,
+    ) -> Result<Vec<u8>, EncodeError> {
+        let image = PlanarImage {
+            width,
+            height,
+            bit_depth: self.bit_depth,
+            planes,
+        };
+        let alpha = self.format == Format::Rgba;
+        let [av1, av1_alpha, av2, av2_alpha] = encoders;
+        let encode = match (self.codec, alpha) {
+            (Codec::Av1, false) => av1,
+            (Codec::Av1, true) => av1_alpha,
+            (Codec::Av2, false) => av2,
+            (Codec::Av2, true) => av2_alpha,
+        };
+        let mut file = encode(&image, &self.config)?;
+        if self.codec == Codec::Av1 {
+            state_chroma_position(&mut file, self.chroma_position);
+        }
+        Ok(file)
+    }
+
+    /// The plane entry points for 8-bit samples.
+    pub(crate) fn encoders_u8() -> PlaneEncoders<u8> {
+        [
+            maroontree::encode_yuv8,
+            maroontree::encode_yuva8_with_alpha,
+            maroontree::av2_image::encode_yuv8,
+            maroontree::av2_image::encode_yuva8_with_alpha,
+        ]
+    }
+
+    /// The plane entry points for 10 or 12-bit samples.
+    pub(crate) fn encoders_u16(&self) -> PlaneEncoders<u16> {
+        if self.bit_depth == BitDepth::Ten {
+            [
+                maroontree::encode_yuv10,
+                maroontree::encode_yuva10_with_alpha,
+                maroontree::av2_image::encode_yuv10,
+                maroontree::av2_image::encode_yuva10_with_alpha,
+            ]
+        } else {
+            [
+                maroontree::encode_yuv12,
+                maroontree::encode_yuva12_with_alpha,
+                maroontree::av2_image::encode_yuv12,
+                maroontree::av2_image::encode_yuva12_with_alpha,
+            ]
+        }
     }
 
     /// Validates the geometry the encoder would otherwise reject late.
@@ -325,6 +471,22 @@ impl MaroontreeSettings {
             Codec::Av1 => dispatch!(maroontree),
             Codec::Av2 => dispatch!(maroontree::av2_image),
         }
+    }
+}
+
+/// AV1 and AV2, each without and with alpha.
+pub(crate) type PlaneEncoders<T> =
+    [fn(&PlanarImage<T>, &EncodeConfig) -> Result<Vec<u8>, EncodeError>; 4];
+
+/// maroontree puts the position in the sequence header but always writes
+/// "unknown" in `av1C`, which has to match it. The colour item's box comes first.
+fn state_chroma_position(file: &mut [u8], position: u8) {
+    // A 12 byte av1C box, up to its marker and version byte.
+    const AV1C: &[u8] = b"\0\0\0\x0cav1C\x81";
+    if let Some(at) = file.windows(AV1C.len()).position(|window| window == AV1C)
+        && let Some(flags) = file.get_mut(at + AV1C.len() + 1)
+    {
+        *flags |= position;
     }
 }
 

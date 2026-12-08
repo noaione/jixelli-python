@@ -376,7 +376,7 @@ pub fn encode_avif_planes<T: Sample>(
 }
 
 /// The size of each chroma plane; odd sides round up.
-pub fn chroma_size(width: usize, height: usize, subsampling: Subsampling) -> (usize, usize) {
+fn chroma_size(width: usize, height: usize, subsampling: Subsampling) -> (usize, usize) {
     match subsampling {
         Subsampling::S420 => (width.div_ceil(2), height.div_ceil(2)),
         Subsampling::S422 => (width.div_ceil(2), height),

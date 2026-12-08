@@ -219,8 +219,8 @@ There is `encode_jxl`, `encode_jpeg`, `encode_jhm17`, `encode_maroontree`,
 `encode_libaom`, `encode_png`, `encode_tiff` and `encode_webp`.
 
 - A layout or depth an encoder cannot take raises `ValueError`; nothing is converted for you.
-- `encode_libaom` also takes `YUV` and `YUVA` images and codes their planes
-  without conversion. Depth, subsampling, CICP and range come from the image, so
+- `encode_libaom` and `encode_maroontree` also take `YUV` and `YUVA` images and
+  code their planes without conversion. Depth, subsampling, CICP and range come from the image, so
   `chroma` and `color` cannot be passed. AVIF can only state a left or top-left
   4:2:0 chroma position; centred chroma is written as unknown.
 - JPEG drops alpha. `encode_jpeg` and `encode_tiff` do not carry Exif.

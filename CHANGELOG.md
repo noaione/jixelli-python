@@ -13,7 +13,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - **gambaran:** `lukisan.gambaran` saves `gambaran.Image` objects with every encoder.
-- **gambaran:** `encode_libaom` codes YUV images without converting them.
+- **gambaran:** `encode_libaom` and `encode_maroontree` code YUV images without converting them.
 - **PNG:** `encode_png` / `PngOptions` write 8, 10, 12 and 16-bit PNG, plus
   palette and 1, 2 and 4-bit images, with a transparent colour, filter, speed, resolution, colour and text settings.
 - **TIFF:** `encode_tiff` / `TiffOptions` write 8-bit, 16-bit and float TIFF, including CMYK, with

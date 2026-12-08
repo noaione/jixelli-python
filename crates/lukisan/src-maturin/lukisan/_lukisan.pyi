@@ -43,6 +43,10 @@ def encode_maroontree(
     height: int,
     options: dict[str, Any],
 ) -> bytes: ...
+def encode_maroontree_yuv(
+    image: object,
+    options: dict[str, Any],
+) -> bytes: ...
 def encode_libaom(
     data: Any,
     width: int,

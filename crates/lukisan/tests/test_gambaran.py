@@ -176,19 +176,29 @@ def planar(**attributes: Any) -> Planar:
     return Planar((luma, blue, red), **attributes)
 
 
-def test_libaom_takes_yuv_planes_as_they_are() -> None:
-    data = gambaran.encode_libaom(planar(), quality=100)
+AVIF = pytest.mark.parametrize("encode", [gambaran.encode_libaom, gambaran.encode_maroontree])
+
+
+@AVIF
+def test_takes_yuv_planes_as_they_are(encode: Any) -> None:
+    data = encode(planar(), quality=100)
     # nclx: primaries, transfer, matrix, limited range.
     assert b"nclx\0\x01\0\x0d\0\x06\0" in data
     assert Image.open(io.BytesIO(data)).convert("RGB").getpixel((8, 8)) == pytest.approx((243, 69, 128), abs=4)
 
 
+@AVIF
 @pytest.mark.parametrize(("site", "position"), [((0.0, 0.5), 1), ((0.0, 0.0), 2), ((0.5, 0.5), 0)])
-def test_libaom_states_the_chroma_position(site: tuple[float, float], position: int) -> None:
-    data = gambaran.encode_libaom(planar(chroma_site=site))
+def test_states_the_chroma_position(encode: Any, site: tuple[float, float], position: int) -> None:
+    data = encode(planar(chroma_site=site))
     assert data[data.index(b"av1C") + 6] & 3 == position
+    # The sequence header says it too, not only the container.
+    unknown = encode(planar(chroma_site=(0.5, 0.5)))
+    changed = sum(a != b for a, b in zip(data, unknown, strict=True))
+    assert changed >= 2 if position else changed == 0
 
 
+@AVIF
 @pytest.mark.parametrize(
     ("attributes", "match"),
     [
@@ -198,27 +208,34 @@ def test_libaom_states_the_chroma_position(site: tuple[float, float], position: 
         ({"width": 32}, "expected"),
     ],
 )
-def test_libaom_refuses_yuv(attributes: dict[str, Any], match: str) -> None:
+def test_refuses_yuv(encode: Any, attributes: dict[str, Any], match: str) -> None:
     with pytest.raises(ValueError, match=match):
-        gambaran.encode_libaom(planar(**attributes))
+        encode(planar(**attributes))
 
 
+@AVIF
 @pytest.mark.parametrize("name", ["chroma", "color"])
-def test_yuv_options_come_from_the_image(name: str) -> None:
+def test_yuv_options_come_from_the_image(encode: Any, name: str) -> None:
     with pytest.raises(TypeError, match="comes from the image"):
-        gambaran.encode_libaom(planar(), **{name: "444"})
+        encode(planar(), **{name: "444"})
 
 
+@AVIF
 @pytest.mark.parametrize("subsampling", ["4:2:0", "4:2:2", "4:4:4"])
 @pytest.mark.parametrize("depth", [8, 10])
-def test_real_gambaran_yuv(subsampling: str, depth: int) -> None:
+def test_real_gambaran_yuv(encode: Any, subsampling: str, depth: int) -> None:
     decoder = pytest.importorskip("gambaran")
     source = decoder.open(gambaran.encode_png(Picture(rgb_image()))).convert(
         "YUVA", subsampling=subsampling, bit_depth=depth, matrix="bt709", full_range=False
     )
-    decoded = decoder.open(gambaran.encode_libaom(source, quality=100, tune="psnr"))
+    decoded = decoder.open(encode(source, quality=100))
     assert (decoded.mode, decoded.subsampling, decoded.bit_depth) == ("YUVA", subsampling, depth)
     assert decoded.cicp[2:] == (1, False)
     for before, after in zip(source.planes, decoded.planes, strict=True):
-        error = [abs(a - b) for a, b in zip(memoryview(before).tobytes(), memoryview(after).tobytes(), strict=True)]
-        assert sum(error) / len(error) < 3
+        old, new = (array("B" if depth == 8 else "H", memoryview(plane).tobytes()) for plane in (before, after))
+        error = [abs(a - b) for a, b in zip(old, new, strict=True)]
+        assert sum(error) / len(error) < 3 << (depth - 8)
+
+
+def test_maroontree_av2_takes_yuv() -> None:
+    assert b"av02" in gambaran.encode_maroontree(planar(), codec="av2")
