@@ -72,8 +72,6 @@ def test_distance_heuristic_uses_420() -> None:
 
 
 def test_quality_100_keeps_full_resolution() -> None:
-    # The quality-100 heuristic switches the output to RGB, which has no chroma
-    # planes: every component must stay at 1x1 even in auto subsampling mode.
     data = lukisan.encode_jpeg(rgb_image(), 16, 16, quality=100)
     _, _, _, components, sampling = frame_info(data)
     assert components == 3
@@ -167,11 +165,16 @@ def _component_ids(data: bytes) -> list[int]:
     raise AssertionError("no SOF marker")
 
 
-def test_quality_100_switches_rgb_input_to_an_rgb_jpeg() -> None:
-    # jpegli does this by itself at distance 0; yuv exists to turn it off.
+def test_quality_100_defaults_to_ycbcr() -> None:
     pixels = smooth_rgb_image(32, 32)
     assert _component_ids(lukisan.encode_jpeg(pixels, 32, 32, quality=99)) == [1, 2, 3]
-    assert _component_ids(lukisan.encode_jpeg(pixels, 32, 32, quality=100)) == [0x52, 0x47, 0x42]
+    data = lukisan.encode_jpeg(pixels, 32, 32, quality=100)
+    assert _component_ids(data) == [1, 2, 3]
+    assert _component_ids(lukisan.optimize_jpeg(data)) == [1, 2, 3]
+    assert _component_ids(lukisan.encode_jpeg(pixels, 32, 32, distance=0)) == [1, 2, 3]
+    assert _component_ids(lukisan.encode_jpeg(pixels, 32, 32, lukisan.JpegOptions(quality=100))) == [1, 2, 3]
+    assert _component_ids(lukisan.encode_jpeg(pixels, 32, 32, quality=100, yuv=False)) == [0x52, 0x47, 0x42]
+    assert _component_ids(lukisan.encode_jpeg(pixels, 32, 32, quality=100, rgb=True)) == [0x52, 0x47, 0x42]
 
 
 def test_yuv_keeps_ycbcr_at_quality_100() -> None:

@@ -18,6 +18,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **JPEG:** `encode_jpeg` now defaults to YCbCr at quality 100. Set `yuv=False`
+  to retain jpegli's automatic RGB choice, or `rgb=True` to request RGB.
+  The Rust bridge also defaults `yuv` to true; set it to false when enabling `rgb`.
 - **PNG:** `lukisan.pillow.encode_png` and `lukisan.gambaran.encode_png` write `P` images
   as indexed PNG, at the smallest depth that holds the palette, instead of RGB or RGBA.
   `lukisan.gambaran.encode_png` used to refuse them.

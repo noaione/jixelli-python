@@ -305,12 +305,12 @@ set. With none, quality 90 is used.
 | `threads` | int | auto | worker threads for `progressive_search`; `None` or `0` uses up to 4 cores, `1` is serial |
 | `optimize_coding` | bool | `True` | Huffman optimisation; `False` needs `progressive_level=0` |
 | `rgb` | bool | `False` | keep RGB colours (no YCbCr); needs RGB input and 4:4:4 |
-| `yuv` | bool | `False` | stay in YCbCr at quality 100; without it jpegli writes an RGB JPEG at `quality=100` with RGB input; cannot be combined with `rgb` |
+| `yuv` | bool or none | `None` | default to YCbCr unless `rgb=True`; `False` enables jpegli's automatic RGB choice at quality 100; `True` cannot be combined with `rgb` |
 | `restart_interval` | int | `0` | MCU rows between restart markers, 16-bit |
 
 Automatic subsampling uses 4:2:0 from distance 1.9 upwards (quality 80 and below) and
-4:4:4 above it; an explicit value always wins. At distance 0.01 or lower jpegli also
-switches the output colour space to RGB.
+4:4:4 above it; an explicit value always wins. With `yuv=False`, jpegli switches
+the output colour space to RGB at distance 0.01 or lower.
 
 ## JPEG: quality tuning
 

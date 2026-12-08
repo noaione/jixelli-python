@@ -242,10 +242,10 @@ pub struct JpegConfig {
     /// progressive level of 0.
     pub optimize_coding: bool,
     /// Encode in the RGB colour space (very inefficient, but lossless
-    /// chroma).
+    /// chroma). Requires `yuv = false`.
     pub rgb: bool,
-    /// Stay in YCbCr at quality 100. Without it jpegli switches RGB input to an
-    /// RGB JPEG at distance 0.
+    /// Stay in YCbCr at quality 100 (default true). Without it jpegli switches
+    /// RGB input to an RGB JPEG at distance 0.
     pub yuv: bool,
     /// Use linear-light sharp YUV downsampling for 4:2:0.
     pub sharp_yuv: bool,
@@ -296,7 +296,7 @@ pub struct JpegConfig {
 }
 
 impl JpegConfig {
-    /// Creates a configuration with cjpegli-like defaults.
+    /// Creates a configuration with YCbCr output by default.
     pub fn new(width: u32, height: u32) -> Self {
         Self {
             width,
@@ -313,7 +313,7 @@ impl JpegConfig {
             progressive_level: 2,
             optimize_coding: true,
             rgb: false,
-            yuv: false,
+            yuv: true,
             sharp_yuv: false,
             aq_mode: None,
             aq_scale: None,

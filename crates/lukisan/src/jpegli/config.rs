@@ -103,9 +103,7 @@ impl JpegSettings {
         if let Some(value) = options::bool_opt(options_dict, "rgb")? {
             config.rgb = value;
         }
-        if let Some(value) = options::bool_opt(options_dict, "yuv")? {
-            config.yuv = value;
-        }
+        config.yuv = options::bool_opt(options_dict, "yuv")?.unwrap_or(!config.rgb);
         if config.rgb && config.yuv {
             return Err(PyValueError::new_err("rgb and yuv cannot both be set"));
         }
