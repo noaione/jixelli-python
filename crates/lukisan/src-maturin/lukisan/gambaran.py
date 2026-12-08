@@ -5,7 +5,7 @@ depth, keeps its ICC profile, Exif and colour tag, and borrows the pixels
 without a copy. Extra keyword arguments go to the matching encoder.
 
 Nothing is converted behind your back: a layout an encoder cannot take raises
-ValueError, and `image.convert()` picks the one you want. gambaran itself is
+ValueError, and `image.convert()` picks the one you want. Only libaom takes YUV. gambaran itself is
 never imported here.
 """
 
@@ -15,8 +15,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from lukisan import jhm17, jpeg, jxl, libaom, maroontree, png, tiff, webp
-from lukisan._lukisan import gambaran_layout
-from lukisan._util import INVERT
+from lukisan._lukisan import encode_libaom_yuv, gambaran_layout
+from lukisan._util import INVERT, resolve
 
 __all__ = [
     "encode_jhm17",
@@ -169,7 +169,16 @@ def encode_maroontree(image: Any, **options: Any) -> bytes:
 
 
 def encode_libaom(image: Any, **options: Any) -> bytes:
-    """Encodes a gambaran image into AVIF with libaom."""
+    """Encodes a gambaran image into AVIF with libaom.
+
+    YUV planes are coded as they are, keeping their depth, subsampling and CICP.
+    """
+    if getattr(image, "mode", None) in ("YUV", "YUVA"):
+        _reject_derived(options, "format", "bit_depth", "chroma", "color")
+        options.setdefault("icc_profile", image.icc_profile)
+        options.setdefault("exif", image.exif and image.exif.removeprefix(b"Exif\0\0"))
+        resolved = resolve(None, options, libaom.LibaomOptions, "options")
+        return encode_libaom_yuv(image, resolved.to_native())
     return _encode_avif(libaom, "libaom", image, options)
 
 

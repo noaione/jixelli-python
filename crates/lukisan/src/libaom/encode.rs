@@ -1,5 +1,6 @@
 //! lukisan entry point for the libaom AVIF encoder.
 
+use gambaran_dasar::python::YuvLayout;
 use libaom_bridge::AomError;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -44,6 +45,56 @@ pub(crate) fn encode_libaom(
         buffer::with_u8(py, data, expected, |pixels| {
             libaom_bridge::encode_avif(pixels, settings.params())
         })?
+    };
+    let output = output.map_err(convert)?;
+    Ok(PyBytes::new(py, &output).unbind())
+}
+
+/// Encodes the planes of a YUV `gambaran.Image` without converting them.
+#[pyfunction]
+#[pyo3(signature = (image, options))]
+pub(crate) fn encode_libaom_yuv(
+    py: Python<'_>,
+    image: &Bound<'_, PyAny>,
+    options: &Bound<'_, PyAny>,
+) -> PyResult<Py<PyBytes>> {
+    let options_dict = options::as_dict(options, "the libaom options")?;
+    let mut settings = LibaomSettings::parse(options_dict)?;
+    let layout: YuvLayout = image.extract()?;
+    settings.use_planes(&layout)?;
+    let (width, height) = (layout.width as usize, layout.height as usize);
+    settings.check_size(width, height)?;
+    let params = settings.params();
+
+    let planes: Vec<Bound<'_, PyAny>> = image.getattr("planes")?.extract()?;
+    if planes.len() != 3 + usize::from(layout.alpha) {
+        return Err(PyValueError::new_err("the image has the wrong plane count"));
+    }
+    let (chroma_width, chroma_height) =
+        libaom_bridge::chroma_size(width, height, params.subsampling);
+    let luma = width * height;
+    let chroma = chroma_width * chroma_height;
+    let sizes = [luma, chroma, chroma, luma];
+
+    macro_rules! encode {
+        ($copy:path) => {{
+            let mut copied = planes
+                .iter()
+                .zip(sizes)
+                .map(|(plane, size)| $copy(plane, size, "a YUV plane"))
+                .collect::<PyResult<Vec<_>>>()?
+                .into_iter();
+            let (Some(y), Some(u), Some(v)) = (copied.next(), copied.next(), copied.next()) else {
+                unreachable!("the plane count was checked");
+            };
+            let alpha = copied.next();
+            py.detach(|| libaom_bridge::encode_avif_planes(y, u, v, alpha, params))
+        }};
+    }
+    let output = if settings.wide() {
+        encode!(buffer::copy_u16)
+    } else {
+        encode!(buffer::copy_u8)
     };
     let output = output.map_err(convert)?;
     Ok(PyBytes::new(py, &output).unbind())

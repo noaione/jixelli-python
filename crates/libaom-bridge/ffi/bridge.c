@@ -173,6 +173,8 @@ int32_t lukisan_aom_encode(const lukisan_aom_config *config,
             "matrix coefficients");
     CONTROL(&ctx, AV1E_SET_COLOR_RANGE, config->full_range ? 1 : 0,
             "colour range");
+    CONTROL(&ctx, AV1E_SET_CHROMA_SAMPLE_POSITION, (int)config->chroma_position,
+            "chroma sample position");
     CONTROL_IF(&ctx, AOME_SET_TUNING, config->tune, "tune");
     CONTROL_IF(&ctx, AV1E_SET_ROW_MT, config->row_mt, "row-mt");
     CONTROL_IF(&ctx, AV1E_SET_TILE_COLUMNS, config->tile_columns_log2,
@@ -198,6 +200,7 @@ int32_t lukisan_aom_encode(const lukisan_aom_config *config,
         img.stride[plane] = (int)image->strides[plane];
     }
     img.monochrome = config->monochrome ? 1 : 0;
+    img.csp = (aom_chroma_sample_position_t)config->chroma_position;
     img.cp = (aom_color_primaries_t)config->color_primaries;
     img.tc = (aom_transfer_characteristics_t)config->transfer;
     img.mc = (aom_matrix_coefficients_t)config->matrix;

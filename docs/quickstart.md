@@ -210,7 +210,7 @@ and colour tag are kept, and the pixels are borrowed without a copy.
 import gambaran
 from lukisan.gambaran import encode_jxl, encode_png
 
-image = gambaran.open("page.avif").convert()  # YUV and palette need this
+image = gambaran.open("page.avif").convert("RGB")  # YUV and palette need this
 png = encode_png(image, compression=9)
 jxl = encode_jxl(image, distance=1.0, exif=None)  # passing a value wins
 ```
@@ -219,6 +219,10 @@ There is `encode_jxl`, `encode_jpeg`, `encode_jhm17`, `encode_maroontree`,
 `encode_libaom`, `encode_png`, `encode_tiff` and `encode_webp`.
 
 - A layout or depth an encoder cannot take raises `ValueError`; nothing is converted for you.
+- `encode_libaom` also takes `YUV` and `YUVA` images and codes their planes
+  without conversion. Depth, subsampling, CICP and range come from the image, so
+  `chroma` and `color` cannot be passed. AVIF can only state a left or top-left
+  4:2:0 chroma position; centred chroma is written as unknown.
 - JPEG drops alpha. `encode_jpeg` and `encode_tiff` do not carry Exif.
 - Wide gamut and HDR colour tags are written where the format can say them, and
   are an error elsewhere unless you pass `icc_profile`.

@@ -122,6 +122,8 @@ pub struct AvifParams {
     pub format: SourceFormat,
     pub subsampling: Subsampling,
     pub color: Color,
+    /// AV1 chroma_sample_position of 4:2:0 planes: 0 unknown, 1 left, 2 top left.
+    pub chroma_position: u8,
     /// libaom quantizer, 0 (best) to 63.
     pub quantizer: u8,
     pub alpha_quantizer: u8,
@@ -212,6 +214,12 @@ fn encode_plane_set<T: Sample>(
         Subsampling::S422 => 1,
         Subsampling::S444 => 2,
     };
+    // Only a 4:2:0 colour stream has a field for it.
+    let chroma_position = if monochrome || params.subsampling != Subsampling::S420 {
+        0
+    } else {
+        params.chroma_position
+    };
     let config = ffi::RawConfig {
         width: params.width as u32,
         height: params.height as u32,
@@ -235,6 +243,7 @@ fn encode_plane_set<T: Sample>(
         enable_qm: tuning.enable_qm.map_or(-1, i32::from),
         qm_min: optional(tuning.qm_min),
         qm_max: optional(tuning.qm_max),
+        chroma_position: u32::from(chroma_position),
     };
     // Monochrome ignores the chroma planes, so they point at luma.
     let (u, v, chroma_stride) = if monochrome {
@@ -263,6 +272,7 @@ fn encode_plane_set<T: Sample>(
     let (sequence_header, mut info) = isobmff::find_sequence_header(&data)?;
     info.bit_depth = params.bit_depth;
     info.monochrome = monochrome;
+    info.chroma_position = chroma_position;
     (info.subsampling_x, info.subsampling_y) = match (monochrome, params.subsampling) {
         (true, _) | (_, Subsampling::S420) => (true, true),
         (_, Subsampling::S422) => (true, false),
@@ -275,8 +285,7 @@ fn encode_plane_set<T: Sample>(
     })
 }
 
-/// Encodes an interleaved pixel buffer into an AVIF file.
-pub fn encode_avif<T: Sample>(source: &[T], params: &AvifParams) -> Result<Vec<u8>, AomError> {
+fn check<T: Sample>(params: &AvifParams, planes: &[&[T]]) -> Result<(), AomError> {
     if params.width == 0 || params.height == 0 {
         return Err(AomError::invalid("width and height must be non-zero"));
     }
@@ -287,6 +296,9 @@ pub fn encode_avif<T: Sample>(source: &[T], params: &AvifParams) -> Result<Vec<u
         return Err(AomError::invalid(
             "bit_depth must be 8 for byte samples, or 10 or 12 for 16-bit samples",
         ));
+    }
+    if params.chroma_position > 2 {
+        return Err(AomError::invalid("chroma_position must be 0..=2"));
     }
     if params.quantizer > 63 || params.alpha_quantizer > 63 || params.speed > 9 {
         return Err(AomError::invalid(
@@ -301,19 +313,19 @@ pub fn encode_avif<T: Sample>(source: &[T], params: &AvifParams) -> Result<Vec<u
         ));
     }
     let max = (1u32 << params.bit_depth) - 1;
-    if T::WIDE && source.iter().any(|sample| sample.to_i32() as u32 > max) {
+    let mut samples = planes.iter().copied().flatten();
+    if T::WIDE && samples.any(|sample| sample.to_i32() as u32 > max) {
         return Err(AomError::invalid(format!(
             "pixel values must be in 0..={max} for a {}-bit encode",
             params.bit_depth
         )));
     }
+    Ok(())
+}
 
-    let threads = if params.threads == 0 {
-        std::thread::available_parallelism().map_or(1, usize::from)
-    } else {
-        params.threads
-    };
-    let mono = params.format.is_gray();
+/// Encodes an interleaved pixel buffer into an AVIF file.
+pub fn encode_avif<T: Sample>(source: &[T], params: &AvifParams) -> Result<Vec<u8>, AomError> {
+    check(params, &[source])?;
     let planes = csc::convert(
         source,
         &Layout {
@@ -325,7 +337,63 @@ pub fn encode_avif<T: Sample>(source: &[T], params: &AvifParams) -> Result<Vec<u
             bit_depth: params.bit_depth,
         },
     )?;
+    encode_planes(planes, params)
+}
 
+/// Encodes ready Y, U, V and alpha planes without converting them.
+///
+/// `params.subsampling` and `params.color` describe the planes as they are.
+pub fn encode_avif_planes<T: Sample>(
+    y: Vec<T>,
+    u: Vec<T>,
+    v: Vec<T>,
+    alpha: Option<Vec<T>>,
+    params: &AvifParams,
+) -> Result<Vec<u8>, AomError> {
+    let alpha_slice = alpha.as_deref().unwrap_or_default();
+    check(params, &[&y, &u, &v, alpha_slice])?;
+    let (chroma_width, chroma_height) =
+        chroma_size(params.width, params.height, params.subsampling);
+    let luma = params.width * params.height;
+    let chroma = chroma_width * chroma_height;
+    if y.len() != luma
+        || u.len() != chroma
+        || v.len() != chroma
+        || alpha.as_ref().is_some_and(|plane| plane.len() != luma)
+    {
+        return Err(AomError::invalid("a plane has the wrong size"));
+    }
+    encode_planes(
+        csc::Planes {
+            y,
+            u,
+            v,
+            alpha,
+            chroma_width,
+        },
+        params,
+    )
+}
+
+/// The size of each chroma plane; odd sides round up.
+pub fn chroma_size(width: usize, height: usize, subsampling: Subsampling) -> (usize, usize) {
+    match subsampling {
+        Subsampling::S420 => (width.div_ceil(2), height.div_ceil(2)),
+        Subsampling::S422 => (width.div_ceil(2), height),
+        Subsampling::S444 => (width, height),
+    }
+}
+
+fn encode_planes<T: Sample>(
+    planes: csc::Planes<T>,
+    params: &AvifParams,
+) -> Result<Vec<u8>, AomError> {
+    let threads = if params.threads == 0 {
+        std::thread::available_parallelism().map_or(1, usize::from)
+    } else {
+        params.threads
+    };
+    let mono = params.format.is_gray();
     let color = encode_plane_set(
         params,
         params.quantizer,
@@ -386,6 +454,7 @@ mod tests {
             format,
             subsampling: Subsampling::S420,
             color: Color::srgb_ycbcr(),
+            chroma_position: 0,
             quantizer: 20,
             alpha_quantizer: 20,
             speed: 9,

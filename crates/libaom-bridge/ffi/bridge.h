@@ -36,6 +36,7 @@ typedef struct {
     int32_t enable_qm;
     int32_t qm_min;
     int32_t qm_max;
+    uint32_t chroma_position; /* AV1 chroma_sample_position, 0 = unknown */
 } lukisan_aom_config;
 
 typedef struct {

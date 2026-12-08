@@ -157,7 +157,7 @@ impl_with_two_pixels!(with_two_u8, u8, "8-bit unsigned");
 impl_with_two_pixels!(with_two_u16, u16, "16-bit unsigned");
 impl_with_two_pixels!(with_two_f32, f32, "32-bit float");
 
-/// Copies a small 8-bit buffer (metadata, gain-map planes) into a Vec.
+/// Copies an 8-bit buffer (metadata, gain-map or YUV planes) into a Vec.
 pub(crate) fn copy_u8(object: &Bound<'_, PyAny>, expected: usize, what: &str) -> PyResult<Vec<u8>> {
     let buffer = PyBuffer::<u8>::get(object)
         .map_err(|_| PyTypeError::new_err(format!("{what} must be a buffer of 8-bit samples")))?;
@@ -175,7 +175,7 @@ pub(crate) fn copy_u8(object: &Bound<'_, PyAny>, expected: usize, what: &str) ->
     buffer.to_vec(object.py())
 }
 
-/// Copies a small 16-bit buffer (gain-map planes) into a Vec.
+/// Copies a 16-bit buffer (gain-map or YUV planes) into a Vec.
 pub(crate) fn copy_u16(
     object: &Bound<'_, PyAny>,
     expected: usize,

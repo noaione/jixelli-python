@@ -31,6 +31,7 @@ pub(crate) struct RawConfig {
     pub enable_qm: i32,
     pub qm_min: i32,
     pub qm_max: i32,
+    pub chroma_position: u32,
 }
 
 #[repr(C)]

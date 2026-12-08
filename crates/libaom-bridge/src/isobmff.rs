@@ -13,6 +13,7 @@ pub(crate) struct StreamInfo {
     pub monochrome: bool,
     pub subsampling_x: bool,
     pub subsampling_y: bool,
+    pub chroma_position: u8,
 }
 
 /// One coded AV1 image item and the sequence header OBU that opens it.
@@ -143,6 +144,7 @@ fn parse_sequence_header(payload: &[u8]) -> Result<StreamInfo, AomError> {
         monochrome: false,
         subsampling_x: true,
         subsampling_y: true,
+        chroma_position: 0,
     })
 }
 
@@ -193,7 +195,8 @@ fn av1c(info: &StreamInfo, sequence_header: &[u8]) -> Vec<u8> {
         | (u8::from(info.bit_depth == 12) << 5)
         | (u8::from(info.monochrome) << 4)
         | (u8::from(info.subsampling_x) << 3)
-        | (u8::from(info.subsampling_y) << 2));
+        | (u8::from(info.subsampling_y) << 2)
+        | info.chroma_position);
     writer.u8(0);
     writer.raw(sequence_header);
     writer.bytes

@@ -1,7 +1,8 @@
 //! Parsed options for one libaom AVIF encode.
 
+use gambaran_dasar::python::YuvLayout;
 use libaom_bridge::{
-    AvifParams, Color, SourceFormat, Subsampling, Tune, Tuning, quality_to_quantizer,
+    AvifParams, Color, Matrix, SourceFormat, Subsampling, Tune, Tuning, quality_to_quantizer,
 };
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -140,7 +141,7 @@ impl LibaomSettings {
         let threads = options::usize_opt(options_dict, "threads")?.unwrap_or(0);
         let color = options::str_choice_opt(options_dict, "color", COLOR_CHOICES)?
             .unwrap_or(Color::srgb_ycbcr());
-        if color.matrix == libaom_bridge::Matrix::Identity
+        if color.matrix == Matrix::Identity
             && (subsampling != Subsampling::S444
                 || matches!(format, SourceFormat::Gray | SourceFormat::GrayAlpha))
         {
@@ -186,6 +187,7 @@ impl LibaomSettings {
                 format,
                 subsampling,
                 color,
+                chroma_position: 0,
                 quantizer: quality_to_quantizer(quality_value, tuning.tune),
                 // alpha is always tuned for psnr, so it uses the linear map
                 alpha_quantizer: quality_to_quantizer(alpha_quality, None),
@@ -204,6 +206,69 @@ impl LibaomSettings {
             },
             tiling,
         })
+    }
+
+    /// Takes the depth, sampling and colour of YUV planes over the options,
+    /// because the planes are coded as they are.
+    pub(crate) fn use_planes(&mut self, layout: &YuvLayout) -> PyResult<()> {
+        if !matches!(layout.bit_depth, 8 | 10 | 12) {
+            return Err(PyValueError::new_err(format!(
+                "libaom cannot take {}-bit YUV images",
+                layout.bit_depth
+            )));
+        }
+        let subsampling = match layout.subsampling.as_str() {
+            "4:2:0" => Subsampling::S420,
+            "4:2:2" => Subsampling::S422,
+            "4:4:4" => Subsampling::S444,
+            other => {
+                return Err(PyValueError::new_err(format!(
+                    "AV1 has no {other} chroma; call image.convert() first"
+                )));
+            }
+        };
+        let site = layout.chroma_site.unwrap_or_default();
+        // AV1 cannot say chroma sits right of or below its luma, as flips leave it.
+        if site.0 > 0.5 || site.1 > 0.5 {
+            return Err(PyValueError::new_err(
+                "AV1 cannot describe this chroma position; call image.convert(\"RGB\") first",
+            ));
+        }
+        // Unstated colour is what the interleaved path writes.
+        let unstated = Color::srgb_ycbcr();
+        let (primaries, transfer, matrix, full_range) = layout.cicp.unwrap_or((
+            unstated.primaries,
+            unstated.transfer,
+            unstated.matrix_coefficients,
+            unstated.full_range,
+        ));
+        self.params.format = if layout.alpha {
+            SourceFormat::Rgba
+        } else {
+            SourceFormat::Rgb
+        };
+        self.params.bit_depth = layout.bit_depth;
+        self.params.subsampling = subsampling;
+        self.params.color = Color {
+            primaries,
+            transfer,
+            // 2 is "unspecified", which is read as bt.601; say so.
+            matrix_coefficients: if matrix == 2 { 6 } else { matrix },
+            full_range,
+            // Only whether it is the identity matters when nothing is converted.
+            matrix: if matrix == 0 {
+                Matrix::Identity
+            } else {
+                Matrix::Bt601
+            },
+        };
+        // Centred chroma has no code either and stays unknown, as libavif does.
+        self.params.chroma_position = match site {
+            (0.0, 0.5) => 1,
+            (0.0, 0.0) => 2,
+            _ => 0,
+        };
+        Ok(())
     }
 
     /// Validates the geometry and returns the expected sample count.

@@ -151,3 +151,74 @@ def test_real_gambaran_images() -> None:
         assert decoded.mode == "CMYK"
         error = [abs(a - b) for a, b in zip(decoded.tobytes(), inks.tobytes(), strict=True)]
         assert sum(error) / len(error) < 8, encode.__name__
+
+
+@dataclass
+class Planar:
+    """The attributes of a YUV gambaran.Image."""
+
+    planes: tuple[memoryview, ...]
+    mode: str = "YUV"
+    bit_depth: int = 8
+    width: int = 16
+    height: int = 16
+    subsampling: str = "4:2:0"
+    chroma_site: tuple[float, float] | None = (0.0, 0.5)
+    cicp: tuple[int, int, int, bool] | None = (1, 13, 6, False)
+    icc_profile: bytes | None = None
+    exif: bytes | None = None
+
+
+def planar(**attributes: Any) -> Planar:
+    # Limited range mid gray with a red cast.
+    luma = memoryview(bytes([126]) * 256).cast("B", [16, 16])
+    blue, red = (memoryview(bytes([value]) * 64).cast("B", [8, 8]) for value in (128, 200))
+    return Planar((luma, blue, red), **attributes)
+
+
+def test_libaom_takes_yuv_planes_as_they_are() -> None:
+    data = gambaran.encode_libaom(planar(), quality=100)
+    # nclx: primaries, transfer, matrix, limited range.
+    assert b"nclx\0\x01\0\x0d\0\x06\0" in data
+    assert Image.open(io.BytesIO(data)).convert("RGB").getpixel((8, 8)) == pytest.approx((243, 69, 128), abs=4)
+
+
+@pytest.mark.parametrize(("site", "position"), [((0.0, 0.5), 1), ((0.0, 0.0), 2), ((0.5, 0.5), 0)])
+def test_libaom_states_the_chroma_position(site: tuple[float, float], position: int) -> None:
+    data = gambaran.encode_libaom(planar(chroma_site=site))
+    assert data[data.index(b"av1C") + 6] & 3 == position
+
+
+@pytest.mark.parametrize(
+    ("attributes", "match"),
+    [
+        ({"subsampling": "4:4:0"}, "4:4:0"),
+        ({"chroma_site": (1.0, 0.5)}, "chroma position"),
+        ({"bit_depth": 16}, "16-bit"),
+        ({"width": 32}, "expected"),
+    ],
+)
+def test_libaom_refuses_yuv(attributes: dict[str, Any], match: str) -> None:
+    with pytest.raises(ValueError, match=match):
+        gambaran.encode_libaom(planar(**attributes))
+
+
+@pytest.mark.parametrize("name", ["chroma", "color"])
+def test_yuv_options_come_from_the_image(name: str) -> None:
+    with pytest.raises(TypeError, match="comes from the image"):
+        gambaran.encode_libaom(planar(), **{name: "444"})
+
+
+@pytest.mark.parametrize("subsampling", ["4:2:0", "4:2:2", "4:4:4"])
+@pytest.mark.parametrize("depth", [8, 10])
+def test_real_gambaran_yuv(subsampling: str, depth: int) -> None:
+    decoder = pytest.importorskip("gambaran")
+    source = decoder.open(gambaran.encode_png(Picture(rgb_image()))).convert(
+        "YUVA", subsampling=subsampling, bit_depth=depth, matrix="bt709", full_range=False
+    )
+    decoded = decoder.open(gambaran.encode_libaom(source, quality=100, tune="psnr"))
+    assert (decoded.mode, decoded.subsampling, decoded.bit_depth) == ("YUVA", subsampling, depth)
+    assert decoded.cicp[2:] == (1, False)
+    for before, after in zip(source.planes, decoded.planes, strict=True):
+        error = [abs(a - b) for a, b in zip(memoryview(before).tobytes(), memoryview(after).tobytes(), strict=True)]
+        assert sum(error) / len(error) < 3
