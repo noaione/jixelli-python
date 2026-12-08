@@ -194,7 +194,7 @@ checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 [[package]]
 name = "gambaran-dasar"
 version = "0.0.1"
-source = "git+https://github.com/noaione/gambaran-python.git?rev=65b0af14d0e26cd5eefca389ae7087c5849d090a#65b0af14d0e26cd5eefca389ae7087c5849d090a"
+source = "git+https://github.com/noaione/gambaran-python.git?rev=2421a1c7df3cc18e340e0248a4ea97b476b5dbce#2421a1c7df3cc18e340e0248a4ea97b476b5dbce"
 dependencies = [
  "pyo3",
  "thiserror",
