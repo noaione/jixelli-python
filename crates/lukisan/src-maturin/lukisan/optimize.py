@@ -100,6 +100,8 @@ class JpegOptimizeOptions:
     """Copy the COM comments."""
     threads: int | None = None
     """Worker threads for progressive_search; None or 0 is auto, 1 is serial."""
+    grayscale: bool = False
+    """Drop chroma losslessly (jpegtran -grayscale), keeping only Y."""
 
     def to_native(self) -> dict[str, Any]:
         """Converts the options into the dictionary the native module expects."""

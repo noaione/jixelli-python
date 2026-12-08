@@ -78,6 +78,7 @@ pub(crate) struct OptimizeConfig {
     pub keep_xmp: c_int,
     pub keep_comments: c_int,
     pub threads: c_int,
+    pub grayscale: c_int,
 }
 
 impl Default for OptimizeConfig {
@@ -94,6 +95,7 @@ impl Default for OptimizeConfig {
             keep_xmp: 1,
             keep_comments: 1,
             threads: 0,
+            grayscale: 0,
         }
     }
 }

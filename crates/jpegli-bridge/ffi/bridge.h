@@ -128,6 +128,7 @@ typedef struct lukisan_optimize_config {
     int keep_xmp;         /* copy APP1 XMP markers */
     int keep_comments;    /* copy COM markers */
     int threads;          /* 0 = auto (capped by hardware concurrency), >= 1 caps workers */
+    int grayscale;        /* 0/1: drop chroma losslessly (jpegtran -grayscale) */
 } lukisan_optimize_config;
 
 typedef struct lukisan_jpeg_result {

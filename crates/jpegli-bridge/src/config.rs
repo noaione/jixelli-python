@@ -795,6 +795,9 @@ pub struct OptimizeConfig {
     /// Worker threads for `progressive_search` (0 = auto, capped by hardware
     /// concurrency; 1 = serial).
     pub threads: usize,
+    /// Drop chroma losslessly (`jpegtran -grayscale`), keeping only the Y
+    /// component. Drops any RGB ICC profile when converting from YCbCr.
+    pub grayscale: bool,
 }
 
 impl Default for OptimizeConfig {
@@ -810,6 +813,7 @@ impl Default for OptimizeConfig {
             keep_xmp: true,
             keep_comments: true,
             threads: 0,
+            grayscale: false,
         }
     }
 }
@@ -829,6 +833,7 @@ impl OptimizeConfig {
             keep_xmp: i32::from(self.keep_xmp),
             keep_comments: i32::from(self.keep_comments),
             threads: i32::try_from(self.threads).unwrap_or(i32::MAX),
+            grayscale: i32::from(self.grayscale),
         }
     }
 }

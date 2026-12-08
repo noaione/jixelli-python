@@ -546,7 +546,8 @@ bool marker_starts_with(const jpeg_saved_marker_ptr saved, const char *prefix, s
 }
 
 /* Decides whether an optimizer keeps a marker, by category. */
-bool keep_marker(const jpeg_saved_marker_ptr saved, const lukisan_optimize_config *config)
+bool keep_marker(const jpeg_saved_marker_ptr saved, const lukisan_optimize_config *config,
+                 bool drop_icc)
 {
     if (saved->marker == JPEG_COM)
     {
@@ -554,7 +555,7 @@ bool keep_marker(const jpeg_saved_marker_ptr saved, const lukisan_optimize_confi
     }
     if (saved->marker == JPEG_APP0 + 2 && marker_starts_with(saved, "ICC_PROFILE\0", 12))
     {
-        return config->keep_icc != 0;
+        return !drop_icc && config->keep_icc != 0;
     }
     if (saved->marker == JPEG_APP0 + 1)
     {
@@ -570,13 +571,16 @@ bool keep_marker(const jpeg_saved_marker_ptr saved, const lukisan_optimize_confi
     return true;
 }
 
-MarkerBlob *capture_markers(j_decompress_ptr dinfo, const lukisan_optimize_config *config)
+bool capture_markers(j_decompress_ptr dinfo, const lukisan_optimize_config *config,
+                     MarkerBlob **out_markers)
 {
+    *out_markers = nullptr;
     MarkerBlob *head = nullptr;
     MarkerBlob **tail = &head;
+    const bool drop_icc = config != nullptr && config->grayscale != 0 && dinfo->num_components == 3;
     for (jpeg_saved_marker_ptr saved = dinfo->marker_list; saved != nullptr; saved = saved->next)
     {
-        if (config != nullptr && !keep_marker(saved, config))
+        if (config != nullptr && !keep_marker(saved, config, drop_icc))
         {
             continue;
         }
@@ -584,7 +588,7 @@ MarkerBlob *capture_markers(j_decompress_ptr dinfo, const lukisan_optimize_confi
         if (blob == nullptr)
         {
             free_markers(head);
-            return nullptr;
+            return false;
         }
         blob->marker = saved->marker;
         blob->size = saved->data_length;
@@ -594,13 +598,14 @@ MarkerBlob *capture_markers(j_decompress_ptr dinfo, const lukisan_optimize_confi
         {
             std::free(blob);
             free_markers(head);
-            return nullptr;
+            return false;
         }
         std::memcpy(blob->data, saved->data, saved->data_length);
         *tail = blob;
         tail = &blob->next;
     }
-    return head;
+    *out_markers = head;
+    return true;
 }
 jpeg_scan_info make_scan_single(int comp, int ss, int se, int ah, int al)
 {
@@ -765,10 +770,9 @@ bool decode_coefficients(const unsigned char *jpeg_data, unsigned long jpeg_size
     return true;
 }
 
-CoeffBackup snapshot_coeffs(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays)
+CoeffBackup snapshot_coeffs(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays, int ncomps)
 {
     CoeffBackup backup;
-    const int ncomps = dinfo->num_components;
     backup.planes.resize(static_cast<size_t>(ncomps));
     backup.widths.resize(static_cast<size_t>(ncomps));
     backup.heights.resize(static_cast<size_t>(ncomps));
@@ -794,7 +798,7 @@ CoeffBackup snapshot_coeffs(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_array
 void restore_coeffs(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
                     const CoeffBackup &backup)
 {
-    const int ncomps = dinfo->num_components;
+    const int ncomps = static_cast<int>(backup.planes.size());
     for (int c = 0; c < ncomps; ++c)
     {
         const JDIMENSION w = backup.widths[c];
@@ -820,13 +824,15 @@ bool repack_coefficients(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
                          const lukisan_jpeg_config *config, int smoothing_factor,
                          const MarkerBlob *markers, const jpeg_scan_info *scans, int num_scans,
                          unsigned char **out_buf, unsigned long *out_size,
-                         lukisan_jpeg_result *err_result, const CoeffBackup *backup = nullptr)
+                         lukisan_jpeg_result *err_result, const CoeffBackup *backup = nullptr,
+                         bool grayscale = false)
 {
     unsigned char *volatile trial_buf = nullptr;
     unsigned long volatile trial_size = 0;
     struct jpeg_compress_struct dstinfo;
     jpeg_scan_info scan_infos[LUKISAN_JPEG_MAX_SCANS];
     jvirt_barray_ptr local_coeffs[4] = {};
+    jvirt_barray_ptr single_coeff[4] = {};
     LukisanErrorManager jerr;
     std::memset(&dstinfo, 0, sizeof(dstinfo));
     std::memset(&jerr, 0, sizeof(jerr));
@@ -850,6 +856,25 @@ bool repack_coefficients(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
     jpegli_mem_dest(&dstinfo, const_cast<unsigned char **>(&trial_buf),
                     const_cast<unsigned long *>(&trial_size));
     jpegli_copy_critical_parameters(dinfo, &dstinfo);
+    if (grayscale)
+    {
+        /* Mirror jpegtran's jtransform_adjust_parameters for -grayscale: keep
+         * only component 0 (Y) at 1x1 sampling and preserve its quant table. */
+        const int sv_quant_tbl_no = dstinfo.comp_info[0].quant_tbl_no;
+        dstinfo.input_components = 1;
+        dstinfo.in_color_space = JCS_GRAYSCALE;
+        jpegli_set_colorspace(&dstinfo, JCS_GRAYSCALE);
+        dstinfo.comp_info[0].quant_tbl_no = sv_quant_tbl_no;
+        dstinfo.comp_info[0].h_samp_factor = 1;
+        dstinfo.comp_info[0].v_samp_factor = 1;
+        for (int i = 0; i < NUM_QUANT_TBLS; ++i)
+        {
+            if (i != sv_quant_tbl_no)
+            {
+                dstinfo.quant_tbl_ptrs[i] = nullptr;
+            }
+        }
+    }
     apply_marker_params(&dstinfo, config, smoothing_factor);
     if (markers != nullptr)
     {
@@ -871,7 +896,7 @@ bool repack_coefficients(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
 
     if (backup != nullptr)
     {
-        const int ncomps = dinfo->num_components;
+        const int ncomps = dstinfo.num_components;
         if (ncomps < 1 || ncomps > 4 || backup->planes.size() != static_cast<size_t>(ncomps))
         {
             jpegli_destroy_compress(&dstinfo);
@@ -894,6 +919,11 @@ bool repack_coefficients(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
             }
         }
         coef_arrays = local_coeffs;
+    }
+    else if (grayscale)
+    {
+        single_coeff[0] = coef_arrays[0];
+        coef_arrays = single_coeff;
     }
 
     jpegli_write_coefficients(&dstinfo, coef_arrays);
@@ -946,10 +976,11 @@ void discard_trials(std::vector<TrialResult> &trials)
 bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
                         const lukisan_jpeg_config *config, int smoothing_factor,
                         const MarkerBlob *markers, unsigned char **best_buf,
-                        unsigned long *best_size, lukisan_jpeg_result *err_result)
+                        unsigned long *best_size, lukisan_jpeg_result *err_result,
+                        bool grayscale = false)
 {
-    const int ncomps = dinfo->num_components;
-    const CoeffBackup backup = snapshot_coeffs(dinfo, coef_arrays);
+    const int ncomps = grayscale ? 1 : dinfo->num_components;
+    const CoeffBackup backup = snapshot_coeffs(dinfo, coef_arrays, ncomps);
     std::vector<std::pair<SearchKey, unsigned long>> cache;
     cache.reserve(24);
 
@@ -1009,7 +1040,8 @@ bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
                 const int num_scans = build_mozjpeg_script(ncomps, t.key, scans);
                 restore_coeffs(dinfo, coef_arrays, backup);
                 t.ok = repack_coefficients(dinfo, coef_arrays, config, smoothing_factor, markers,
-                                           scans, num_scans, &t.buf, &t.size, &t.err);
+                                           scans, num_scans, &t.buf, &t.size, &t.err, nullptr,
+                                           grayscale);
             }
             return;
         }
@@ -1027,7 +1059,8 @@ bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
                     jpeg_scan_info scans[LUKISAN_JPEG_MAX_SCANS];
                     const int num_scans = build_mozjpeg_script(ncomps, t.key, scans);
                     t.ok = repack_coefficients(dinfo, nullptr, config, smoothing_factor, markers,
-                                               scans, num_scans, &t.buf, &t.size, &t.err, &backup);
+                                               scans, num_scans, &t.buf, &t.size, &t.err, &backup,
+                                               grayscale);
                 });
             }
             {
@@ -1036,7 +1069,8 @@ bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
                 const int num_scans = build_mozjpeg_script(ncomps, t0.key, scans);
                 restore_coeffs(dinfo, coef_arrays, backup);
                 t0.ok = repack_coefficients(dinfo, coef_arrays, config, smoothing_factor, markers,
-                                            scans, num_scans, &t0.buf, &t0.size, &t0.err);
+                                            scans, num_scans, &t0.buf, &t0.size, &t0.err, nullptr,
+                                            grayscale);
             }
             for (std::thread &worker : workers)
             {
@@ -1710,7 +1744,7 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_encode(const void *pixels,
 extern "C" lukisan_jpeg_result lukisan_jpeg_optimize(const unsigned char *data, size_t size,
                                                      const lukisan_optimize_config *options)
 {
-    const lukisan_optimize_config defaults = {1, 2, nullptr, 0, 1, 0, 1, 1, 1, 1, 0};
+    const lukisan_optimize_config defaults = {1, 2, nullptr, 0, 1, 0, 1, 1, 1, 1, 0, 0};
     if (options == nullptr)
     {
         options = &defaults;
@@ -1753,9 +1787,16 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_optimize(const unsigned char *data, 
         fail(&result, LUKISAN_ERR_BAD_INPUT, "Only YCbCr JPEGs can be optimized");
         return result;
     }
+    const bool grayscale = options->grayscale != 0;
+    if (grayscale && (state.dinfo.comp_info[0].h_samp_factor != state.dinfo.max_h_samp_factor ||
+                      state.dinfo.comp_info[0].v_samp_factor != state.dinfo.max_v_samp_factor))
+    {
+        fail(&result, LUKISAN_ERR_BAD_INPUT, "Cannot convert subsampled luma JPEG to grayscale");
+        return result;
+    }
 
-    MarkerBlob *markers = capture_markers(&state.dinfo, options);
-    if (state.dinfo.marker_list != nullptr && markers == nullptr)
+    MarkerBlob *markers = nullptr;
+    if (!capture_markers(&state.dinfo, options, &markers))
     {
         fail(&result, LUKISAN_ERR_BAD_INPUT, "Out of memory while copying markers");
         return result;
@@ -1778,7 +1819,7 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_optimize(const unsigned char *data, 
     if (options->progressive_search != 0)
     {
         ok = run_mozjpeg_search(&state.dinfo, coef_arrays, &config, 0, markers, &best_buf,
-                                &best_size, &result);
+                                &best_size, &result, grayscale);
     }
     else
     {
@@ -1812,7 +1853,7 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_optimize(const unsigned char *data, 
         }
         ok = repack_coefficients(&state.dinfo, coef_arrays, &config, 0, markers,
                                  num_scans > 0 ? scan_infos : nullptr, num_scans, &best_buf,
-                                 &best_size, &result);
+                                 &best_size, &result, nullptr, grayscale);
     }
     free_markers(markers);
     if (!ok)

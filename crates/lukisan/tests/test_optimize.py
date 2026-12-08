@@ -249,3 +249,68 @@ def test_jpeg_optimize_threads_match_serial() -> None:
     assert auto_zero == serial
     assert auto_none == serial
     assert len(serial) <= len(source)
+
+
+def test_jpeg_grayscale_drops_chroma_and_rgb_icc() -> None:
+    pixels = smooth_rgb_image(49, 35)
+    image = Image.frombytes("RGB", (49, 35), pixels)
+    icc = b"lukisan-test-icc" * 8
+    comment = b"lukisan test comment"
+    exif_obj = Image.Exif()
+    exif_obj[0x010E] = "lukisan"
+    exif = exif_obj.tobytes()
+    for subsampling in (0, 2):
+        source = jpeg_bytes(
+            image,
+            quality=90,
+            subsampling=subsampling,
+            icc_profile=icc,
+            exif=exif,
+            comment=comment,
+        )
+        optimized = lukisan.optimize_jpeg(source, grayscale=True)
+        marker, width, height, components, sampling = frame_info(optimized)
+        assert (width, height, components) == (49, 35, 1)
+        assert sampling == [(1, 1)]
+        assert marker == 0xC2
+
+        segments = list(jpeg_segments(optimized))
+        assert not any(m == 0xE2 and b"ICC_PROFILE\x00" in payload for m, payload in segments)
+        assert any(m == 0xFE and comment in payload for m, payload in segments)
+        assert any(m == 0xE1 and payload.startswith(b"Exif\x00\x00") for m, payload in segments)
+
+        decoded = Image.open(io.BytesIO(optimized))
+        assert decoded.mode == "L"
+        src_luma = Image.open(io.BytesIO(source))
+        src_luma.draft("L", src_luma.size)
+        assert decoded.tobytes() == src_luma.tobytes()
+
+
+def test_jpeg_grayscale_on_already_grayscale_keeps_icc() -> None:
+    image = Image.frombytes("L", (48, 48), bytes((x * 5 + y * 3) % 256 for y in range(48) for x in range(48)))
+    icc = b"lukisan-gray-icc" * 4
+    source = jpeg_bytes(image, quality=88, icc_profile=icc)
+    optimized = lukisan.optimize_jpeg(source, grayscale=True)
+    segments = list(jpeg_segments(optimized))
+    assert any(m == 0xE2 and icc in payload for m, payload in segments)
+    decoded = Image.open(io.BytesIO(optimized))
+    assert decoded.mode == "L"
+    assert decoded.tobytes() == Image.open(io.BytesIO(source)).tobytes()
+
+
+def test_jpeg_grayscale_sequential_and_parallel() -> None:
+    image = Image.frombytes("RGB", (256, 256), smooth_rgb_image(256, 256))
+    source = jpeg_bytes(image, quality=90)
+    seq = lukisan.optimize_jpeg(
+        source,
+        lukisan.JpegOptimizeOptions(grayscale=True, progressive_search=False, progressive_level=0),
+    )
+    marker, _, _, components, sampling = frame_info(seq)
+    assert marker == 0xC0
+    assert components == 1
+    assert sampling == [(1, 1)]
+
+    serial = lukisan.optimize_jpeg(source, grayscale=True, threads=1)
+    parallel = lukisan.optimize_jpeg(source, grayscale=True, threads=2)
+    assert parallel == serial
+    assert frame_info(serial)[3] == 1

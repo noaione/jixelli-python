@@ -20,6 +20,7 @@ const OPTIMIZE_KEYS: &[&str] = &[
     "keep_xmp",
     "keep_comments",
     "threads",
+    "grayscale",
 ];
 
 fn parse_scan_script(value: &Bound<'_, PyAny>) -> PyResult<Vec<Scan>> {
@@ -86,6 +87,9 @@ fn build_config(options_dict: &Bound<'_, PyDict>) -> PyResult<OptimizeConfig> {
     if let Some(value) = options::usize_opt(options_dict, "threads")? {
         config.threads = value;
     }
+    if let Some(value) = options::bool_opt(options_dict, "grayscale")? {
+        config.grayscale = value;
+    }
     Ok(config)
 }
 
@@ -100,10 +104,11 @@ pub(crate) fn optimize_jpeg(
     let config = build_config(options)?;
     let owned = data.as_bytes().to_vec();
     let original = owned.clone();
+    let grayscale = config.grayscale;
     let output = py
         .detach(move || jpegli_bridge::optimize_jpeg(&owned, &config))
         .map_err(|error| map_error(py, error))?;
-    let best = if output.len() < original.len() {
+    let best = if grayscale || output.len() < original.len() {
         output
     } else {
         original

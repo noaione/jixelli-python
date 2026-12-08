@@ -6,6 +6,13 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **JPEG `grayscale`:** `jpegli-bridge`'s `OptimizeConfig` and `lukisan`'s `optimize_jpeg` /
+  `JpegOptimizeOptions` now accept `grayscale` (default `False`), equivalent to
+  `jpegtran -grayscale`: drops chroma losslessly from YCbCr JPEGs while keeping Y at 1x1
+  sampling and drops any RGB ICC profile.
+
 ### Changed
 
 - **PNG:** `lukisan.pillow.encode_png` and `lukisan.gambaran.encode_png` write `P` images

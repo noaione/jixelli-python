@@ -81,11 +81,15 @@ result yields exactly the same pixels.
 | `keep_xmp` | `True` | Copy the XMP payload (APP1 XMP). |
 | `keep_comments` | `True` | Copy the COM comments. |
 | `threads` | none | Worker threads for `progressive_search`; `None` or `0` is auto, `1` is serial. |
+| `grayscale` | `False` | Drop chroma losslessly (`jpegtran -grayscale`), keeping only Y. |
 
 Notes:
 
 - `scan_script` wins over `progressive_search`: a custom script replaces the
   search, because there is nothing left to choose.
+- `grayscale=True` keeps only component 0 (Y) at 1x1 sampling, drops any ICC
+  profile when converting from YCbCr (since a colour profile does not match a
+  single-channel output), and always returns the grayscale rewrite.
 - Grayscale and YCbCr files are supported. CMYK/YCCK, 12-bit and
   arithmetic-coded (SOF9/SOF10) files raise `JpegliError`.
 - Markers are preserved exactly; the JFIF and Adobe markers are not
