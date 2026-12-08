@@ -8,6 +8,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `lukisan.pillow` encoders, including the existing JPEG XL and JPEG ones, keep
+  the image's ICC profile and Exif instead of dropping them.
 - `lukisan.pillow.encode_jpeg` no longer writes CMYK images as negatives.
 
 ### Added

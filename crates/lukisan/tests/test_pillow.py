@@ -9,7 +9,7 @@ import sys
 import pytest
 from conftest import requires_djxl
 from helpers import rgb_image
-from PIL import Image
+from PIL import Image, ImageCms
 
 import lukisan
 import lukisan.pillow as pillow_integration
@@ -142,3 +142,43 @@ def test_pillow_lossless_roundtrip() -> None:
     image = Image.frombytes("RGB", (16, 16), pixels)
     encoded = pillow_integration.encode_jxl(image, lossless=True)
     assert decode_jxl(encoded).tobytes() == pixels
+
+
+def _tagged(mode: str = "RGB") -> tuple[Image.Image, bytes]:
+    profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    exif = Image.Exif()
+    exif[0x010E] = "kept description"
+    image = Image.new(mode, (16, 16))
+    image.info.update(icc_profile=profile, exif=exif.tobytes())
+    return image, profile
+
+
+@pytest.mark.parametrize("output", ["jpeg", "jhm17", "png", "tiff", "webp", "avif", "maroontree"])
+def test_profile_is_carried(output: str) -> None:
+    image, profile = _tagged()
+    assert Image.open(io.BytesIO(lukisan.encode(image, output))).info["icc_profile"] == profile
+    plain = Image.open(io.BytesIO(lukisan.encode(image, output, icc_profile=None)))
+    assert plain.info.get("icc_profile") != profile
+
+
+@pytest.mark.parametrize("output", ["jhm17", "png", "webp", "avif", "maroontree"])
+def test_exif_is_carried(output: str) -> None:
+    image, _ = _tagged()
+    decoded = Image.open(io.BytesIO(lukisan.encode(image, output)))
+    assert decoded.getexif()[0x010E] == "kept description"
+
+
+def test_jxl_carries_profile_and_exif() -> None:
+    image, _ = _tagged()
+    kept = lukisan.encode(image, "jxl")
+    assert b"Exif" in kept
+    assert kept != lukisan.encode(image, "jxl", icc_profile=None)
+
+
+def test_a_profile_for_other_pixels_is_dropped() -> None:
+    # An RGB profile on a gray image, and any profile once a colour is named.
+    gray, _ = _tagged("L")
+    assert "icc_profile" not in Image.open(io.BytesIO(lukisan.encode(gray, "png"))).info
+    image, profile = _tagged()
+    named = Image.open(io.BytesIO(lukisan.encode(image, "png", color="display_p3")))
+    assert named.info.get("icc_profile") != profile

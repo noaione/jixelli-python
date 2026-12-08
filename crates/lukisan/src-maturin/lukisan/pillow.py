@@ -1,7 +1,8 @@
 """Pillow integration for lukisan.
 
 This module derives the pixel format and buffer from a PIL image, so callers
-do not have to describe the layout themselves.
+do not have to describe the layout themselves. The image's ICC profile and Exif
+are carried over; passing `icc_profile` or `exif`, even None, wins.
 
 Pillow and NumPy are imported lazily through get_pillow() and get_numpy(), so
 importing lukisan (or this module) never fails when they are not installed.
@@ -69,6 +70,9 @@ _JHM17_MODES: dict[str, str] = {
     "CMYK": "cmyk",
     "YCbCr": "ycbcr",
 }
+
+# Naming the colour another way means the image's profile must not override it.
+_COLOUR_OPTIONS = ("color", "color_space", "primaries", "transfer_function", "white_point", "gamma", "chromaticities")
 
 _PALETTE_MODES = frozenset({"1", "P", "PA"})
 _COLOUR_MODES = frozenset({"LAB", "HSV", "YCbCr"})
@@ -183,6 +187,22 @@ def _prepare(image: "Image.Image", target: _Target) -> tuple[Any, int, int, str]
     )
 
 
+def _metadata(image: "Image.Image", options: dict[str, Any], layout: str, *, exif: bool = True) -> None:
+    """Adds the image's profile and Exif to the options.
+
+    `layout` names the pixels being written. A profile for another colour space,
+    as left over after converting LAB or a gray image to RGB, is dropped.
+    """
+    space = b"GRAY" if layout.startswith("gray") else b"CMYK" if layout.startswith("cmyk") else b"RGB "
+    profile = image.info.get("icc_profile")
+    # Bytes 16 to 20 of an ICC header name the colour space it describes.
+    if profile and profile[16:20] == space and not any(key in options for key in _COLOUR_OPTIONS):
+        options.setdefault("icc_profile", profile)
+    data = image.info.get("exif")
+    if exif and data:
+        options.setdefault("exif", data.removeprefix(b"Exif\0\0"))
+
+
 def format_from_image(
     image: "Image.Image",
     *,
@@ -226,6 +246,7 @@ def encode_jxl(image: "Image.Image", **options: Any) -> bytes:
     buffer, width, height, pixel_format = _prepare(image, _Target.JXL)
     options = dict(options)
     _resolve_format(options, pixel_format)
+    _metadata(image, options, pixel_format)
     return jxl.encode(buffer, width, height, **options)
 
 
@@ -233,11 +254,13 @@ def encode_jpeg(image: "Image.Image", **options: Any) -> bytes:
     """Encodes a PIL image into JPEG.
 
     Extra keyword arguments are forwarded to lukisan.jpeg.encode. Alpha
-    channels are encoded as an ignored fourth channel.
+    channels are encoded as an ignored fourth channel. Exif is not carried,
+    because jpegli only takes raw APP segments; use encode_jhm17 when it matters.
     """
     buffer, width, height, pixel_format = _prepare(image, _Target.JPEG)
     options = dict(options)
     _resolve_format(options, pixel_format)
+    _metadata(image, options, pixel_format, exif=False)
     return jpeg.encode(buffer, width, height, **options)
 
 
@@ -251,6 +274,7 @@ def encode_jhm17(image: "Image.Image", **options: Any) -> bytes:
     buffer, width, height, pixel_format = _prepare(image, _Target.JHM17)
     options = dict(options)
     _resolve_format(options, pixel_format)
+    _metadata(image, options, pixel_format)
     return jhm17.encode(buffer, width, height, **options)
 
 
@@ -272,26 +296,41 @@ def _array(image: "Image.Image") -> Array:
     return Array.of(samples, mode="CMYK" if image.mode == "CMYK" else None)
 
 
+def _written(array: Array) -> str:
+    """The colour family of what an array holds, as _metadata names it."""
+    return {"L": "gray", "LA": "gray", "F": "gray", "CMYK": "cmyk"}.get(array.mode, "rgb")
+
+
 def encode_png(image: "Image.Image", **options: Any) -> bytes:
-    """Encodes a PIL image into PNG. Metadata is not carried; pass it as options."""
-    return gambaran.encode_png(_array(image), **options)
+    """Encodes a PIL image into PNG."""
+    array = _array(image)
+    _metadata(image, options, _written(array))
+    return gambaran.encode_png(array, **options)
 
 
 def encode_tiff(image: "Image.Image", **options: Any) -> bytes:
-    """Encodes a PIL image into TIFF. Metadata is not carried; pass it as options."""
-    return gambaran.encode_tiff(_array(image), **options)
+    """Encodes a PIL image into TIFF. Exif is not carried."""
+    array = _array(image)
+    _metadata(image, options, _written(array), exif=False)
+    return gambaran.encode_tiff(array, **options)
 
 
 def encode_webp(image: "Image.Image", **options: Any) -> bytes:
-    """Encodes a PIL image into WebP. Metadata is not carried; pass it as options."""
-    return gambaran.encode_webp(_array(image), **options)
+    """Encodes a PIL image into WebP."""
+    array = _array(image)
+    _metadata(image, options, "rgb")
+    return gambaran.encode_webp(array, **options)
 
 
 def encode_libaom(image: "Image.Image", **options: Any) -> bytes:
-    """Encodes a PIL image into AVIF with libaom. Metadata is not carried; pass it as options."""
-    return gambaran.encode_libaom(_array(image), **options)
+    """Encodes a PIL image into AVIF with libaom."""
+    array = _array(image)
+    _metadata(image, options, _written(array))
+    return gambaran.encode_libaom(array, **options)
 
 
 def encode_maroontree(image: "Image.Image", **options: Any) -> bytes:
-    """Encodes a PIL image into AVIF with maroontree. Metadata is not carried; pass it as options."""
-    return gambaran.encode_maroontree(_array(image), **options)
+    """Encodes a PIL image into AVIF with maroontree."""
+    array = _array(image)
+    _metadata(image, options, _written(array))
+    return gambaran.encode_maroontree(array, **options)

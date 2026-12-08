@@ -43,7 +43,7 @@ lukisan.encode(pixels, "jxl", options=lukisan.JxlOptions(lossless=True))
 ```
 
 - gambaran images work the same way and keep their metadata and YUV planes, as
-  described under gambaran integration. Pillow images do not carry metadata.
+  described under gambaran integration. Pillow images keep ICC and Exif too.
 - 16-bit arrays are read as 16-bit; pass `bit_depth=10` or `12` for narrower values.
 - A 4-channel array is read as RGBA; pass `format="cmyk"` (or another layout) to
   say otherwise.
@@ -228,8 +228,16 @@ directly (alpha is dropped), `LA` is converted to `L`, and `I;16`/`F` raise
 
 There is also `encode_png`, `encode_tiff`, `encode_webp`, `encode_libaom` and
 `encode_maroontree`. They derive the layout the same way, take no `format=`, and
-refuse what the format cannot hold, such as CMYK in PNG. No encoder here copies
-the image's ICC profile or Exif; pass `icc_profile=` and `exif=` yourself.
+refuse what the format cannot hold, such as CMYK in PNG.
+
+Every Pillow encoder keeps the image's ICC profile and Exif. Passing
+`icc_profile=` or `exif=`, even `None`, wins.
+
+- A profile that no longer matches the pixels, after a conversion to RGB for
+  example, is dropped, as is the profile when you name a colour option yourself.
+- `encode_jpeg` and `encode_tiff` do not carry Exif.
+- Pixels are not rotated. JPEG XL and AVIF viewers ignore the Exif orientation,
+  so apply `PIL.ImageOps.exif_transpose` first for rotated photos.
 
 ## gambaran integration
 
