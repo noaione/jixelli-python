@@ -239,3 +239,53 @@ def test_real_gambaran_yuv(encode: Any, subsampling: str, depth: int) -> None:
 
 def test_maroontree_av2_takes_yuv() -> None:
     assert b"av02" in gambaran.encode_maroontree(planar(), codec="av2")
+
+
+def webp_planar(**attributes: Any) -> Planar:
+    return planar(**{"chroma_site": (0.5, 0.5), "cicp": (2, 2, 6, False), **attributes})
+
+
+def test_webp_takes_yuv_planes_as_they_are() -> None:
+    data = gambaran.encode_webp(webp_planar(), quality=100)
+    assert Image.open(io.BytesIO(data)).convert("RGB").getpixel((8, 8)) == pytest.approx((243, 69, 128), abs=4)
+
+
+def test_webp_keeps_yuva_alpha() -> None:
+    colour = webp_planar()
+    alpha = memoryview(bytes([77]) * 256).cast("B", [16, 16])
+    source = Planar((*colour.planes, alpha), mode="YUVA", chroma_site=(0.5, 0.5), cicp=(2, 2, 6, False))
+    data = gambaran.encode_webp(source)
+    assert Image.open(io.BytesIO(data)).getchannel("A").getextrema() == (77, 77)
+
+
+@pytest.mark.parametrize(
+    ("attributes", "options"),
+    [
+        ({"subsampling": "4:4:4"}, {}),
+        ({"chroma_site": (0.0, 0.5)}, {}),
+        ({"cicp": (2, 2, 6, True)}, {}),
+        ({"cicp": (2, 2, 1, False)}, {}),
+        ({"cicp": None}, {}),
+        ({"cicp": (9, 16, 6, False)}, {}),
+        ({"bit_depth": 10}, {}),
+        ({}, {"lossless": True}),
+        ({}, {"lossless_level": 6}),
+        ({}, {"sharp_yuv": True}),
+    ],
+)
+def test_webp_refuses_yuv(attributes: dict[str, Any], options: dict[str, Any]) -> None:
+    with pytest.raises(ValueError):
+        gambaran.encode_webp(webp_planar(**attributes), **options)
+
+
+@pytest.mark.parametrize("mode", ["RGB", "RGBA"])
+def test_real_gambaran_lossy_webp(mode: str) -> None:
+    decoder = pytest.importorskip("gambaran")
+    file = io.BytesIO()
+    Image.frombytes("RGB", (16, 16), rgb_image()).convert(mode).save(file, "webp")
+    source = decoder.open(file.getvalue())
+    decoded = decoder.open(gambaran.encode_webp(source, quality=100))
+    assert (decoded.mode, decoded.subsampling) == (source.mode, "4:2:0")
+    for before, after in zip(source.planes, decoded.planes, strict=True):
+        error = [abs(a - b) for a, b in zip(memoryview(before).tobytes(), memoryview(after).tobytes(), strict=True)]
+        assert sum(error) / len(error) < 3

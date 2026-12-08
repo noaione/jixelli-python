@@ -223,6 +223,9 @@ There is `encode_jxl`, `encode_jpeg`, `encode_jhm17`, `encode_maroontree`,
   code their planes without conversion. Depth, subsampling, CICP and range come from the image, so
   `chroma` and `color` cannot be passed. AVIF can only state a left or top-left
   4:2:0 chroma position; centred chroma is written as unknown.
+- `encode_webp` takes `YUV` and `YUVA` only in the layout lossy WebP stores: 8-bit
+  4:2:0, BT.601, limited range, centred chroma, as gambaran reads a lossy WebP of
+  even size. Lossless output needs `image.convert("RGB")`.
 - JPEG drops alpha. `encode_jpeg` and `encode_tiff` do not carry Exif.
 - Wide gamut and HDR colour tags are written where the format can say them, and
   are an error elsewhere unless you pass `icc_profile`.

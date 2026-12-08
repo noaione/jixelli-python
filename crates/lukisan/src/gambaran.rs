@@ -104,33 +104,33 @@ impl Yuv {
             full_range,
         })
     }
+}
 
-    /// Copies Y, U, V and alpha out of `image.planes`; alpha stays empty without one.
-    pub(crate) fn planes<T>(
-        self,
-        image: &Bound<'_, PyAny>,
-        layout: &YuvLayout,
-        copy: fn(&Bound<'_, PyAny>, usize, &str) -> PyResult<Vec<T>>,
-    ) -> PyResult<[Vec<T>; 4]> {
-        let planes: Vec<Bound<'_, PyAny>> = image.getattr("planes")?.extract()?;
-        if planes.len() != 3 + usize::from(layout.alpha) {
-            return Err(PyValueError::new_err("the image has the wrong plane count"));
-        }
-        let (width, height) = (layout.width as usize, layout.height as usize);
-        let luma = width * height;
-        let chroma = match self.chroma {
-            Chroma::S420 => width.div_ceil(2) * height.div_ceil(2),
-            Chroma::S422 => width.div_ceil(2) * height,
-            Chroma::S444 => luma,
-        };
-        let mut copied: [Vec<T>; 4] = Default::default();
-        for ((target, plane), size) in copied
-            .iter_mut()
-            .zip(&planes)
-            .zip([luma, chroma, chroma, luma])
-        {
-            *target = copy(plane, size, "a YUV plane")?;
-        }
-        Ok(copied)
+/// Copies Y, U, V and alpha out of `image.planes`; alpha stays empty without one.
+pub(crate) fn planes<T>(
+    image: &Bound<'_, PyAny>,
+    layout: &YuvLayout,
+    chroma: Chroma,
+    copy: fn(&Bound<'_, PyAny>, usize, &str) -> PyResult<Vec<T>>,
+) -> PyResult<[Vec<T>; 4]> {
+    let planes: Vec<Bound<'_, PyAny>> = image.getattr("planes")?.extract()?;
+    if planes.len() != 3 + usize::from(layout.alpha) {
+        return Err(PyValueError::new_err("the image has the wrong plane count"));
     }
+    let (width, height) = (layout.width as usize, layout.height as usize);
+    let luma = width * height;
+    let chroma = match chroma {
+        Chroma::S420 => width.div_ceil(2) * height.div_ceil(2),
+        Chroma::S422 => width.div_ceil(2) * height,
+        Chroma::S444 => luma,
+    };
+    let mut copied: [Vec<T>; 4] = Default::default();
+    for ((target, plane), size) in copied
+        .iter_mut()
+        .zip(&planes)
+        .zip([luma, chroma, chroma, luma])
+    {
+        *target = copy(plane, size, "a YUV plane")?;
+    }
+    Ok(copied)
 }

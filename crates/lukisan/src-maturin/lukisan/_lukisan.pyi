@@ -89,6 +89,10 @@ def encode_tiff(
     height: int,
     options: dict[str, Any],
 ) -> bytes: ...
+def encode_webp_yuv(
+    image: object,
+    options: dict[str, Any],
+) -> bytes: ...
 def encode_webp(
     data: Any,
     width: int,

@@ -5,8 +5,8 @@ depth, keeps its ICC profile, Exif and colour tag, and borrows the pixels
 without a copy. Extra keyword arguments go to the matching encoder.
 
 Nothing is converted behind your back: a layout an encoder cannot take raises
-ValueError, and `image.convert()` picks the one you want. Only the AVIF
-encoders take YUV. gambaran itself is
+ValueError, and `image.convert()` picks the one you want. Only the AVIF and
+WebP encoders take YUV. gambaran itself is
 never imported here.
 """
 
@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from lukisan import jhm17, jpeg, jxl, libaom, maroontree, png, tiff, webp
-from lukisan._lukisan import encode_libaom_yuv, encode_maroontree_yuv, gambaran_layout
+from lukisan._lukisan import encode_libaom_yuv, encode_maroontree_yuv, encode_webp_yuv, gambaran_layout
 from lukisan._util import INVERT, resolve
 
 __all__ = [
@@ -165,7 +165,7 @@ def _encode_avif(module: Any, encoder: str, image: Any, options: dict[str, Any])
 
 
 def _encode_yuv(encode: Any, options_type: Any, image: Any, options: dict[str, Any]) -> bytes:
-    """Hands the planes of a YUV image to an AVIF encoder as they are."""
+    """Hands the planes of a YUV image to an encoder as they are."""
     _reject_derived(options, "format", "bit_depth", "chroma", "color")
     options.setdefault("icc_profile", image.icc_profile)
     options.setdefault("exif", image.exif and image.exif.removeprefix(b"Exif\0\0"))
@@ -219,7 +219,15 @@ def encode_tiff(image: Any, **options: Any) -> bytes:
 
 
 def encode_webp(image: Any, **options: Any) -> bytes:
-    """Encodes a gambaran image into WebP."""
+    """Encodes a gambaran image into WebP.
+
+    Lossy YUV planes in WebP's own layout (8-bit 4:2:0 BT.601 limited range,
+    centred chroma) are coded as they are.
+    """
+    if _is_yuv(image):
+        options.setdefault("icc_profile", image.icc_profile)
+        _color(options, image, None, (), "webp")
+        return _encode_yuv(encode_webp_yuv, webp.WebpOptions, image, options)
     layout = _read(image)
     _reject_derived(options, "format")
     if layout.depth != 8 or layout.name == "cmyk":

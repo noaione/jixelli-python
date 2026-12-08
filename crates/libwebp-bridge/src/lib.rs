@@ -248,6 +248,65 @@ pub fn encode(
         return Err(failure(&picture.0));
     }
 
+    finish(picture, &settings, metadata)
+}
+
+/// Encodes ready 4:2:0 planes into a lossy WebP file without converting them.
+///
+/// The planes are BT.601 limited range with centred chroma, which is what WebP
+/// stores. libwebp may rewrite the colour of fully transparent pixels in place.
+pub fn encode_yuv420(
+    [y, u, v, alpha]: &mut [Vec<u8>; 4],
+    width: usize,
+    height: usize,
+    config: &Config,
+    metadata: &Metadata,
+) -> Result<Vec<u8>, WebpError> {
+    if width == 0 || height == 0 || width > MAX_DIMENSION || height > MAX_DIMENSION {
+        return Err(WebpError::Invalid("width and height must be in 1..=16383"));
+    }
+    let luma = width * height;
+    let chroma = width.div_ceil(2) * height.div_ceil(2);
+    if y.len() != luma
+        || u.len() != chroma
+        || v.len() != chroma
+        || !(alpha.is_empty() || alpha.len() == luma)
+    {
+        return Err(WebpError::Invalid("a plane does not match the size"));
+    }
+    let settings = config.build()?;
+    if settings.lossless != 0 {
+        return Err(WebpError::Invalid("lossless WebP takes RGB, not planes"));
+    }
+
+    let mut picture = Picture(
+        ffi::WebPPicture::new().map_err(|()| WebpError::Invalid("libwebp version mismatch"))?,
+    );
+    picture.0.use_argb = 0;
+    picture.0.width = width as c_int;
+    picture.0.height = height as c_int;
+    picture.0.y = y.as_mut_ptr();
+    picture.0.u = u.as_mut_ptr();
+    picture.0.v = v.as_mut_ptr();
+    picture.0.y_stride = width as c_int;
+    picture.0.uv_stride = width.div_ceil(2) as c_int;
+    if alpha.is_empty() {
+        picture.0.colorspace = ffi::WebPEncCSP::WEBP_YUV420;
+    } else {
+        picture.0.colorspace = ffi::WebPEncCSP::WEBP_YUV420A;
+        picture.0.a = alpha.as_mut_ptr();
+        picture.0.a_stride = width as c_int;
+    }
+    // The planes stay borrowed until finish has dropped the picture.
+    finish(picture, &settings, metadata)
+}
+
+/// Encodes a filled picture and adds the metadata.
+fn finish(
+    mut picture: Picture,
+    settings: &ffi::WebPConfig,
+    metadata: &Metadata,
+) -> Result<Vec<u8>, WebpError> {
     // SAFETY: WebPMemoryWriterInit initialises every field of the zeroed struct.
     let mut writer = Writer(unsafe {
         let mut writer = std::mem::zeroed();
@@ -257,7 +316,7 @@ pub fn encode(
     picture.0.writer = Some(ffi::WebPMemoryWrite);
     picture.0.custom_ptr = (&raw mut writer.0).cast();
     // SAFETY: config and picture are initialised, and the writer outlives the call.
-    if unsafe { ffi::WebPEncode(&settings, &mut picture.0) } == 0 {
+    if unsafe { ffi::WebPEncode(settings, &mut picture.0) } == 0 {
         return Err(failure(&picture.0));
     }
     // SAFETY: after a successful encode mem points at size written bytes.

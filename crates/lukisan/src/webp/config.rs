@@ -1,5 +1,6 @@
 //! Parsed options for one WebP encode.
 
+use gambaran_dasar::python::YuvLayout;
 use libwebp_bridge::{Config, ImageHint, Layout, MAX_DIMENSION, Metadata, Preset};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -218,6 +219,37 @@ impl WebpSettings {
                 xmp: options::bytes_opt(options_dict, "xmp")?,
             },
         })
+    }
+
+    /// Accepts only the planes lossy WebP stores, since nothing is converted.
+    pub(crate) fn check_planes(&self, layout: &YuvLayout) -> PyResult<()> {
+        let refuse = |why: &str| {
+            Err(PyValueError::new_err(format!(
+                "{why}; call image.convert(\"RGB\") first"
+            )))
+        };
+        if self.config.lossless == Some(true) || self.config.lossless_level.is_some() {
+            return refuse("lossless WebP cannot take YUV planes");
+        }
+        // These tune the RGB to YUV conversion, which does not happen here.
+        if self.config.sharp_yuv.is_some() || self.config.preprocessing.is_some_and(|v| v & 4 != 0)
+        {
+            return Err(PyValueError::new_err(
+                "sharp conversion only applies to RGB input",
+            ));
+        }
+        // A file that states nothing is full range, which WebP cannot say.
+        let bt601_limited = matches!(layout.cicp, Some((_, _, 2 | 5 | 6, false)));
+        if layout.bit_depth != 8
+            || layout.subsampling != "4:2:0"
+            || layout.chroma_site != Some((0.5, 0.5))
+            || !bt601_limited
+        {
+            return refuse(
+                "WebP only takes 8-bit 4:2:0 BT.601 limited range planes with centred chroma",
+            );
+        }
+        Ok(())
     }
 
     /// Validates the geometry and returns the sample count of the buffer.

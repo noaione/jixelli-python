@@ -7,7 +7,7 @@ use pyo3::types::PyBytes;
 
 use crate::buffer;
 use crate::errors;
-use crate::gambaran::Yuv;
+use crate::gambaran::{Yuv, planes};
 use crate::maroontree::config::{MaroontreeSettings, Samples};
 use crate::options;
 
@@ -66,7 +66,7 @@ pub(crate) fn encode_maroontree_yuv(
     settings.check_size(width, height)?;
 
     let output = if settings.wide() {
-        let planes = yuv.planes(image, &layout, buffer::copy_u16)?;
+        let planes = planes(image, &layout, yuv.chroma, buffer::copy_u16)?;
         let limit = (1u32 << settings.bit_depth.bits()) - 1;
         // Samples above the depth would wrap inside the transform.
         if planes.iter().flatten().any(|&v| u32::from(v) > limit) {
@@ -78,7 +78,7 @@ pub(crate) fn encode_maroontree_yuv(
         let encoders = settings.encoders_u16();
         py.detach(|| settings.encode_planes(planes, width, height, encoders))
     } else {
-        let planes = yuv.planes(image, &layout, buffer::copy_u8)?;
+        let planes = planes(image, &layout, yuv.chroma, buffer::copy_u8)?;
         let encoders = MaroontreeSettings::encoders_u8();
         py.detach(|| settings.encode_planes(planes, width, height, encoders))
     };

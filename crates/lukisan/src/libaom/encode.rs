@@ -8,7 +8,7 @@ use pyo3::types::PyBytes;
 
 use crate::buffer;
 use crate::errors;
-use crate::gambaran::Yuv;
+use crate::gambaran::{Yuv, planes};
 use crate::libaom::config::LibaomSettings;
 use crate::options;
 
@@ -69,7 +69,7 @@ pub(crate) fn encode_libaom_yuv(
 
     macro_rules! encode {
         ($copy:path) => {{
-            let [y, u, v, alpha] = yuv.planes(image, &layout, $copy)?;
+            let [y, u, v, alpha] = planes(image, &layout, yuv.chroma, $copy)?;
             let alpha = layout.alpha.then_some(alpha);
             py.detach(|| libaom_bridge::encode_avif_planes(y, u, v, alpha, params))
         }};
