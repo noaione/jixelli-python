@@ -71,6 +71,48 @@ def test_jpeg_never_grows_our_own_output() -> None:
     assert Image.open(io.BytesIO(optimized)).tobytes() == Image.open(io.BytesIO(source)).tobytes()
 
 
+@pytest.mark.parametrize("pixels", [smooth_rgb_image(49, 35), rgb_image(49, 35)])
+def test_jpeg_convert_rgb_to_ycbcr(pixels: bytes) -> None:
+    source = lukisan.encode_jpeg(pixels, 49, 35, quality=100, rgb=True, jfif=False)
+    with pytest.raises(lukisan.JpegliError, match="Only YCbCr"):
+        lukisan.optimize_jpeg(source)
+    converted = lukisan.optimize_jpeg(source, convert_rgb=True, threads=1)
+    assert frame_info(converted)[1:] == (49, 35, 3, [(1, 1)] * 3)
+    reference = Image.open(io.BytesIO(source)).convert("RGB").tobytes()
+    decoded = Image.open(io.BytesIO(converted)).convert("RGB").tobytes()
+    assert lukisan.ssimulacra2(reference, decoded, 49, 35) > 90
+    assert len(lukisan.optimize_jpeg(converted, threads=1)) <= len(converted)
+
+
+def test_jpeg_convert_rgb_preserves_selected_markers() -> None:
+    icc = b"test ICC profile"
+    source = lukisan.encode_jpeg(rgb_image(32, 32), 32, 32, rgb=True, jfif=False, icc_profile=icc)
+    exif = b"Exif\x00\x00test"
+    comment = b"test comment"
+    markers = b"\xff\xe1" + (len(exif) + 2).to_bytes(2, "big") + exif
+    markers += b"\xff\xfe" + (len(comment) + 2).to_bytes(2, "big") + comment
+    source = source[:2] + markers + source[2:]
+    converted = lukisan.optimize_jpeg(source, convert_rgb=True, threads=1)
+    segments = jpeg_segments(converted)
+    assert any(m == 0xE2 and icc in payload for m, payload in segments)
+    assert any(m == 0xE1 and payload == exif for m, payload in segments)
+    assert any(m == 0xFE and payload == comment for m, payload in segments)
+    assert not any(m == 0xEE and payload.startswith(b"Adobe") for m, payload in segments)
+    stripped = lukisan.optimize_jpeg(
+        source, convert_rgb=True, keep_icc=False, keep_exif=False, keep_comments=False, threads=1
+    )
+    assert not any(m in (0xE1, 0xE2, 0xFE) for m, _ in jpeg_segments(stripped))
+
+
+def test_jpeg_convert_rgb_leaves_ycbcr_lossless() -> None:
+    source = lukisan.encode_jpeg(smooth_rgb_image(32, 32), 32, 32, quality=90)
+    result = lukisan.optimize_jpeg(source, convert_rgb=True, threads=1)
+    assert len(result) <= len(source)
+    assert Image.open(io.BytesIO(result)).tobytes() == Image.open(io.BytesIO(source)).tobytes()
+    with pytest.raises(ValueError, match="cannot be combined"):
+        lukisan.optimize_jpeg(source, convert_rgb=True, grayscale=True)
+
+
 def test_jpeg_preserves_markers() -> None:
     pixels = smooth_rgb_image(64, 64)
     image = Image.frombytes("RGB", (64, 64), pixels)

@@ -129,6 +129,7 @@ typedef struct lukisan_optimize_config {
     int keep_comments;    /* copy COM markers */
     int threads;          /* 0 = auto (capped by hardware concurrency), >= 1 caps workers */
     int grayscale;        /* 0/1: drop chroma losslessly (jpegtran -grayscale) */
+    int convert_rgb;      /* 0/1: re-encode RGB JPEGs as YCbCr */
 } lukisan_optimize_config;
 
 typedef struct lukisan_jpeg_result {
@@ -156,7 +157,8 @@ lukisan_jpeg_result lukisan_jpeg_encode(const void *pixels, const lukisan_jpeg_c
 /*
  * Losslessly re-encodes a JPEG: the quantized coefficients and markers are
  * copied, the Huffman tables are optimized and the smallest progressive
- * script found by the scan search is used. Decoded pixels are unchanged.
+ * script found by the scan search is used. With convert_rgb, RGB JPEGs are
+ * decoded and re-encoded as YCbCr; pixels may change and the file may grow.
  */
 lukisan_jpeg_result lukisan_jpeg_optimize(const unsigned char *data, size_t size,
                                           const lukisan_optimize_config *config);

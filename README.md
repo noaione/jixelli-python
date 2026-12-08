@@ -254,7 +254,8 @@ transcoded = lukisan.transcode_jpeg_lossless(jpeg_bytes, jpeg_reconstruction=Tru
   `jpegtran -optimize` equivalent built on the jpegli coefficient transcoder:
   optimized Huffman tables and progressive scan search, with per-category marker
   copying (`keep_icc`, `keep_exif`, `keep_xmp`, `keep_comments`),
-  `restart_interval`, `progressive_level`, and custom `scan_script`.
+  `restart_interval`, `progressive_level`, and custom `scan_script`. Opt in to
+  lossy RGB-to-YCbCr conversion with `convert_rgb=True`.
 - Both take an options object (`PngOptimizeOptions` / `JpegOptimizeOptions`)
   or keyword arguments, like the encoders.
 

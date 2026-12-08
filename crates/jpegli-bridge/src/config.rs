@@ -798,6 +798,9 @@ pub struct OptimizeConfig {
     /// Drop chroma losslessly (`jpegtran -grayscale`), keeping only the Y
     /// component. Drops any RGB ICC profile when converting from YCbCr.
     pub grayscale: bool,
+    /// Re-encode RGB JPEGs as YCbCr at quality 100 and 4:4:4 sampling.
+    /// This changes pixels and may increase the file size.
+    pub convert_rgb: bool,
 }
 
 impl Default for OptimizeConfig {
@@ -814,6 +817,7 @@ impl Default for OptimizeConfig {
             keep_comments: true,
             threads: 0,
             grayscale: false,
+            convert_rgb: false,
         }
     }
 }
@@ -834,15 +838,17 @@ impl OptimizeConfig {
             keep_comments: i32::from(self.keep_comments),
             threads: i32::try_from(self.threads).unwrap_or(i32::MAX),
             grayscale: i32::from(self.grayscale),
+            convert_rgb: i32::from(self.convert_rgb),
         }
     }
 }
 
-/// Losslessly re-encodes a JPEG with the given optimizer settings.
+/// Optimizes a JPEG with the given settings.
 ///
 /// The quantized coefficients are copied, so decoding the result yields the
 /// same pixels; only the Huffman tables, the scan script and the markers of
-/// the output change.
+/// the output change. With `convert_rgb`, RGB JPEGs are decoded and re-encoded
+/// as YCbCr, which changes pixels and may produce a larger file.
 ///
 /// # Errors
 ///

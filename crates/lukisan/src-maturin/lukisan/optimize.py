@@ -1,7 +1,7 @@
-"""Lossless optimization of existing PNG and JPEG files.
+"""Optimization of existing PNG and JPEG files.
 
-Both entry points return the original bytes when the optimizer cannot shrink
-the file, so the result never grows. Decoding it yields the same pixels.
+The default operations preserve pixels and return the original bytes when a
+rewrite would be larger. JPEG RGB conversion and grayscale are opt-in.
 """
 
 from __future__ import annotations
@@ -102,6 +102,8 @@ class JpegOptimizeOptions:
     """Worker threads for progressive_search; None or 0 is auto, 1 is serial."""
     grayscale: bool = False
     """Drop chroma losslessly (jpegtran -grayscale), keeping only Y."""
+    convert_rgb: bool = False
+    """Re-encode RGB JPEGs as YCbCr at quality 100 with 4:4:4 sampling (lossy)."""
 
     def to_native(self) -> dict[str, Any]:
         """Converts the options into the dictionary the native module expects."""
@@ -132,12 +134,14 @@ def optimize_jpeg(
     options: JpegOptimizeOptions | None = None,
     **overrides: Any,
 ) -> bytes:
-    """Optimizes an existing JPEG losslessly.
+    """Optimizes an existing JPEG.
 
     The quantized coefficients are copied, so the decoded pixels do not
     change. Pass either a prebuilt JpegOptimizeOptions or keyword options
     such as progressive_search=False or keep_comments=False. The original
-    bytes come back when the rewrite would be larger.
+    bytes come back when the rewrite would be larger. With convert_rgb=True,
+    RGB JPEGs are instead decoded and re-encoded as YCbCr at quality 100 and
+    4:4:4; pixels may change and the result may grow.
     """
     resolved = resolve(options, overrides, JpegOptimizeOptions, "options")
     return _optimize_jpeg(data, resolved.to_native())

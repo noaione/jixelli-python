@@ -1,4 +1,4 @@
-//! Lossless JPEG optimization.
+//! JPEG optimization.
 
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
@@ -21,6 +21,7 @@ const OPTIMIZE_KEYS: &[&str] = &[
     "keep_comments",
     "threads",
     "grayscale",
+    "convert_rgb",
 ];
 
 fn parse_scan_script(value: &Bound<'_, PyAny>) -> PyResult<Vec<Scan>> {
@@ -90,10 +91,18 @@ fn build_config(options_dict: &Bound<'_, PyDict>) -> PyResult<OptimizeConfig> {
     if let Some(value) = options::bool_opt(options_dict, "grayscale")? {
         config.grayscale = value;
     }
+    if let Some(value) = options::bool_opt(options_dict, "convert_rgb")? {
+        config.convert_rgb = value;
+    }
+    if config.grayscale && config.convert_rgb {
+        return Err(PyValueError::new_err(
+            "options 'grayscale' and 'convert_rgb' cannot be combined",
+        ));
+    }
     Ok(config)
 }
 
-/// Re-encodes an existing JPEG losslessly with optimized tables and scans.
+/// Optimizes an existing JPEG, with optional lossy RGB conversion.
 #[pyfunction]
 #[pyo3(signature = (data, options))]
 pub(crate) fn optimize_jpeg(
@@ -105,10 +114,11 @@ pub(crate) fn optimize_jpeg(
     let owned = data.as_bytes().to_vec();
     let original = owned.clone();
     let grayscale = config.grayscale;
+    let convert_rgb = config.convert_rgb;
     let output = py
         .detach(move || jpegli_bridge::optimize_jpeg(&owned, &config))
         .map_err(|error| map_error(py, error))?;
-    let best = if grayscale || output.len() < original.len() {
+    let best = if grayscale || convert_rgb || output.len() < original.len() {
         output
     } else {
         original

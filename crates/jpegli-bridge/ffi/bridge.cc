@@ -1355,6 +1355,112 @@ bool run_mozjpeg_search(j_decompress_ptr dinfo, jvirt_barray_ptr *coef_arrays,
     return true;
 }
 
+struct RgbConversion {
+    jpeg_decompress_struct src;
+    jpeg_compress_struct dst;
+    LukisanErrorManager error;
+    unsigned char *row;
+    unsigned char *output;
+    unsigned long output_size;
+    bool src_active;
+    bool dst_active;
+};
+
+/* Re-encoding is only used when explicitly requested for an RGB JPEG. */
+lukisan_jpeg_result convert_rgb_jpeg(const unsigned char *data, size_t size,
+                                     j_decompress_ptr original,
+                                     const lukisan_optimize_config *options)
+{
+    lukisan_jpeg_result result = {};
+    auto *state = static_cast<RgbConversion *>(std::calloc(1, sizeof(RgbConversion)));
+    if (state == nullptr)
+    {
+        fail(&result, LUKISAN_ERR_BAD_INPUT, "Out of memory converting RGB JPEG");
+        return result;
+    }
+    state->src.err = jpegli_std_error(&state->error.pub);
+    state->error.pub.error_exit = lukisan_error_exit;
+    state->dst.err = &state->error.pub;
+    if (setjmp(state->error.jump_buffer))
+    {
+        fail(&result, state->error.pub.msg_code, state->error.last_error_msg);
+    }
+    else
+    {
+        state->src_active = true;
+        jpegli_create_decompress(&state->src);
+        jpegli_mem_src(&state->src, data, static_cast<unsigned long>(size));
+        jpegli_read_header(&state->src, TRUE);
+        state->src.out_color_space = JCS_RGB;
+        jpegli_start_decompress(&state->src);
+
+        state->dst_active = true;
+        jpegli_create_compress(&state->dst);
+        jpegli_mem_dest(&state->dst, &state->output, &state->output_size);
+        state->dst.image_width = state->src.output_width;
+        state->dst.image_height = state->src.output_height;
+        state->dst.input_components = 3;
+        state->dst.in_color_space = JCS_RGB;
+        jpegli_set_defaults(&state->dst);
+        state->dst.master->chroma_subsampling_set_by_cli = true;
+        state->dst.master->force_yuv = true;
+        jpegli_set_distance(&state->dst, jpegli_quality_to_distance(100), TRUE);
+        apply_explicit_subsampling(&state->dst, LUKISAN_SS_444, 0.0f);
+        state->dst.density_unit = original->density_unit;
+        state->dst.X_density = original->X_density;
+        state->dst.Y_density = original->Y_density;
+        jpegli_start_compress(&state->dst, TRUE);
+        for (jpeg_saved_marker_ptr marker = original->marker_list; marker != nullptr;
+             marker = marker->next)
+        {
+            if (!keep_marker(marker, options, false) ||
+                (marker->marker == JPEG_APP0 && marker_starts_with(marker, "JFIF\0", 5)) ||
+                (marker->marker == JPEG_APP0 + 14 && marker_starts_with(marker, "Adobe", 5)))
+            {
+                continue;
+            }
+            jpegli_write_marker(&state->dst, marker->marker, marker->data, marker->data_length);
+        }
+        const size_t row_size = static_cast<size_t>(state->src.output_width) * 3;
+        state->row = static_cast<unsigned char *>(std::malloc(row_size));
+        if (state->row == nullptr)
+        {
+            fail(&result, LUKISAN_ERR_BAD_INPUT, "Out of memory converting RGB JPEG");
+        }
+        else
+        {
+            bool complete = true;
+            while (state->src.output_scanline < state->src.output_height)
+            {
+                if (jpegli_read_scanlines(&state->src, &state->row, 1) != 1 ||
+                    jpegli_write_scanlines(&state->dst, &state->row, 1) != 1)
+                {
+                    fail(&result, LUKISAN_ERR_BAD_INPUT, "Failed to convert RGB JPEG scanline");
+                    complete = false;
+                    break;
+                }
+            }
+            if (complete)
+            {
+                jpegli_finish_decompress(&state->src);
+                jpegli_finish_compress(&state->dst);
+                result.success = LUKISAN_SUCCESS;
+                result.data = state->output;
+                result.size = state->output_size;
+                state->output = nullptr;
+            }
+        }
+    }
+    if (state->dst_active)
+        jpegli_destroy_compress(&state->dst);
+    if (state->src_active)
+        jpegli_destroy_decompress(&state->src);
+    std::free(state->row);
+    std::free(state->output);
+    std::free(state);
+    return result;
+}
+
 } // namespace
 
 extern "C" lukisan_jpeg_result lukisan_jpeg_encode(const void *pixels,
@@ -1744,7 +1850,7 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_encode(const void *pixels,
 extern "C" lukisan_jpeg_result lukisan_jpeg_optimize(const unsigned char *data, size_t size,
                                                      const lukisan_optimize_config *options)
 {
-    const lukisan_optimize_config defaults = {1, 2, nullptr, 0, 1, 0, 1, 1, 1, 1, 0, 0};
+    const lukisan_optimize_config defaults = {1, 2, nullptr, 0, 1, 0, 1, 1, 1, 1, 0, 0, 0};
     if (options == nullptr)
     {
         options = &defaults;
@@ -1755,6 +1861,12 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_optimize(const unsigned char *data, 
     result.success = LUKISAN_ERROR;
     result.error_code = 0;
     std::memset(result.error_message, 0, LUKISAN_JPEG_ERR_MSG_LEN);
+
+    if (options->convert_rgb && options->grayscale)
+    {
+        fail(&result, LUKISAN_ERR_BAD_INPUT, "Cannot combine RGB conversion and grayscale");
+        return result;
+    }
 
     if (data == nullptr || size < 4)
     {
@@ -1784,6 +1896,28 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_optimize(const unsigned char *data, 
     }
     if (ncomps == 3 && state.dinfo.jpeg_color_space != JCS_YCbCr)
     {
+        if (state.dinfo.jpeg_color_space == JCS_RGB && options->convert_rgb && !options->grayscale)
+        {
+            lukisan_jpeg_result converted = convert_rgb_jpeg(data, size, &state.dinfo, options);
+            if (!converted.success)
+                return converted;
+            lukisan_optimize_config next = *options;
+            next.convert_rgb = 0;
+            lukisan_jpeg_result optimized =
+                lukisan_jpeg_optimize(converted.data, converted.size, &next);
+            if (!optimized.success)
+            {
+                std::free(converted.data);
+                return optimized;
+            }
+            if (optimized.size < converted.size)
+            {
+                std::free(converted.data);
+                return optimized;
+            }
+            std::free(optimized.data);
+            return converted;
+        }
         fail(&result, LUKISAN_ERR_BAD_INPUT, "Only YCbCr JPEGs can be optimized");
         return result;
     }
@@ -1863,6 +1997,19 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_optimize(const unsigned char *data, 
             std::free(best_buf);
         }
         return result;
+    }
+
+    if (options->convert_rgb && best_size >= size)
+    {
+        std::free(best_buf);
+        best_buf = static_cast<unsigned char *>(std::malloc(size));
+        if (best_buf == nullptr)
+        {
+            fail(&result, LUKISAN_ERR_BAD_INPUT, "Out of memory copying JPEG");
+            return result;
+        }
+        std::memcpy(best_buf, data, size);
+        best_size = static_cast<unsigned long>(size);
     }
 
     result.success = LUKISAN_SUCCESS;

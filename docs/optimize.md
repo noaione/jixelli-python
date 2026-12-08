@@ -1,9 +1,8 @@
 # Optimizing existing files
 
-lukisan is an encoder, but it also ships two lossless optimizers for files you
-already have. Both return `bytes` and never change the decoded pixels, so they
-are safe to run as a post-pass on an archive. Both also return the original
-bytes when the rewrite would be larger.
+lukisan also ships optimizers for files you already have. By default both
+preserve decoded pixels and return the original bytes when the rewrite would
+be larger. The JPEG optimizer also has an opt-in lossy RGB conversion.
 
 ```python
 import lukisan
@@ -82,6 +81,7 @@ result yields exactly the same pixels.
 | `keep_comments` | `True` | Copy the COM comments. |
 | `threads` | none | Worker threads for `progressive_search`; `None` or `0` is auto, `1` is serial. |
 | `grayscale` | `False` | Drop chroma losslessly (`jpegtran -grayscale`), keeping only Y. |
+| `convert_rgb` | `False` | Decode RGB JPEGs and re-encode them as YCbCr at quality 100 and 4:4:4. |
 
 Notes:
 
@@ -90,14 +90,20 @@ Notes:
 - `grayscale=True` keeps only component 0 (Y) at 1x1 sampling, drops any ICC
   profile when converting from YCbCr (since a colour profile does not match a
   single-channel output), and always returns the grayscale rewrite.
-- Grayscale and YCbCr files are supported. CMYK/YCCK, 12-bit and
+- `convert_rgb=True` accepts RGB JPEGs by decoding and re-encoding them. This
+  is lossy and always returns YCbCr even when it is larger than the source.
+  It cannot be combined with `grayscale=True`. Other supported inputs are
+  optimized without conversion.
+- Grayscale and YCbCr files are supported; RGB requires `convert_rgb=True`.
+  CMYK/YCCK, 12-bit and
   arithmetic-coded (SOF9/SOF10) files raise `JpegliError`.
 - Markers are preserved exactly; the JFIF and Adobe markers are not
-  duplicated.
+  duplicated. RGB conversion replaces JFIF and removes the RGB Adobe marker
+  so the result signals YCbCr correctly.
 
 Measured on the test images: a Pillow `quality=90` baseline shrinks by about
 8-14% (more at high quality), while lukisan's own progressive output gains
-0-0.6% at most, which is why the optimizer never makes it bigger.
+0-0.6% at most. The default optimizer never makes it bigger.
 
 ## When to use which
 

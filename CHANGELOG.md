@@ -8,6 +8,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **JPEG `convert_rgb`:** `optimize_jpeg` can opt into lossy RGB JPEG to
+  YCbCr conversion at quality 100 and 4:4:4 before optimizing. The converted
+  result may be larger than the original.
 - **JPEG `grayscale`:** `jpegli-bridge`'s `OptimizeConfig` and `lukisan`'s `optimize_jpeg` /
   `JpegOptimizeOptions` now accept `grayscale` (default `False`), equivalent to
   `jpegtran -grayscale`: drops chroma losslessly from YCbCr JPEGs while keeping Y at 1x1
