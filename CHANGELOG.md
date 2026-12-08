@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Nothing yet!
+
+## [0.0.6] - 2026-12-08
+
 ### Fixed
 
 - `lukisan.pillow` encoders, including the existing JPEG XL and JPEG ones, keep
