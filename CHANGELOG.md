@@ -25,6 +25,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
   as indexed PNG, at the smallest depth that holds the palette, instead of RGB or RGBA.
   `lukisan.gambaran.encode_png` used to refuse them.
 
+### Build
+
+- Re-pin `gambaran-dasar` which should remove the extra dependencies pulled.
+
 ## [0.0.6] - 2026-12-08
 
 ### Fixed
