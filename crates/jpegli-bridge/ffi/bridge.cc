@@ -400,7 +400,7 @@ float distance_to_linear_scale(float distance)
 void apply_custom_quant_table(j_compress_ptr cinfo, int which, const unsigned short *base,
                               float distance)
 {
-    const float scale = distance_to_linear_scale(distance) / 100.0f;
+    const float scale = 0.01f * distance_to_linear_scale(distance);
     unsigned int table[DCTSIZE2];
     for (int k = 0; k < DCTSIZE2; ++k)
     {
