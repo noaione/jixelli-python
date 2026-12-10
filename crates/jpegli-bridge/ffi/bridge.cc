@@ -10,12 +10,17 @@
 #include <thread>
 #include <vector>
 
+#include <hwy/aligned_allocator.h>
+
 #include <jpeglib.h>
 #include <lib/jpegli/decode.h>
 #include <lib/jpegli/encode.h>
 /* Internal header: jpegli-redux allocates the master struct without a
  * constructor, so we initialise the flag ApplyDistanceHeuristics reads. */
+#include <lib/extras/xyb_transform.h>
 #include <lib/jpegli/encode_internal.h>
+
+#include "xyb_icc.h"
 
 #define LUKISAN_SUCCESS 1
 #define LUKISAN_ERROR 0
@@ -409,6 +414,78 @@ void apply_custom_quant_table(j_compress_ptr cinfo, int which, const unsigned sh
     jpegli_add_quant_table(cinfo, which, table, 100, TRUE);
 }
 
+/* sRGB transfer function to linear light, mirrored around zero for out-of-range floats. */
+float srgb_to_linear(float value)
+{
+    const float magnitude = std::fabs(value);
+    const float linear =
+        magnitude <= 0.04045f ? magnitude / 12.92f : std::pow((magnitude + 0.055f) / 1.055f, 2.4f);
+    return std::copysign(linear, value);
+}
+
+/* Linear-light value of every integer sample of the input type. */
+void fill_srgb_lut(std::vector<float> *lut, size_t levels)
+{
+    lut->resize(levels);
+    for (size_t i = 0; i < levels; ++i)
+    {
+        (*lut)[i] = srgb_to_linear(static_cast<float>(i) / static_cast<float>(levels - 1));
+    }
+}
+
+/* Deinterleaves one RGB row of `datatype` samples into three linear-light planes. */
+void load_linear_row(const unsigned char *src, int datatype, size_t width,
+                     const std::vector<float> &lut, float *r, float *g, float *b)
+{
+    for (size_t x = 0; x < width; ++x)
+    {
+        float *const planes[3] = {r, g, b};
+        for (size_t c = 0; c < 3; ++c)
+        {
+            const size_t index = 3 * x + c;
+            if (datatype == LUKISAN_DT_U8)
+            {
+                planes[c][x] = lut[src[index]];
+            }
+            else if (datatype == LUKISAN_DT_U16)
+            {
+                uint16_t sample;
+                std::memcpy(&sample, src + 2 * index, sizeof(sample));
+                planes[c][x] = lut[sample];
+            }
+            else
+            {
+                float sample;
+                std::memcpy(&sample, src + 4 * index, sizeof(sample));
+                planes[c][x] = srgb_to_linear(sample);
+            }
+        }
+    }
+}
+
+/* XYB subsamples the blue plane and keeps X and Y at full size, so the factors
+ * are not the YCbCr ones; same table as cjpegli. AUTO and 444 keep everything 1x1. */
+void apply_xyb_subsampling(j_compress_ptr cinfo, int subsampling)
+{
+    reset_sampling_factors(cinfo);
+    if (subsampling == LUKISAN_SS_440 || subsampling == LUKISAN_SS_422 ||
+        subsampling == LUKISAN_SS_420)
+    {
+        cinfo->comp_info[0].h_samp_factor = 2;
+        cinfo->comp_info[0].v_samp_factor = 2;
+        cinfo->comp_info[1].h_samp_factor = 2;
+        cinfo->comp_info[1].v_samp_factor = 2;
+        cinfo->comp_info[2].h_samp_factor = subsampling == LUKISAN_SS_422 ? 1 : 2;
+        cinfo->comp_info[2].v_samp_factor = subsampling == LUKISAN_SS_440 ? 1 : 2;
+        if (subsampling == LUKISAN_SS_420)
+        {
+            cinfo->comp_info[2].h_samp_factor = 1;
+            cinfo->comp_info[2].v_samp_factor = 1;
+        }
+    }
+    recompute_max_sampling(cinfo);
+}
+
 /*
  * Applies an explicit chroma subsampling choice after jpegli's own distance
  * heuristics have run, so an explicit value always wins. RGB output has no
@@ -498,6 +575,10 @@ void apply_marker_params(j_compress_ptr cinfo, const lukisan_jpeg_config *config
 
 bool write_extra_markers(j_compress_ptr cinfo, const lukisan_jpeg_config *config)
 {
+    if (config->xyb)
+    {
+        jpegli_write_icc_profile(cinfo, kXybIcc, static_cast<unsigned int>(sizeof(kXybIcc)));
+    }
     if (config->icc_len > 0)
     {
         jpegli_write_icc_profile(cinfo, config->icc, static_cast<unsigned int>(config->icc_len));
@@ -1553,6 +1634,22 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_encode(const void *pixels,
             return result;
         }
     }
+    if (config->xyb)
+    {
+        if (config->colorspace != LUKISAN_CS_RGB)
+        {
+            fail(&result, LUKISAN_ERR_BAD_COLORSPACE, "XYB output requires 3 channel RGB input");
+            return result;
+        }
+        if (config->rgb_colorspace || config->std_quant || config->quant_luma != nullptr ||
+            config->icc_len > 0 || config->sharp_yuv)
+        {
+            fail(&result, LUKISAN_ERR_BAD_INPUT,
+                 "XYB cannot be combined with rgb, std_quant, quant tables, sharp_yuv or an ICC "
+                 "profile");
+            return result;
+        }
+    }
     if (config->x_dpi > 65535 || config->y_dpi > 65535)
     {
         fail(&result, LUKISAN_ERR_BAD_DPI, "DPI values cannot exceed 65535");
@@ -1642,6 +1739,30 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_encode(const void *pixels,
         smoothing_factor = 0;
     }
 
+    /* XYB row buffers live here, before setjmp: destructors do not run on longjmp. The
+     * planes are padded to a multiple of the widest SIMD vector (64 floats). */
+    const size_t xyb_rowlen = (static_cast<size_t>(config->width) + 63) / 64 * 64;
+    hwy::AlignedFreeUniquePtr<float[]> xyb_rows;
+    hwy::AlignedFreeUniquePtr<float[]> xyb_absorb;
+    std::vector<float> xyb_lut;
+    if (config->xyb)
+    {
+        xyb_rows = hwy::AllocateAligned<float>(6 * xyb_rowlen);
+        xyb_absorb = hwy::AllocateAligned<float>(12 * 64);
+        if (xyb_rows == nullptr || xyb_absorb == nullptr)
+        {
+            fail(&result, LUKISAN_ERR_BAD_INPUT, "Out of memory for the XYB buffers");
+            return result;
+        }
+        std::memset(xyb_rows.get(), 0, 6 * xyb_rowlen * sizeof(float));
+        std::memset(xyb_absorb.get(), 0, 12 * 64 * sizeof(float));
+        jpegli::ComputePremulAbsorb(255.0f, xyb_absorb.get());
+        if (config->datatype != LUKISAN_DT_F32)
+        {
+            fill_srgb_lut(&xyb_lut, config->datatype == LUKISAN_DT_U8 ? 256 : 65536);
+        }
+    }
+
     /* Everything below must survive longjmp, hence volatile. */
     unsigned char *volatile outbuffer = nullptr;
     unsigned long volatile outsize = 0;
@@ -1678,7 +1799,16 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_encode(const void *pixels,
     cinfo.input_components = components;
     cinfo.in_color_space = colorspace;
 
-    jpegli_set_input_format(&cinfo, to_jpegli_datatype(config->datatype), JPEGLI_NATIVE_ENDIAN);
+    if (config->xyb)
+    {
+        /* The XYB planes are computed here in floats and handed over as such. */
+        jpegli_set_xyb_mode(&cinfo);
+        jpegli_set_input_format(&cinfo, JPEGLI_TYPE_FLOAT, JPEGLI_NATIVE_ENDIAN);
+    }
+    else
+    {
+        jpegli_set_input_format(&cinfo, to_jpegli_datatype(config->datatype), JPEGLI_NATIVE_ENDIAN);
+    }
     if (config->std_quant || config->quant_luma != nullptr)
     {
         /* Custom tables ride on the standard-table path so comp 1 and 2 share
@@ -1739,7 +1869,11 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_encode(const void *pixels,
 
     {
         float correction = config->color_shift_correction;
-        if (!std::isfinite(correction) || correction < 0.0f)
+        if (config->xyb)
+        {
+            correction = 0.0f; /* unused by the XYB quant tables */
+        }
+        else if (!std::isfinite(correction) || correction < 0.0f)
         {
             correction = auto_color_shift_correction(pixels, config, components);
         }
@@ -1753,7 +1887,14 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_encode(const void *pixels,
     const float heuristic_distance = quality > 0 ? jpegli_quality_to_distance(quality) : distance;
     /* Factors must be set before jpegli_set_distance: SetQuantMatrices only
      * applies the 4:2:0 quant rescaling when it already sees 2x2 luma. */
-    apply_explicit_subsampling(&cinfo, config->subsampling, heuristic_distance);
+    if (config->xyb)
+    {
+        apply_xyb_subsampling(&cinfo, config->subsampling);
+    }
+    else
+    {
+        apply_explicit_subsampling(&cinfo, config->subsampling, heuristic_distance);
+    }
 
     if (config->psnr_target > 0.0f)
     {
@@ -1774,7 +1915,14 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_encode(const void *pixels,
     }
 
     /* Again: the quality-100 heuristic may have switched to RGB, which needs 1x1. */
-    apply_explicit_subsampling(&cinfo, config->subsampling, heuristic_distance);
+    if (config->xyb)
+    {
+        apply_xyb_subsampling(&cinfo, config->subsampling);
+    }
+    else
+    {
+        apply_explicit_subsampling(&cinfo, config->subsampling, heuristic_distance);
+    }
 
     if (config->quant_luma != nullptr && config->quant_chroma != nullptr)
     {
@@ -1807,6 +1955,10 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_encode(const void *pixels,
 
     jpegli_set_progressive_level(&cinfo, progressive_level);
     apply_marker_params(&cinfo, config, smoothing_factor);
+    if (config->xyb)
+    {
+        cinfo.write_JFIF_header = FALSE; /* the samples are not YCbCr */
+    }
 
     jpegli_start_compress(&cinfo, TRUE);
 
@@ -1829,7 +1981,40 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_encode(const void *pixels,
                                                 static_cast<size_t>(cinfo.max_v_samp_factor),
                                             1, static_cast<size_t>(DCTSIZE) * MAX_SAMP_FACTOR);
     JSAMPROW row_ptrs[DCTSIZE * MAX_SAMP_FACTOR];
-    while (cinfo.next_scanline < cinfo.image_height)
+    if (config->xyb)
+    {
+        /* sRGB -> linear -> XYB -> [0, 1] floats, one row at a time, as cjpegli does. */
+        float *const plane0 = xyb_rows.get();
+        float *const plane1 = plane0 + xyb_rowlen;
+        float *const plane2 = plane1 + xyb_rowlen;
+        float *const interleaved = plane2 + xyb_rowlen;
+        const size_t width = static_cast<size_t>(config->width);
+        while (cinfo.next_scanline < cinfo.image_height)
+        {
+            load_linear_row(base + static_cast<size_t>(cinfo.next_scanline) * row_bytes,
+                            config->datatype, width, xyb_lut, plane0, plane1, plane2);
+            jpegli::LinearRGBRowToXYB(plane0, plane1, plane2, xyb_absorb.get(), width);
+            jpegli::ScaleXYBRow(plane0, plane1, plane2, width);
+            for (size_t x = 0; x < width; ++x)
+            {
+                interleaved[3 * x + 0] = plane0[x];
+                interleaved[3 * x + 1] = plane1[x];
+                interleaved[3 * x + 2] = plane2[x];
+            }
+            JSAMPROW row[] = {reinterpret_cast<JSAMPROW>(interleaved)};
+            if (jpegli_write_scanlines(&cinfo, row, 1) == 0)
+            {
+                jpegli_destroy_compress(&cinfo);
+                if (outbuffer != nullptr)
+                {
+                    std::free(outbuffer);
+                }
+                fail(&result, LUKISAN_ERR_BAD_INPUT, "jpegli_write_scanlines made no progress");
+                return result;
+            }
+        }
+    }
+    while (!config->xyb && cinfo.next_scanline < cinfo.image_height)
     {
         const size_t y = static_cast<size_t>(cinfo.next_scanline);
         const size_t n = std::min(batch, static_cast<size_t>(cinfo.image_height) - y);
@@ -1950,6 +2135,12 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_optimize(const unsigned char *data, 
     {
         if (state.dinfo.jpeg_color_space == JCS_RGB && options->convert_rgb && !options->grayscale)
         {
+            if (std::search(data, data + size, kXybIcc, kXybIcc + sizeof(kXybIcc)) != data + size)
+            {
+                /* The samples are XYB, not RGB: converting them as RGB would wreck the colours. */
+                fail(&result, LUKISAN_ERR_BAD_INPUT, "XYB JPEGs cannot be converted to YCbCr");
+                return result;
+            }
             lukisan_jpeg_result converted = convert_rgb_jpeg(data, size, &state.dinfo, options);
             if (!converted.success)
                 return converted;

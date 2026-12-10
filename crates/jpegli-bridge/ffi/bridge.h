@@ -117,6 +117,9 @@ typedef struct lukisan_jpeg_config {
      * way the standard tables are. Both or neither; NULL = jpegli's tables. */
     const unsigned short *quant_luma;
     const unsigned short *quant_chroma;
+    /* 0/1: encode in jpegli's XYB colour space (sRGB input only) and embed the
+     * XYB ICC profile, like cjpegli --xyb. */
+    int xyb;
 } lukisan_jpeg_config;
 
 /* Options for lukisan_jpeg_optimize. Zero optimise_huffman/keep_* default to

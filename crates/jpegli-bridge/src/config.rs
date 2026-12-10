@@ -266,6 +266,10 @@ pub struct JpegConfig {
     /// Base quantization tables `(luma, chroma)` in natural order, scaled by the
     /// distance like the standard tables. Not usable with `psnr_target`.
     pub quant_tables: Option<([u16; 64], [u16; 64])>,
+    /// Encode in jpegli's XYB colour space and embed the XYB ICC profile, like
+    /// `cjpegli --xyb`. Needs 3 channel sRGB input. Few decoders understand the
+    /// result: it looks wrong without XYB-aware colour management.
+    pub xyb: bool,
     /// Colour-shift correction factor in 0.0..=1.0. None auto-detects it from
     /// warm yellow pixels, like cjpegli.
     pub color_shift_correction: Option<f32>,
@@ -325,6 +329,7 @@ impl JpegConfig {
             wasserstein_quant: false,
             std_quant: false,
             quant_tables: None,
+            xyb: false,
             color_shift_correction: None,
             cicp_transfer_function: None,
             smoothing_factor: 0,
@@ -493,6 +498,23 @@ impl JpegConfig {
             && (!psnr.is_finite() || psnr <= 0.0)
         {
             return Err(invalid("psnr_target must be finite and greater than zero"));
+        }
+        if self.xyb {
+            if self.color_space != ColorSpace::Rgb {
+                return Err(invalid("xyb needs ColorSpace::Rgb input"));
+            }
+            if self.rgb
+                || self.std_quant
+                || self.quant_tables.is_some()
+                || self.sharp_yuv
+                || self.icc_profile.is_some()
+                || self.cicp_transfer_function.is_some()
+            {
+                return Err(invalid(
+                    "xyb cannot be combined with rgb, std_quant, quant_tables, sharp_yuv, \
+                     icc_profile or cicp_transfer_function",
+                ));
+            }
         }
         if let Some((luma, chroma)) = &self.quant_tables {
             if self.psnr_target.is_some() {
@@ -706,6 +728,7 @@ impl JpegConfig {
                 .quant_tables
                 .as_ref()
                 .map_or(std::ptr::null(), |(_, chroma)| chroma.as_ptr()),
+            xyb: i32::from(self.xyb),
         }
     }
 }

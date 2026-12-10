@@ -214,6 +214,8 @@ fn compile_bridge(
     build
         .cpp(true)
         .file(manifest_dir.join("ffi/bridge.cc"))
+        // Not part of jpegli-static; the XYB encoder path needs its row transform.
+        .file(jpegli_src.join("lib/extras/xyb_transform.cc"))
         .include(manifest_dir.join("ffi"))
         .include(&generated_include)
         .include(jpegli_src)
