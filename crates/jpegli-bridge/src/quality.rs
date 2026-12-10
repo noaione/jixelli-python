@@ -24,6 +24,9 @@ pub struct QualityEstimate {
     pub table: &'static str,
     /// The jpegli butteraugli distance the tables were derived from.
     pub distance: Option<f32>,
+    /// Whether the file is jpegli XYB: the tables match jpegli's XYB tables, or the XYB
+    /// ICC profile is embedded. Such files need colour management to show right.
+    pub xyb: bool,
 }
 
 // ITU-T T.81 zig-zag index -> natural (row-major) index.
@@ -49,6 +52,8 @@ struct Component {
 struct Header {
     tables: [Option<Table>; 4],
     components: Vec<Component>,
+    /// An embedded profile is jpegli's XYB one.
+    xyb_icc: bool,
 }
 
 fn invalid(message: &str) -> JpegError {
@@ -67,6 +72,7 @@ fn parse(data: &[u8]) -> Result<Header, JpegError> {
     let mut header = Header {
         tables: [None; 4],
         components: Vec::new(),
+        xyb_icc: false,
     };
     let mut pos = 2;
     while pos + 4 <= data.len() {
@@ -93,10 +99,19 @@ fn parse(data: &[u8]) -> Result<Header, JpegError> {
             read_tables(segment, &mut header.tables)?;
         } else if is_sof(marker) {
             header.components = read_components(segment)?;
+        } else if marker == 0xE2 && segment.starts_with(b"ICC_PROFILE\0") {
+            header.xyb_icc |= names_xyb_profile(segment);
         }
         pos += 2 + length;
     }
     Ok(header)
+}
+
+/// jpegli's XYB profile describes itself as `XYB_Per`, in UTF-16BE like every `mluc` string.
+/// The profile fits one APP2 chunk, so there is no need to reassemble chunks.
+fn names_xyb_profile(segment: &[u8]) -> bool {
+    const NAME: &[u8] = b"\0X\0Y\0B\0_\0P\0e\0r";
+    segment.windows(NAME.len()).any(|window| window == NAME)
 }
 
 fn read_tables(mut segment: &[u8], tables: &mut [Option<Table>; 4]) -> Result<(), JpegError> {
@@ -155,6 +170,12 @@ fn read_components(segment: &[u8]) -> Result<Vec<Component>, JpegError> {
 /// Only headers are read, so progressive and arithmetic-coded files work too.
 pub fn estimate_quality(data: &[u8]) -> Result<QualityEstimate, JpegError> {
     let header = parse(data)?;
+    let mut estimate = estimate_from_tables(&header)?;
+    estimate.xyb |= header.xyb_icc;
+    Ok(estimate)
+}
+
+fn estimate_from_tables(header: &Header) -> Result<QualityEstimate, JpegError> {
     let first = header
         .components
         .first()
@@ -169,6 +190,7 @@ pub fn estimate_quality(data: &[u8]) -> Result<QualityEstimate, JpegError> {
             quality: Some(100),
             table: "unknown",
             distance: None,
+            xyb: false,
         });
     }
     for preset in quant_presets() {
@@ -177,6 +199,7 @@ pub fn estimate_quality(data: &[u8]) -> Result<QualityEstimate, JpegError> {
                 quality: Some(quality),
                 table: preset.name,
                 distance: None,
+                xyb: false,
             });
         }
     }
@@ -208,7 +231,7 @@ pub fn estimate_quality(data: &[u8]) -> Result<QualityEstimate, JpegError> {
         }
         candidates.push(vec![luma_spec]);
         for specs in candidates {
-            if let Some(estimate) = jpegli_hit(&specs, global_scale) {
+            if let Some(estimate) = jpegli_hit(&specs, global_scale, false) {
                 return Ok(estimate);
             }
         }
@@ -223,7 +246,7 @@ pub fn estimate_quality(data: &[u8]) -> Result<QualityEstimate, JpegError> {
             Spec::new(&luma, &BASE_XYB[..64], false),
             Spec::new(&second, &BASE_XYB[64..128], false),
         ];
-        if let Some(estimate) = jpegli_hit(&specs, GLOBAL_SCALE_XYB) {
+        if let Some(estimate) = jpegli_hit(&specs, GLOBAL_SCALE_XYB, true) {
             return Ok(estimate);
         }
     }
@@ -232,14 +255,16 @@ pub fn estimate_quality(data: &[u8]) -> Result<QualityEstimate, JpegError> {
         quality: Some(guess_quality(&header.tables, &luma)),
         table: "unknown",
         distance: None,
+        xyb: false,
     })
 }
 
-fn jpegli_hit(specs: &[Spec], global_scale: f32) -> Option<QualityEstimate> {
+fn jpegli_hit(specs: &[Spec], global_scale: f32, xyb: bool) -> Option<QualityEstimate> {
     invert(specs, global_scale).map(|distance| QualityEstimate {
         quality: Some(distance_to_quality(distance)),
         table: "jpegli",
         distance: Some(distance as f32),
+        xyb,
     })
 }
 

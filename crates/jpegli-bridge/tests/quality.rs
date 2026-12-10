@@ -128,6 +128,8 @@ fn real_cjpegli_files_are_recognised() {
     for (data, quality, table) in cases {
         let estimate = estimate_quality(data).expect("estimate");
         assert_eq!((estimate.quality, estimate.table), (Some(quality), table));
+        // Only the first fixture is XYB.
+        assert_eq!(estimate.xyb, data == include_bytes!("data/xyb_q75.jpg"));
     }
 }
 

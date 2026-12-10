@@ -208,3 +208,28 @@ fn the_optimizer_will_not_convert_xyb_as_if_it_were_rgb() {
     // Without the conversion it is refused like any other RGB JPEG.
     assert!(optimize_jpeg(&data, &OptimizeConfig::default()).is_err());
 }
+
+#[test]
+fn estimator_flags_xyb_by_tables_and_by_profile() {
+    for fixture in [
+        &include_bytes!("data/xyb_q75.jpg")[..],
+        &include_bytes!("data/xyb_420_q60.jpg")[..],
+        &include_bytes!("data/xyb_d3_p0.jpg")[..],
+    ] {
+        assert!(estimate_quality(fixture).unwrap().xyb);
+    }
+    assert!(
+        !estimate_quality(include_bytes!("data/ycbcr444_q90.jpg"))
+            .unwrap()
+            .xyb
+    );
+
+    // Different tables stop the inversion, but the embedded profile still says XYB.
+    let mut config = xyb_config();
+    config.quality = Some(80);
+    config.wasserstein_quant = true;
+    let data = config.encode_u8(&pixels()).expect("encode").data;
+    let estimate = estimate_quality(&data).unwrap();
+    assert_eq!(estimate.table, "unknown");
+    assert!(estimate.xyb);
+}
