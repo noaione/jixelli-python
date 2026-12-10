@@ -8,11 +8,14 @@ objects mirror cjpegli's flags; None means "let jpegli decide".
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from lukisan._lukisan import encode_jpeg as _encode_jpeg
 from lukisan._util import native, resolve
 from lukisan.enums import ChromaSubsampling, DensityUnit, JpegPixelFormat
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 __all__ = ["JpegOptions", "encode"]
 
@@ -64,6 +67,12 @@ class JpegOptions:
     """Wasserstein optimal-transport quantization."""
     std_quant: bool = False
     """Use the Annex K standard quantization tables."""
+    quant_table: str | tuple[Sequence[int], Sequence[int]] | None = None
+    """Base quantization tables: a preset name or a `(luma, chroma)` pair of 64 natural-order entries.
+
+    They replace jpegli's tables and are scaled by the distance like `std_quant`; not usable with
+    `psnr_target`.
+    """
     color_shift_correction: float | None = None
     """Colour-shift correction factor in 0 to 1; None auto-detects it."""
     smoothing_factor: int = 0

@@ -7,6 +7,7 @@ use pyo3::types::PyDict;
 use jpegli_bridge::{EncodeOutput, JpegConfig, JpegError, Scan, Subsampling};
 
 use crate::jpegli::formats::{JpegFormat, jpeg_format};
+use crate::jpegli::quant_tables;
 use crate::options;
 
 const JPEG_KEYS: &[&str] = &[
@@ -30,6 +31,7 @@ const JPEG_KEYS: &[&str] = &[
     "energy_based_rdoq",
     "wasserstein_quant",
     "std_quant",
+    "quant_table",
     "color_shift_correction",
     "smoothing_factor",
     "cicp_transfer_function",
@@ -50,6 +52,19 @@ pub(crate) const SUBSAMPLING_CHOICES: &[(&str, Subsampling)] = &[
     ("440", Subsampling::S440),
     ("422", Subsampling::S422),
     ("420", Subsampling::S420),
+];
+
+/// Indices into `quant_tables`, in mozjpeg's `quant_tbl_master_idx` order.
+const QUANT_TABLE_CHOICES: &[(&str, usize)] = &[
+    ("annex_k", 0),
+    ("flat", 1),
+    ("ms_ssim", 2),
+    ("imagemagick", 3),
+    ("psnr_hvs", 4),
+    ("klein_silverstein_carney", 5),
+    ("dental_xrays", 6),
+    ("visual_detection_model", 7),
+    ("improved_detection_model", 8),
 ];
 
 const DENSITY_UNIT_CHOICES: &[(&str, u8)] = &[("aspect", 0), ("inch", 1), ("cm", 2)];
@@ -121,6 +136,9 @@ impl JpegSettings {
         if let Some(value) = options::bool_opt(options_dict, "std_quant")? {
             config.std_quant = value;
         }
+        if let Some(value) = options::get(options_dict, "quant_table")? {
+            config.quant_tables = Some(parse_quant_table(&value)?);
+        }
         config.color_shift_correction = options::f32_opt(options_dict, "color_shift_correction")?;
         if let Some(value) = options::u8_opt(options_dict, "smoothing_factor")? {
             config.smoothing_factor = value;
@@ -182,6 +200,28 @@ impl JpegSettings {
 
         Ok(JpegSettings { format, config })
     }
+}
+
+/// Accepts a preset name or a `(luma, chroma)` pair of 64 natural-order entries.
+fn parse_quant_table(value: &Bound<'_, PyAny>) -> PyResult<([u16; 64], [u16; 64])> {
+    if let Ok(name) = value.extract::<String>() {
+        let index = options::choice(&name, "quant_table", QUANT_TABLE_CHOICES)?;
+        return Ok((quant_tables::LUMA[index], quant_tables::CHROMA[index]));
+    }
+    let (luma, chroma) = value.extract::<(Vec<u16>, Vec<u16>)>().map_err(|_| {
+        PyTypeError::new_err(
+            "option 'quant_table' must be a preset name or a (luma, chroma) pair of integer lists",
+        )
+    })?;
+    let to_array = |table: Vec<u16>| {
+        <[u16; 64]>::try_from(table).map_err(|table| {
+            PyValueError::new_err(format!(
+                "option 'quant_table' tables need 64 entries, got {}",
+                table.len()
+            ))
+        })
+    };
+    Ok((to_array(luma)?, to_array(chroma)?))
 }
 
 impl JpegSettings {

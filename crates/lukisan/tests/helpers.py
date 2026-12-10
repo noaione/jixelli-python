@@ -161,6 +161,28 @@ def jpeg_segments(data: bytes) -> list[tuple[int, bytes]]:
     return segments
 
 
+ZIGZAG = [
+    0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20,
+    13, 6, 7, 14, 21, 28, 35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59,
+    52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63,
+]  # fmt: skip
+
+
+def quant_tables(data: bytes) -> dict[int, list[int]]:
+    """Returns the 8-bit DQT tables by id, in natural (row-major) order."""
+    tables: dict[int, list[int]] = {}
+    for marker, payload in jpeg_segments(data):
+        if marker != 0xDB:
+            continue
+        for start in range(0, len(payload), 65):
+            assert payload[start] >> 4 == 0, "expected 8-bit tables"
+            natural = [0] * 64
+            for index, value in enumerate(payload[start + 1 : start + 65]):
+                natural[ZIGZAG[index]] = value
+            tables[payload[start] & 0x0F] = natural
+    return tables
+
+
 def frame_info(data: bytes) -> tuple[int, int, int, int, list[tuple[int, int]]]:
     """Returns (sof_marker, width, height, components, sampling pairs)."""
     for marker, payload in jpeg_segments(data):

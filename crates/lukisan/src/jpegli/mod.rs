@@ -4,6 +4,7 @@ mod config;
 mod encode;
 mod formats;
 mod optimize;
+mod quant_tables;
 
 use pyo3::prelude::*;
 

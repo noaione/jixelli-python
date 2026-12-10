@@ -13,6 +13,7 @@ from helpers import (
     has_marker,
     jpeg_payload,
     jpeg_segments,
+    quant_tables,
     rgb_image,
     smooth_rgb_image,
 )
@@ -152,6 +153,53 @@ def test_std_quant_and_wasserstein() -> None:
     assert data.startswith(b"\xff\xd8")
 
 
+RAMP = list(range(1, 65))
+
+
+def test_quant_table_pair_is_used_in_natural_order() -> None:
+    # quality 50 scales jpegli's tables by exactly 100%, so the bases come out unchanged.
+    data = lukisan.encode_jpeg(rgb_image(), 16, 16, quality=50, quant_table=(RAMP, RAMP[::-1]))
+    tables = quant_tables(data)
+    assert tables[0] == RAMP
+    assert tables[1] == RAMP[::-1]
+    assert Image.open(io.BytesIO(data)).convert("RGB").size == (16, 16)
+
+
+def test_quant_table_preset_names() -> None:
+    flat = quant_tables(lukisan.encode_jpeg(rgb_image(), 16, 16, quality=50, quant_table="flat"))
+    assert flat[0] == [16] * 64
+    magick = quant_tables(lukisan.encode_jpeg(rgb_image(), 16, 16, quality=50, quant_table="ImageMagick"))
+    assert magick[0][:8] == [16, 16, 16, 18, 25, 37, 56, 85]
+    annex = quant_tables(lukisan.encode_jpeg(rgb_image(), 16, 16, quality=50, quant_table="annex_k"))
+    assert annex[0][:4] == [16, 11, 10, 16]
+    assert annex[1][:4] == [17, 18, 24, 47]
+
+
+def test_quant_table_scales_with_quality() -> None:
+    coarse = quant_tables(lukisan.encode_jpeg(rgb_image(), 16, 16, quality=30, quant_table="imagemagick"))
+    fine = quant_tables(lukisan.encode_jpeg(rgb_image(), 16, 16, quality=90, quant_table="imagemagick"))
+    assert all(a >= b for a, b in zip(coarse[0], fine[0], strict=True))
+    assert coarse[0] != fine[0]
+
+
+def test_quant_table_applies_with_target_size() -> None:
+    data = lukisan.encode_jpeg(rgb_image(32, 32), 32, 32, target_size=800, quant_table="imagemagick")
+    assert quant_tables(data)[0] != quant_tables(lukisan.encode_jpeg(rgb_image(32, 32), 32, 32, target_size=800))[0]
+
+
+def test_quant_table_validation() -> None:
+    with pytest.raises(ValueError, match="quant_table"):
+        lukisan.encode_jpeg(rgb_image(), 16, 16, quant_table="nope")
+    with pytest.raises(ValueError, match="64 entries"):
+        lukisan.encode_jpeg(rgb_image(), 16, 16, quant_table=([1] * 63, [1] * 64))
+    with pytest.raises(TypeError, match="quant_table"):
+        lukisan.encode_jpeg(rgb_image(), 16, 16, quant_table=12)
+    with pytest.raises(ValueError, match="greater than zero"):
+        lukisan.encode_jpeg(rgb_image(), 16, 16, quant_table=([0] * 64, [1] * 64))
+    with pytest.raises(ValueError, match="psnr_target"):
+        lukisan.encode_jpeg(rgb_image(), 16, 16, psnr_target=40.0, quant_table="flat")
+
+
 def test_icc_profile_embedded() -> None:
     profile = bytes(range(256)) * 2
     data = lukisan.encode_jpeg(rgb_image(8, 8), 8, 8, quality=90, icc_profile=profile)
@@ -196,9 +244,7 @@ def test_yuv_conflicts_with_rgb() -> None:
 
 def test_420_uses_rescaled_quant_tables() -> None:
     def luma_dqt(subsampling: str) -> bytes:
-        data = lukisan.encode_jpeg(
-            smooth_rgb_image(64, 64), 64, 64, quality=90, chroma_subsampling=subsampling
-        )
+        data = lukisan.encode_jpeg(smooth_rgb_image(64, 64), 64, 64, quality=90, chroma_subsampling=subsampling)
         return next(p for m, p in jpeg_segments(data) if m == 0xDB)
 
     assert luma_dqt("420") != luma_dqt("444")

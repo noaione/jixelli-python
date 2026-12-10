@@ -8,6 +8,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **JPEG `quant_table`:** `encode_jpeg` accepts base quantisation tables, either one of the
+  nine mozjpeg presets by name or a `(luma, chroma)` pair of 64 entries. They replace jpegli's
+  tables and are scaled by the distance the way `std_quant` is. Not usable with `psnr_target`.
 - **JPEG `convert_rgb`:** `optimize_jpeg` can opt into lossy RGB JPEG to
   YCbCr conversion at quality 100 and 4:4:4 before optimizing. The converted
   result may be larger than the original.
