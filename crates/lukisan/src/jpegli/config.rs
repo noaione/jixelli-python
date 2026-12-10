@@ -4,10 +4,9 @@ use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
-use jpegli_bridge::{EncodeOutput, JpegConfig, JpegError, Scan, Subsampling};
+use jpegli_bridge::{EncodeOutput, JpegConfig, JpegError, Scan, Subsampling, quant_presets};
 
 use crate::jpegli::formats::{JpegFormat, jpeg_format};
-use crate::jpegli::quant_tables;
 use crate::options;
 
 const JPEG_KEYS: &[&str] = &[
@@ -52,19 +51,6 @@ pub(crate) const SUBSAMPLING_CHOICES: &[(&str, Subsampling)] = &[
     ("440", Subsampling::S440),
     ("422", Subsampling::S422),
     ("420", Subsampling::S420),
-];
-
-/// Indices into `quant_tables`, in mozjpeg's `quant_tbl_master_idx` order.
-const QUANT_TABLE_CHOICES: &[(&str, usize)] = &[
-    ("annex_k", 0),
-    ("flat", 1),
-    ("ms_ssim", 2),
-    ("imagemagick", 3),
-    ("psnr_hvs", 4),
-    ("klein_silverstein_carney", 5),
-    ("dental_xrays", 6),
-    ("visual_detection_model", 7),
-    ("improved_detection_model", 8),
 ];
 
 const DENSITY_UNIT_CHOICES: &[(&str, u8)] = &[("aspect", 0), ("inch", 1), ("cm", 2)];
@@ -205,8 +191,11 @@ impl JpegSettings {
 /// Accepts a preset name or a `(luma, chroma)` pair of 64 natural-order entries.
 fn parse_quant_table(value: &Bound<'_, PyAny>) -> PyResult<([u16; 64], [u16; 64])> {
     if let Ok(name) = value.extract::<String>() {
-        let index = options::choice(&name, "quant_table", QUANT_TABLE_CHOICES)?;
-        return Ok((quant_tables::LUMA[index], quant_tables::CHROMA[index]));
+        let choices: Vec<_> = quant_presets()
+            .map(|preset| (preset.name, preset))
+            .collect();
+        let preset = options::choice(&name, "quant_table", &choices)?;
+        return Ok((*preset.luma, *preset.chroma));
     }
     let (luma, chroma) = value.extract::<(Vec<u16>, Vec<u16>)>().map_err(|_| {
         PyTypeError::new_err(

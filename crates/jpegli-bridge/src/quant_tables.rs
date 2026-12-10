@@ -2,7 +2,46 @@
 //! Generated from the `std_luminance_quant_tbl` and `std_chrominance_quant_tbl` arrays; the index
 //! is mozjpeg's `quant_tbl_master_idx`.
 
-pub(crate) const LUMA: [[u16; 64]; 9] = [
+/// A named base table pair from mozjpeg, in natural (row-major) order.
+#[derive(Debug, Clone, Copy)]
+pub struct QuantPreset {
+    /// Preset name, as accepted by `quant_preset`.
+    pub name: &'static str,
+    /// Luma base table.
+    pub luma: &'static [u16; 64],
+    /// Chroma base table.
+    pub chroma: &'static [u16; 64],
+}
+
+/// Preset names in mozjpeg's `quant_tbl_master_idx` order.
+const NAMES: [&str; 9] = [
+    "annex_k",
+    "flat",
+    "ms_ssim",
+    "imagemagick",
+    "psnr_hvs",
+    "klein_silverstein_carney",
+    "dental_xrays",
+    "visual_detection_model",
+    "improved_detection_model",
+];
+
+/// Every preset, in mozjpeg's index order.
+pub fn quant_presets() -> impl Iterator<Item = QuantPreset> {
+    NAMES.iter().enumerate().map(|(index, &name)| QuantPreset {
+        name,
+        luma: &LUMA[index],
+        chroma: &CHROMA[index],
+    })
+}
+
+/// Looks a preset up by name; `-` and spaces count as `_`, case is ignored.
+pub fn quant_preset(name: &str) -> Option<QuantPreset> {
+    let wanted = name.trim().to_ascii_lowercase().replace(['-', ' '], "_");
+    quant_presets().find(|preset| preset.name == wanted)
+}
+
+const LUMA: [[u16; 64]; 9] = [
     [
         16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55, 14, 13, 16, 24, 40, 57, 69,
         56, 14, 17, 22, 29, 51, 87, 80, 62, 18, 22, 37, 56, 68, 109, 103, 77, 24, 35, 55, 64, 81,

@@ -20,12 +20,14 @@
 mod config;
 mod error;
 mod ffi;
+mod quant_tables;
 
 pub use config::{
     ColorSpace, DataType, EncodeOutput, JpegConfig, OptimizeConfig, Scan, Subsampling,
     optimize_jpeg, quality_to_distance,
 };
 pub use error::JpegError;
+pub use quant_tables::{QuantPreset, quant_preset, quant_presets};
 
 /// Version information for the compiled jpegli library.
 #[derive(Debug, Clone, Copy)]
