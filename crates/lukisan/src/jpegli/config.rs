@@ -4,9 +4,10 @@ use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
-use jpegli_bridge::{EncodeOutput, JpegConfig, JpegError, Scan, Subsampling, quant_presets};
+use jpegli_bridge::{EncodeOutput, JpegConfig, JpegError, Subsampling, quant_presets};
 
 use crate::jpegli::formats::{JpegFormat, jpeg_format};
+use crate::jpegli::parse_scan_script;
 use crate::options;
 
 const JPEG_KEYS: &[&str] = &[
@@ -145,23 +146,7 @@ impl JpegSettings {
         config.app_markers = options::bytes_opt(options_dict, "app_markers")?;
 
         if let Some(value) = options::get(options_dict, "scan_script")? {
-            let parsed = value
-                .extract::<Vec<(Vec<u8>, u8, u8, u8, u8)>>()
-                .map_err(|_| {
-                    PyTypeError::new_err(
-                        "option 'scan_script' must be a list of (components, ss, se, ah, al) tuples",
-                    )
-                })?;
-            config.scan_script = Some(
-                parsed
-                    .into_iter()
-                    .map(|(components, ss, se, ah, al)| Scan {
-                        components,
-                        spectral: (ss, se),
-                        approximation: (ah, al),
-                    })
-                    .collect(),
-            );
+            config.scan_script = Some(parse_scan_script(&value)?);
         }
 
         if let Some(value) = options::bool_opt(options_dict, "progressive_search")? {

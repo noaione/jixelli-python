@@ -756,7 +756,7 @@ fn optional_slice(value: &Option<Vec<u8>>) -> (*const u8, usize) {
 
 /// Validates the concatenated APPn segment blob the same way the bridge does.
 /// Validates a custom progressive script before it reaches the bridge.
-fn validate_scan_script(script: &[Scan], channels: usize) -> Result<(), JpegError> {
+pub fn validate_scan_script(script: &[Scan], channels: usize) -> Result<(), JpegError> {
     if script.is_empty() || script.len() > 128 {
         return Err(invalid("scan_script must hold between 1 and 128 scans"));
     }

@@ -26,7 +26,7 @@ mod quant_tables;
 
 pub use config::{
     ColorSpace, DataType, EncodeOutput, JpegConfig, OptimizeConfig, Scan, Subsampling,
-    optimize_jpeg, quality_to_distance,
+    optimize_jpeg, quality_to_distance, validate_scan_script,
 };
 pub use error::JpegError;
 pub use quality::{QualityEstimate, estimate_quality};

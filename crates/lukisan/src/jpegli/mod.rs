@@ -5,7 +5,28 @@ mod encode;
 mod formats;
 mod optimize;
 
+use jpegli_bridge::Scan;
+use pyo3::exceptions::PyTypeError;
 use pyo3::prelude::*;
+
+/// Parses a Python list/tuple of `(components, ss, se, ah, al)` scan entries.
+pub(crate) fn parse_scan_script(value: &Bound<'_, PyAny>) -> PyResult<Vec<Scan>> {
+    let parsed = value
+        .extract::<Vec<(Vec<u8>, u8, u8, u8, u8)>>()
+        .map_err(|_| {
+            PyTypeError::new_err(
+                "option 'scan_script' must be a list of (components, ss, se, ah, al) tuples",
+            )
+        })?;
+    Ok(parsed
+        .into_iter()
+        .map(|(components, ss, se, ah, al)| Scan {
+            components,
+            spectral: (ss, se),
+            approximation: (ah, al),
+        })
+        .collect())
+}
 
 /// Returns (jpegli version, libjpeg ABI version, git sha) of the JPEG encoder.
 #[pyfunction]

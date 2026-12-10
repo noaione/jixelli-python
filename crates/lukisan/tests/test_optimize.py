@@ -363,3 +363,15 @@ def test_jpeg_convert_rgb_honours_sequential_layout() -> None:
     seq = lukisan.optimize_jpeg(rgb_jpeg, convert_rgb=True, progressive_search=False, progressive_level=0)
     marker, *_ = frame_info(seq)
     assert marker == 0xC0
+
+
+def test_jpeg_optimize_validates_scan_script() -> None:
+    source = jpeg_bytes(Image.frombytes("RGB", (32, 32), smooth_rgb_image(32, 32)), quality=90)
+    with pytest.raises(ValueError, match="1 and 128"):
+        lukisan.optimize_jpeg(source, scan_script=())
+    with pytest.raises(ValueError, match="spectral"):
+        lukisan.optimize_jpeg(source, scan_script=(((0,), 10, 5, 0, 0),))
+    with pytest.raises(ValueError, match="ascend"):
+        lukisan.optimize_jpeg(source, scan_script=(((1, 0), 0, 0, 0, 0),))
+    with pytest.raises(ValueError, match="component"):
+        lukisan.optimize_jpeg(source, grayscale=True, scan_script=(((0, 1, 2), 0, 63, 0, 0),))

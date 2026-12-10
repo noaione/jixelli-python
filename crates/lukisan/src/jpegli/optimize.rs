@@ -1,12 +1,13 @@
 //! JPEG optimization.
 
-use pyo3::exceptions::{PyTypeError, PyValueError};
+use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict};
 
-use jpegli_bridge::{OptimizeConfig, Scan};
+use jpegli_bridge::{OptimizeConfig, validate_scan_script};
 
 use crate::jpegli::encode::map_error;
+use crate::jpegli::parse_scan_script;
 use crate::options;
 
 const OPTIMIZE_KEYS: &[&str] = &[
@@ -23,29 +24,6 @@ const OPTIMIZE_KEYS: &[&str] = &[
     "grayscale",
     "convert_rgb",
 ];
-
-fn parse_scan_script(value: &Bound<'_, PyAny>) -> PyResult<Vec<Scan>> {
-    let parsed = value
-        .extract::<Vec<(Vec<u8>, u8, u8, u8, u8)>>()
-        .map_err(|_| {
-            PyTypeError::new_err(
-                "option 'scan_script' must be a list of (components, ss, se, ah, al) tuples",
-            )
-        })?;
-    if parsed.is_empty() {
-        return Err(PyValueError::new_err(
-            "option 'scan_script' must not be empty",
-        ));
-    }
-    Ok(parsed
-        .into_iter()
-        .map(|(components, ss, se, ah, al)| Scan {
-            components,
-            spectral: (ss, se),
-            approximation: (ah, al),
-        })
-        .collect())
-}
 
 fn build_config(options_dict: &Bound<'_, PyDict>) -> PyResult<OptimizeConfig> {
     options::check_unknown(options_dict, OPTIMIZE_KEYS, "jpeg optimizer")?;
@@ -98,6 +76,11 @@ fn build_config(options_dict: &Bound<'_, PyDict>) -> PyResult<OptimizeConfig> {
         return Err(PyValueError::new_err(
             "options 'grayscale' and 'convert_rgb' cannot be combined",
         ));
+    }
+    if let Some(scans) = &config.scans {
+        let channels = if config.grayscale { 1 } else { 3 };
+        validate_scan_script(scans, channels)
+            .map_err(|error| PyValueError::new_err(error.to_string()))?;
     }
     Ok(config)
 }
