@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Nothing yet!
+
+## [0.0.7] - 2026-12-10
+
 ### Added
 
 - **JPEG `xyb`:** `encode_jpeg(..., xyb=True)` writes jpegli's XYB colour space and embeds the
