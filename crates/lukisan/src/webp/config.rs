@@ -262,6 +262,9 @@ impl WebpSettings {
                 "image dimensions must not exceed {MAX_DIMENSION}"
             )));
         }
-        Ok(width * height * self.layout.channels())
+        width
+            .checked_mul(height)
+            .and_then(|pixels| pixels.checked_mul(self.layout.channels()))
+            .ok_or_else(|| PyValueError::new_err("width * height * channels overflows"))
     }
 }
