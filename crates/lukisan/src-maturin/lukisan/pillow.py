@@ -196,7 +196,12 @@ def _metadata(image: "Image.Image", options: dict[str, Any], layout: str, *, exi
     space = b"GRAY" if layout.startswith("gray") else b"CMYK" if layout.startswith("cmyk") else b"RGB "
     profile = image.info.get("icc_profile")
     # Bytes 16 to 20 of an ICC header name the colour space it describes.
-    if profile and profile[16:20] == space and not any(key in options for key in _COLOUR_OPTIONS):
+    if (
+        profile
+        and profile[16:20] == space
+        and not options.get("xyb")
+        and not any(key in options for key in _COLOUR_OPTIONS)
+    ):
         options.setdefault("icc_profile", profile)
     data = image.info.get("exif")
     if exif and data:

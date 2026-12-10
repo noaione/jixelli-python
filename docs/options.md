@@ -324,7 +324,7 @@ the output colour space to RGB at distance 0.01 or lower.
 | `sharp_yuv` | bool | `False` | linear-light downsampling for 4:2:0 |
 | `wasserstein_quant` | bool | `False` | Wasserstein optimal-transport quantisation |
 | `std_quant` | bool | `False` | Annex K standard quantisation tables |
-| `quant_table` | str or pair | jpegli tables | base quantisation tables: a preset (`annex_k`, `flat`, `ms_ssim`, `imagemagick`, `psnr_hvs`, `klein_silverstein_carney`, `dental_xrays`, `visual_detection_model`, `improved_detection_model`) or a `(luma, chroma)` pair of 64 positive integers in row-major order; scaled by the distance like `std_quant`, so quality 50 uses them unchanged; cannot be combined with `psnr_target` |
+| `quant_table` | str or pair | jpegli tables | base quantisation tables: a preset (`annex_k`, `flat`, `ms_ssim`, `imagemagick`, `psnr_hvs`, `klein_silverstein_carney`, `dental_xrays`, `visual_detection_model`, `improved_detection_model`) or a `(luma, chroma)` pair of 64 positive integers in row-major order; scaled by the distance like `std_quant`, so quality 50 uses them unchanged; cannot be combined with `std_quant`, `wasserstein_quant` or `psnr_target` |
 | `color_shift_correction` | float | auto | 0.0..=1.0; when unset a warm-pixel heuristic chooses it |
 | `smoothing_factor` | int | `0` | libjpeg smoothing, 0..=100 |
 

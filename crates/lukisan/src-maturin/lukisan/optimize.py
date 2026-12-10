@@ -7,11 +7,14 @@ rewrite would be larger. JPEG RGB conversion and grayscale are opt-in.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from lukisan._lukisan import optimize_jpeg as _optimize_jpeg
 from lukisan._lukisan import optimize_png as _optimize_png
 from lukisan._util import native, resolve
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 __all__ = ["JpegOptimizeOptions", "PngOptimizeOptions", "optimize_jpeg", "optimize_png"]
 
@@ -84,7 +87,7 @@ class JpegOptimizeOptions:
     progressive_level: int = 2
     """Progressive level used when the search is disabled: 0 sequential, 1 or 2
     progressive."""
-    scan_script: tuple[tuple[bytes, int, int, int, int], ...] | None = None
+    scan_script: Sequence[tuple[Sequence[int], int, int, int, int]] | None = None
     """Custom (components, ss, se, ah, al) scan list; disables the search."""
     optimize_huffman: bool = True
     """Rewrite the Huffman tables."""

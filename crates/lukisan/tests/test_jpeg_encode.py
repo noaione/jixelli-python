@@ -199,6 +199,16 @@ def test_quant_table_validation() -> None:
         lukisan.encode_jpeg(rgb_image(), 16, 16, quant_table=([0] * 64, [1] * 64))
     with pytest.raises(ValueError, match="psnr_target"):
         lukisan.encode_jpeg(rgb_image(), 16, 16, psnr_target=40.0, quant_table="flat")
+    with pytest.raises(ValueError, match="std_quant"):
+        lukisan.encode_jpeg(rgb_image(), 16, 16, std_quant=True, quant_table="flat")
+    with pytest.raises(ValueError, match="wasserstein_quant"):
+        lukisan.encode_jpeg(rgb_image(), 16, 16, wasserstein_quant=True, quant_table="flat")
+
+
+def test_estimate_jpeg_quality_matches_preset_at_100() -> None:
+    data = lukisan.encode_jpeg(rgb_image(), 16, 16, quality=100, quant_table="imagemagick")
+    estimate = lukisan.estimate_jpeg_quality(data)
+    assert (estimate.quality, estimate.table, estimate.distance) == (100, "imagemagick", None)
 
 
 @pytest.mark.parametrize("quality", [1, 20, 50, 85, 99])

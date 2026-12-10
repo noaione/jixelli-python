@@ -201,3 +201,10 @@ def test_a_profile_for_other_pixels_is_dropped() -> None:
     image, profile = _tagged()
     named = Image.open(io.BytesIO(lukisan.encode(image, "png", color="display_p3")))
     assert named.info.get("icc_profile") != profile
+
+
+def test_pillow_xyb_drops_source_icc_and_embeds_xyb_profile() -> None:
+    image, _ = _tagged()
+    data = pillow_integration.encode_jpeg(image, quality=80, xyb=True)
+    estimate = lukisan.estimate_jpeg_quality(data)
+    assert (estimate.quality, estimate.table, estimate.xyb) == (80, "jpegli", True)

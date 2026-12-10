@@ -11,6 +11,7 @@ import pytest
 from helpers import rgb_image
 from PIL import Image
 
+import lukisan
 from lukisan import gambaran
 
 EXIF = b"MM\0*\0\0\0\x08\0\0"
@@ -304,3 +305,10 @@ def test_png_keeps_a_palette_image_indexed(channels: int) -> None:
     expected = [tuple(colours[at : at + channels]) for at in range(0, len(colours), channels)]
     decoded = Image.open(io.BytesIO(data)).convert("RGBA" if channels == 4 else "RGB")
     assert [decoded.getpixel((x, 0)) for x in range(3)] == expected
+
+
+def test_jpeg_xyb_ignores_source_icc() -> None:
+    image = Picture(rgb_image(), icc_profile=b"source-rgb-profile")
+    data = gambaran.encode_jpeg(image, quality=80, xyb=True)
+    estimate = lukisan.estimate_jpeg_quality(data)
+    assert (estimate.quality, estimate.table, estimate.xyb) == (80, "jpegli", True)

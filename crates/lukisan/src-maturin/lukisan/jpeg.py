@@ -72,7 +72,7 @@ class JpegOptions:
     """Base quantization tables: a preset name or a `(luma, chroma)` pair of 64 natural-order entries.
 
     They replace jpegli's tables and are scaled by the distance like `std_quant`; not usable with
-    `psnr_target`.
+    `std_quant`, `wasserstein_quant` or `psnr_target`.
     """
     xyb: bool = False
     """Encode in jpegli's XYB colour space, like `cjpegli --xyb`.

@@ -134,7 +134,8 @@ def encode_jpeg(image: Any, **options: Any) -> bytes:
     pixel_format = formats.get((layout.name, layout.depth))
     if pixel_format is None:
         raise _refuse(layout, "jpeg")
-    _metadata(options, layout, exif=False)
+    if not options.get("xyb"):
+        _metadata(options, layout, exif=False)
     _color(options, image, None, (), "jpeg")
     data = image
     if pixel_format == "cmyk":

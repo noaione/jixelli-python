@@ -356,3 +356,10 @@ def test_jpeg_grayscale_sequential_and_parallel() -> None:
     parallel = lukisan.optimize_jpeg(source, grayscale=True, threads=2)
     assert parallel == serial
     assert frame_info(serial)[3] == 1
+
+
+def test_jpeg_convert_rgb_honours_sequential_layout() -> None:
+    rgb_jpeg = lukisan.encode_jpeg(smooth_rgb_image(32, 32), 32, 32, quality=100, yuv=False)
+    seq = lukisan.optimize_jpeg(rgb_jpeg, convert_rgb=True, progressive_search=False, progressive_level=0)
+    marker, *_ = frame_info(seq)
+    assert marker == 0xC0
