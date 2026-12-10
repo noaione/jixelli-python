@@ -498,12 +498,9 @@ impl JpegConfig {
             if self.psnr_target.is_some() {
                 return Err(invalid("quant_tables cannot be combined with psnr_target"));
             }
-            if luma
-                .iter()
-                .chain(chroma)
-                .any(|&value| !(1..=255).contains(&value))
-            {
-                return Err(invalid("quant_tables entries must be in 1..=255"));
+            // Base entries may exceed 255: they are scaled and clamped afterwards.
+            if luma.iter().chain(chroma).any(|&value| value == 0) {
+                return Err(invalid("quant_tables entries must be greater than zero"));
             }
         }
         if self.progressive_level > 2 {
