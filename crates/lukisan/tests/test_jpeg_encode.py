@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+from pathlib import Path
 
 import pytest
 from helpers import (
@@ -232,6 +233,14 @@ def test_icc_profile_embedded() -> None:
     assert b"ICC_PROFILE" in data
 
 
+def _frame_components(data: bytes) -> list[tuple[int, int, int]]:
+    """(id, h, v) of every frame component."""
+    for marker, payload in jpeg_segments(data):
+        if marker in (0xC0, 0xC1, 0xC2):
+            return [(payload[6 + 3 * i], payload[7 + 3 * i] >> 4, payload[7 + 3 * i] & 15) for i in range(payload[5])]
+    raise AssertionError("no SOF marker")
+
+
 def _component_ids(data: bytes) -> list[int]:
     for marker, payload in jpeg_segments(data):
         if marker in (0xC0, 0xC1, 0xC2):
@@ -274,3 +283,55 @@ def test_420_uses_rescaled_quant_tables() -> None:
         return next(p for m, p in jpeg_segments(data) if m == 0xDB)
 
     assert luma_dqt("420") != luma_dqt("444")
+
+
+XYB_FIXTURE = Path(__file__).parents[2] / "jpegli-bridge" / "tests" / "data" / "xyb_q75.jpg"
+
+
+def _xyb_source() -> bytes:
+    """The 24x24 image the cjpegli fixture was made from."""
+    return bytes(
+        channel
+        for y in range(24)
+        for x in range(24)
+        for channel in ((x * 10 + y * 3) % 256, (y * 10 + x * 2) % 256, (x * y) % 256)
+    )
+
+
+@pytest.mark.skipif(not XYB_FIXTURE.exists(), reason="bridge fixtures are not next to the tests")
+def test_xyb_matches_cjpegli_byte_for_byte() -> None:
+    assert lukisan.encode_jpeg(_xyb_source(), 24, 24, quality=75, xyb=True) == XYB_FIXTURE.read_bytes()
+
+
+def test_xyb_file_structure() -> None:
+    data = lukisan.encode_jpeg(rgb_image(), 16, 16, quality=80, xyb=True)
+    assert not has_marker(data, 0xE0)
+    assert b"ICC_PROFILE" in data
+    assert [component[0] for component in _frame_components(data)] == [ord("R"), ord("G"), ord("B")]
+    estimate = lukisan.estimate_jpeg_quality(data)
+    assert (estimate.quality, estimate.table) == (80, "jpegli")
+
+
+def test_xyb_subsamples_the_blue_plane() -> None:
+    data = lukisan.encode_jpeg(rgb_image(), 16, 16, quality=60, xyb=True, chroma_subsampling="420")
+    assert [component[1:] for component in _frame_components(data)] == [(2, 2), (2, 2), (1, 1)]
+
+
+@pytest.mark.parametrize(
+    "conflict",
+    [{"rgb": True}, {"std_quant": True}, {"sharp_yuv": True}, {"quant_table": "flat"}, {"icc_profile": b"x" * 128}],
+)
+def test_xyb_rejects_incompatible_options(conflict: dict) -> None:
+    with pytest.raises(ValueError, match="xyb"):
+        lukisan.encode_jpeg(rgb_image(), 16, 16, xyb=True, **conflict)
+
+
+def test_xyb_needs_rgb_input() -> None:
+    with pytest.raises(ValueError, match="xyb"):
+        lukisan.encode_jpeg(gray_image(), 16, 16, format="gray", xyb=True)
+
+
+def test_optimizer_refuses_to_convert_xyb() -> None:
+    data = lukisan.encode_jpeg(rgb_image(), 16, 16, quality=80, xyb=True)
+    with pytest.raises(lukisan.JpegliError, match="XYB"):
+        lukisan.optimize_jpeg(data, convert_rgb=True)

@@ -74,6 +74,13 @@ class JpegOptions:
     They replace jpegli's tables and are scaled by the distance like `std_quant`; not usable with
     `psnr_target`.
     """
+    xyb: bool = False
+    """Encode in jpegli's XYB colour space, like `cjpegli --xyb`.
+
+    Needs 3 channel sRGB input and embeds the XYB ICC profile. Few decoders understand the result:
+    without XYB-aware colour management the colours look wrong. Cannot be combined with `rgb`,
+    `std_quant`, `quant_table`, `sharp_yuv`, `icc_profile` or `cicp_transfer_function`.
+    """
     color_shift_correction: float | None = None
     """Colour-shift correction factor in 0 to 1; None auto-detects it."""
     smoothing_factor: int = 0

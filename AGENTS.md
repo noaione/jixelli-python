@@ -55,8 +55,8 @@ these are direct instructions from the maintainer. follow them literally.
   dependency group. keep new optional features that way.
 - **pillow must stay lazy.** importing `lukisan` or `lukisan.pillow` must never import
   PIL or NumPy. import them inside functions, through the cached getters.
-- **deliberate defaults.** the `jfif=True` default, the missing JPEG XYB mode and
-  the absence of an sdist are on purpose; ask before changing them.
+- **deliberate defaults.** the `jfif=True` default and the absence of an sdist are on
+  purpose; ask before changing them.
 - **licences.** this project is MPL-2.0. the bridge approach mirrors the
   `simple-jpegli-enc` crate in `../npdf`, but that crate is GPL-3.0: reuse the
   idea, never the code, and keep the bundled encoders' own licences intact.
@@ -246,6 +246,12 @@ cd crates/lukisan
   lossless by construction; never re-encode from pixels there. arithmetic
   (SOF9/SOF10) and 12-bit JPEGs cannot be read by jpegli's decoder and must
   stay unsupported; the optimizer never returns a larger file than it got.
+- jpegli `xyb=True` is `cjpegli --xyb` re-implemented in the bridge: the row transform is
+  `lib/extras/xyb_transform.cc`, compiled by `build.rs` because it is not in `jpegli-static`,
+  and the 720-byte XYB ICC profile is a constant in `ffi/xyb_icc.h` (identical for every
+  image). `crates/jpegli-bridge/tests/data/xyb_*.jpg` come from a real `cjpegli` build of the
+  submodule and the tests demand identical bytes; regenerate them if the submodule moves.
+  `optimize_jpeg` must keep refusing to convert XYB as if it were RGB.
 - jhm17 defaults were measured on the sandbox photograph with `ssimulacra2`
   and `butteraugli_main`: quality 90, optimized progressive script, improved
   detection model tables, RDO on. re-measure before changing them.

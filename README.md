@@ -333,8 +333,9 @@ for the complete option reference.
 
 - **Encoding only:** Decoding is out of scope; use `gambaran`, Pillow,
   `libjxl` (`djxl`), or another decoder.
-- **No JPEG XYB:** `jpegli-redux` never writes the XYB ICC profile, so
-  `cjpegli --xyb` mode is not supported.
+- **JPEG XYB is niche:** `xyb=True` writes the same files as `cjpegli --xyb`,
+  but most decoders (Pillow, browsers) ignore its ICC profile and show wrong
+  colours. Only jpegli's decoder and XYB-aware colour management get it right.
 - **No float gray-alpha:** `jixel` has no `graya_f32` or `graya_f16` entry
   points.
 - **8-bit JPEG output:** JPEG output is always 8 bits per sample; 16-bit and

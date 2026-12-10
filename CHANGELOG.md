@@ -8,6 +8,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **JPEG `xyb`:** `encode_jpeg(..., xyb=True)` writes jpegli's XYB colour space and embeds the
+  XYB ICC profile, byte for byte what `cjpegli --xyb` produces. sRGB 3-channel input only, and
+  most decoders (Pillow, browsers) show wrong colours because they ignore the profile.
+  `optimize_jpeg(convert_rgb=True)` refuses XYB files instead of converting them as RGB.
 - **JPEG `estimate_jpeg_quality`:** reads a JPEG's quantization tables and returns a
   `JpegQualityEstimate` with the quality, the table family (`jpegli`, including XYB, a
   `quant_table` preset or `unknown`) and, for jpegli, the distance. Unknown tables get an

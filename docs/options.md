@@ -305,6 +305,7 @@ set. With none, quality 90 is used.
 | `threads` | int | auto | worker threads for `progressive_search`; `None` or `0` uses up to 4 cores, `1` is serial |
 | `optimize_coding` | bool | `True` | Huffman optimisation; `False` needs `progressive_level=0` |
 | `rgb` | bool | `False` | keep RGB colours (no YCbCr); needs RGB input and 4:4:4 |
+| `xyb` | bool | `False` | encode in jpegli's XYB colour space like `cjpegli --xyb`; sRGB 3-channel input only, embeds the XYB ICC profile and never a JFIF marker; incompatible with `rgb`, `std_quant`, `quant_table`, `sharp_yuv`, `icc_profile` and `cicp_transfer_function` |
 | `yuv` | bool or none | `None` | default to YCbCr unless `rgb=True`; `False` enables jpegli's automatic RGB choice at quality 100; `True` cannot be combined with `rgb` |
 | `restart_interval` | int | `0` | MCU rows between restart markers, 16-bit |
 
@@ -653,4 +654,6 @@ not identical. Two defaults are worth knowing:
 - A JXL encode without `quality` or `distance` uses distance 1.0, not cjxl's 1.0
   default with its own effort level.
 - `jfif` defaults to `True` here; cjpegli only writes JFIF when asked.
-- JPEG XYB (`cjpegli --xyb`) is not available.
+- JPEG `xyb=True` matches `cjpegli --xyb` byte for byte, but most decoders ignore its ICC profile
+  and show wrong colours; only jpegli's own decoder and XYB-aware colour management get it right.
+  `chroma_subsampling` subsamples the blue plane there, so `420` means 2x2 for X and Y and 1x1 for B.

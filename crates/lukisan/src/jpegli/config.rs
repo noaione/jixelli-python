@@ -31,6 +31,7 @@ const JPEG_KEYS: &[&str] = &[
     "wasserstein_quant",
     "std_quant",
     "quant_table",
+    "xyb",
     "color_shift_correction",
     "smoothing_factor",
     "cicp_transfer_function",
@@ -124,6 +125,9 @@ impl JpegSettings {
         }
         if let Some(value) = options::get(options_dict, "quant_table")? {
             config.quant_tables = Some(parse_quant_table(&value)?);
+        }
+        if let Some(value) = options::bool_opt(options_dict, "xyb")? {
+            config.xyb = value;
         }
         config.color_shift_correction = options::f32_opt(options_dict, "color_shift_correction")?;
         if let Some(value) = options::u8_opt(options_dict, "smoothing_factor")? {
