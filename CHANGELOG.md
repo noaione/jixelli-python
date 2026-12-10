@@ -28,6 +28,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Build
 
 - Re-pin `gambaran-dasar` which should remove the extra dependencies pulled.
+- **JXL**: Bump `jixel` to 0.5.16
 
 ## [0.0.6] - 2026-12-08
 
