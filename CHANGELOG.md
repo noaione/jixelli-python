@@ -18,6 +18,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **JPEG:** 4:2:0 output (explicit or automatic) now uses jpegli's 4:2:0 quantization tables.
+  Before, the sampling factors were set after the tables were built, so 4:2:0 files carried
+  4:4:4 tables. Output bytes and sizes change for 4:2:0.
 - **JPEG:** `encode_jpeg` now defaults to YCbCr at quality 100. Set `yuv=False`
   to retain jpegli's automatic RGB choice, or `rgb=True` to request RGB.
   The Rust bridge also defaults `yuv` to true; set it to false when enabling `rgb`.

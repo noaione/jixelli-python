@@ -1711,6 +1711,11 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_encode(const void *pixels,
         jpegli_set_color_shift_correction(&cinfo, correction);
     }
 
+    const float heuristic_distance = quality > 0 ? jpegli_quality_to_distance(quality) : distance;
+    /* Factors must be set before jpegli_set_distance: SetQuantMatrices only
+     * applies the 4:2:0 quant rescaling when it already sees 2x2 luma. */
+    apply_explicit_subsampling(&cinfo, config->subsampling, heuristic_distance);
+
     if (config->psnr_target > 0.0f)
     {
         const float tolerance = config->psnr_tolerance > 0.0f ? config->psnr_tolerance : 0.01f;
@@ -1729,7 +1734,7 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_encode(const void *pixels,
         jpegli_set_distance(&cinfo, distance, TRUE);
     }
 
-    const float heuristic_distance = quality > 0 ? jpegli_quality_to_distance(quality) : distance;
+    /* Again: the quality-100 heuristic may have switched to RGB, which needs 1x1. */
     apply_explicit_subsampling(&cinfo, config->subsampling, heuristic_distance);
 
     if (config->scans != nullptr)

@@ -192,3 +192,13 @@ def test_yuv_does_not_change_other_qualities() -> None:
 def test_yuv_conflicts_with_rgb() -> None:
     with pytest.raises(ValueError, match="rgb and yuv"):
         lukisan.encode_jpeg(rgb_image(), 16, 16, rgb=True, yuv=True)
+
+
+def test_420_uses_rescaled_quant_tables() -> None:
+    def luma_dqt(subsampling: str) -> bytes:
+        data = lukisan.encode_jpeg(
+            smooth_rgb_image(64, 64), 64, 64, quality=90, chroma_subsampling=subsampling
+        )
+        return next(p for m, p in jpeg_segments(data) if m == 0xDB)
+
+    assert luma_dqt("420") != luma_dqt("444")
