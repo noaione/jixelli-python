@@ -252,7 +252,7 @@ fn estimate_from_tables(header: &Header) -> Result<QualityEstimate, JpegError> {
     }
 
     Ok(QualityEstimate {
-        quality: Some(guess_quality(&header.tables, &luma)),
+        quality: Some(guess_quality(header, &luma)),
         table: "unknown",
         distance: None,
         xyb: false,
@@ -271,10 +271,19 @@ fn jpegli_hit(specs: &[Spec], global_scale: f32, xyb: bool) -> Option<QualityEst
 /// ImageMagick's quality guess: the highest IJG quality whose Annex K tables
 /// sum to no more than the file's. It reads table slots 0 and 1 like
 /// ImageMagick does, and is only a hint for files from other tools.
-fn guess_quality(tables: &[Option<Table>; 4], luma: &Table) -> u8 {
+fn guess_quality(header: &Header, luma: &Table) -> u8 {
     let annex = quant_presets().next().expect("annex_k is the first preset");
-    let first = tables[0].as_ref().unwrap_or(luma);
-    let second = tables[1].as_ref();
+    let first = header.tables[0].as_ref().unwrap_or(luma);
+    let second = if header.tables[0].is_some() {
+        header.tables[1].as_ref()
+    } else {
+        let luma_slot = header.components[0].table;
+        header
+            .components
+            .get(1)
+            .filter(|component| component.table != luma_slot)
+            .and_then(|component| header.tables[component.table].as_ref())
+    };
     let sum = |table: &Table| table.values.iter().map(|&v| u32::from(v)).sum::<u32>();
     let file_sum = sum(first) + second.map_or(0, sum);
     let scaled_sum = |base: &[u16; 64], scale: u32| {
@@ -342,7 +351,7 @@ fn match_scaled(table: &Table, base: &[u16; 64]) -> Option<u8> {
         })
     });
     ijg.or_else(|| {
-        (1u32..=99).rev().find(|&quality| {
+        (1u32..=100).rev().find(|&quality| {
             let scale = 0.01 * distance_to_linear_scale(ffi::quality_to_distance(quality as u8));
             table
                 .values

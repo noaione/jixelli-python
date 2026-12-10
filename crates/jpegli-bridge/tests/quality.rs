@@ -135,15 +135,16 @@ fn real_cjpegli_files_are_recognised() {
 
 #[test]
 fn presets_and_std_quant_match_at_every_quality() {
-    for quality in 1..=99 {
+    for quality in 1..=100 {
         let mut config = JpegConfig::new(32, 32);
         config.quality = Some(quality);
         config.std_quant = true;
         let data = config.encode_u8(&pixels(3)).unwrap().data;
         let estimate = estimate_quality(&data).unwrap();
+        let expected_table = if quality == 100 { "unknown" } else { "annex_k" };
         assert_eq!(
             (estimate.quality, estimate.table),
-            (Some(quality), "annex_k"),
+            (Some(quality), expected_table),
             "std_quant {quality}"
         );
 
@@ -163,4 +164,25 @@ fn presets_and_std_quant_match_at_every_quality() {
             "preset {quality}"
         );
     }
+}
+
+#[test]
+fn guess_quality_does_not_double_count_when_slot_zero_is_empty() {
+    let entries: Vec<u8> = (0..64).map(|i| ((i * 37) % 90 + 20) as u8).collect();
+    let mut data = vec![0xFF, 0xD8, 0xFF, 0xDB, 0x00, 67, 1];
+    data.extend_from_slice(&entries);
+    data.extend([0xFF, 0xC0, 0x00, 11, 8, 0, 8, 0, 8, 1, 1, 0x11, 1]);
+    data.extend([0xFF, 0xD9]);
+    let estimate = estimate_quality(&data).expect("estimate");
+    assert_eq!(estimate.table, "unknown");
+    let single_guess = estimate.quality.expect("quality");
+
+    let mut doubled = vec![0xFF, 0xD8, 0xFF, 0xDB, 0x00, 67, 0];
+    doubled.extend_from_slice(&entries);
+    doubled.extend([0xFF, 0xC0, 0x00, 11, 8, 0, 8, 0, 8, 1, 1, 0x11, 0]);
+    doubled.extend([0xFF, 0xD9]);
+    assert_eq!(
+        estimate_quality(&doubled).unwrap().quality,
+        Some(single_guess)
+    );
 }
