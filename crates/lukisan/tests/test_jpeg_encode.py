@@ -310,6 +310,16 @@ def test_xyb_file_structure() -> None:
     assert [component[0] for component in _frame_components(data)] == [ord("R"), ord("G"), ord("B")]
     estimate = lukisan.estimate_jpeg_quality(data)
     assert (estimate.quality, estimate.table) == (80, "jpegli")
+    assert estimate.xyb
+
+
+def test_estimate_flags_xyb_only_for_xyb_files() -> None:
+    plain = lukisan.encode_jpeg(rgb_image(), 16, 16, quality=80)
+    assert not lukisan.estimate_jpeg_quality(plain).xyb
+    # Other tables stop the inversion; the embedded profile still gives it away.
+    odd = lukisan.encode_jpeg(rgb_image(), 16, 16, quality=80, xyb=True, wasserstein_quant=True)
+    estimate = lukisan.estimate_jpeg_quality(odd)
+    assert (estimate.table, estimate.xyb) == ("unknown", True)
 
 
 def test_xyb_subsamples_the_blue_plane() -> None:

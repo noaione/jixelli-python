@@ -122,6 +122,8 @@ print(estimate.quality, estimate.table, estimate.distance)
   name such as `"annex_k"` (the quality, no distance; `std_quant` output counts as
   `"annex_k"`), or `"unknown"`. Below about quality 10 the presets clamp to the same
   255s, so the first matching preset is reported.
+- `xyb` is `True` for jpegli XYB files, found by their tables or by the embedded XYB ICC
+  profile. They show wrong colours in decoders that ignore the profile.
 - `"unknown"` covers cameras, Photoshop and `wasserstein_quant` output. Its
   `quality` is only an ImageMagick-style guess from the table sum, so treat it
   as a hint. jpegli XYB files are recognised as `"jpegli"`.

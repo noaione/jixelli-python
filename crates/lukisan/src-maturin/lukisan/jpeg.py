@@ -144,6 +144,11 @@ class JpegQualityEstimate:
     """`"jpegli"` (YCbCr or XYB), a `quant_table` preset name such as `"annex_k"`, or `"unknown"`."""
     distance: float | None
     """The jpegli butteraugli distance the tables came from; only set for `"jpegli"`."""
+    xyb: bool
+    """Whether this is a jpegli XYB file (matching XYB tables or the XYB ICC profile).
+
+    Such files need colour management: decoders that ignore the profile show wrong colours.
+    """
 
 
 def estimate_jpeg_quality(data: bytes) -> JpegQualityEstimate:

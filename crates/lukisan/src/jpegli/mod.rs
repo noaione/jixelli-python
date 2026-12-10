@@ -24,12 +24,17 @@ fn quality_to_distance(quality: u8) -> f32 {
     jpegli_bridge::quality_to_distance(quality)
 }
 
-/// Estimates (quality, table, distance) from a JPEG's quantization tables.
+/// Estimates (quality, table, distance, xyb) from a JPEG's quantization tables.
 #[pyfunction]
-fn estimate_jpeg_quality(data: &[u8]) -> PyResult<(Option<u8>, &'static str, Option<f32>)> {
+fn estimate_jpeg_quality(data: &[u8]) -> PyResult<(Option<u8>, &'static str, Option<f32>, bool)> {
     let estimate = jpegli_bridge::estimate_quality(data)
         .map_err(|error| pyo3::exceptions::PyValueError::new_err(error.to_string()))?;
-    Ok((estimate.quality, estimate.table, estimate.distance))
+    Ok((
+        estimate.quality,
+        estimate.table,
+        estimate.distance,
+        estimate.xyb,
+    ))
 }
 
 /// Registers the JPEG entry points on the native module.
