@@ -219,7 +219,9 @@ def test_estimate_jpeg_quality_ignores_pixels_and_pillow_tables() -> None:
 def test_estimate_jpeg_quality_unknown_and_invalid() -> None:
     scrambled = [(index * 37) % 90 + 20 for index in range(64)]
     data = lukisan.encode_jpeg(rgb_image(), 16, 16, quality=80, quant_table=(scrambled, scrambled))
-    assert lukisan.estimate_jpeg_quality(data) == lukisan.JpegQualityEstimate(None, "unknown", None)
+    estimate = lukisan.estimate_jpeg_quality(data)
+    assert (estimate.table, estimate.distance) == ("unknown", None)
+    assert estimate.quality is not None
     with pytest.raises(ValueError, match="not a JPEG"):
         lukisan.estimate_jpeg_quality(b"hello")
 

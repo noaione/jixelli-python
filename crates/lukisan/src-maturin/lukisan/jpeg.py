@@ -132,9 +132,9 @@ class JpegQualityEstimate:
     """What the quantization tables of a JPEG say about how it was encoded."""
 
     quality: int | None
-    """libjpeg-style quality, or None when the tables are not recognised."""
+    """libjpeg-style quality: exact for `"jpegli"` and presets, a guess for `"unknown"`."""
     table: str
-    """`"jpegli"`, a `quant_table` preset name such as `"annex_k"`, or `"unknown"`."""
+    """`"jpegli"` (YCbCr or XYB), a `quant_table` preset name such as `"annex_k"`, or `"unknown"`."""
     distance: float | None
     """The jpegli butteraugli distance the tables came from; only set for `"jpegli"`."""
 
@@ -142,9 +142,10 @@ class JpegQualityEstimate:
 def estimate_jpeg_quality(data: bytes) -> JpegQualityEstimate:
     """Estimates the quality of an existing JPEG from its quantization tables.
 
-    Only the headers are read. Tables written by jpegli give back the exact quality
-    and distance; an IJG-scaled preset gives the IJG quality; anything else (cameras,
-    Photoshop, XYB, `wasserstein_quant`) is reported as `"unknown"` with no quality.
+    Only the headers are read. Tables written by jpegli (YCbCr or XYB) give back the exact
+    quality and distance; an IJG-scaled preset gives the IJG quality; anything else (cameras,
+    Photoshop, `wasserstein_quant`) is reported as `"unknown"` with an ImageMagick-style
+    guess of the quality, taken from the table sum.
     Raises `ValueError` when `data` is not a JPEG.
     """
     return JpegQualityEstimate(*_estimate_jpeg_quality(data))

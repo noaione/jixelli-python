@@ -93,3 +93,25 @@ fn garbage_is_rejected() {
     assert!(estimate_quality(b"not a jpeg").is_err());
     assert!(estimate_quality(&[0xFF, 0xD8, 0xFF, 0xD9]).is_err());
 }
+
+#[test]
+fn unknown_tables_get_a_guess_that_follows_coarseness() {
+    // Scrambled so no preset or jpegli table can match.
+    let table = |offset: u16| {
+        let mut table = [0u16; 64];
+        for (index, value) in table.iter_mut().enumerate() {
+            *value = (index as u16 * 37) % 90 + offset;
+        }
+        table
+    };
+    let guess = |offset: u16| {
+        let mut config = JpegConfig::new(32, 32);
+        config.quality = Some(50);
+        config.quant_tables = Some((table(offset), table(offset)));
+        let data = config.encode_u8(&pixels(3)).unwrap().data;
+        let estimate = estimate_quality(&data).unwrap();
+        assert_eq!(estimate.table, "unknown");
+        estimate.quality.expect("a guess")
+    };
+    assert!(guess(120) < guess(20));
+}

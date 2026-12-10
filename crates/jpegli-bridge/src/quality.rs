@@ -3,31 +3,27 @@
 //! Tables written by jpegli are inverted into the distance that produced them
 //! and the result is checked by re-deriving every entry, so a hit is exact.
 //! Tables that are an IJG-scaled mozjpeg preset report the IJG quality.
-//! Anything else (cameras, Photoshop, wasserstein_quant, XYB) is reported as
-//! unknown rather than guessed.
+//! Anything else (cameras, Photoshop, wasserstein_quant) is reported as
+//! unknown with an ImageMagick-style guess of the quality.
 
 use crate::error::JpegError;
 use crate::jpegli_tables::{
-    BASE_YCBCR, DIST0, EXPONENT, GLOBAL_SCALE_420, GLOBAL_SCALE_YCBCR, RESCALE_420,
+    BASE_XYB, BASE_YCBCR, DIST0, EXPONENT, GLOBAL_SCALE_420, GLOBAL_SCALE_XYB, GLOBAL_SCALE_YCBCR,
+    RESCALE_420,
 };
 use crate::quant_tables::quant_presets;
 
 /// What the quantization tables of a JPEG say about how it was encoded.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct QualityEstimate {
-    /// libjpeg-style quality, or None when the tables are not recognised.
+    /// libjpeg-style quality. Exact for `"jpegli"` and preset tables; for
+    /// `"unknown"` it is a guess from the table sum, None when there is no table.
     pub quality: Option<u8>,
-    /// `"jpegli"`, a preset name such as `"annex_k"`, or `"unknown"`.
+    /// `"jpegli"` (YCbCr or XYB), a preset name such as `"annex_k"`, or `"unknown"`.
     pub table: &'static str,
     /// The jpegli butteraugli distance the tables were derived from.
     pub distance: Option<f32>,
 }
-
-const UNKNOWN: QualityEstimate = QualityEstimate {
-    quality: None,
-    table: "unknown",
-    distance: None,
-};
 
 // ITU-T T.81 zig-zag index -> natural (row-major) index.
 const ZIGZAG: [usize; 64] = [
@@ -170,7 +166,8 @@ pub fn estimate_quality(data: &[u8]) -> Result<QualityEstimate, JpegError> {
     if luma.values.iter().all(|&value| value == 1) {
         return Ok(QualityEstimate {
             quality: Some(100),
-            ..UNKNOWN
+            table: "unknown",
+            distance: None,
         });
     }
     for preset in quant_presets() {
@@ -201,24 +198,76 @@ pub fn estimate_quality(data: &[u8]) -> Result<QualityEstimate, JpegError> {
         &[(GLOBAL_SCALE_YCBCR, false)]
     };
     for &(global_scale, rescale) in attempts {
-        let luma_spec = Spec::new(&luma, 0, false);
+        let luma_spec = Spec::new(&luma, &BASE_YCBCR[..64], false);
         let mut candidates = Vec::new();
         // A matching Cr table makes a hit stronger; luma alone still decides.
         if let Some(table) = chroma {
-            candidates.push(vec![luma_spec.clone(), Spec::new(&table, 2, rescale)]);
+            let cr = Spec::new(&table, &BASE_YCBCR[128..], rescale);
+            candidates.push(vec![luma_spec.clone(), cr]);
         }
         candidates.push(vec![luma_spec]);
         for specs in candidates {
-            if let Some(distance) = invert(&specs, global_scale) {
-                return Ok(QualityEstimate {
-                    quality: Some(distance_to_quality(distance)),
-                    table: "jpegli",
-                    distance: Some(distance as f32),
-                });
+            if let Some(estimate) = jpegli_hit(&specs, global_scale) {
+                return Ok(estimate);
             }
         }
     }
-    Ok(UNKNOWN)
+
+    // XYB output is three RGB-tagged components with their own X, Y and B tables;
+    // X and Y together are specific enough.
+    if let [_, second, _] = header.components.as_slice()
+        && let Some(second) = header.tables[second.table]
+    {
+        let specs = [
+            Spec::new(&luma, &BASE_XYB[..64], false),
+            Spec::new(&second, &BASE_XYB[64..128], false),
+        ];
+        if let Some(estimate) = jpegli_hit(&specs, GLOBAL_SCALE_XYB) {
+            return Ok(estimate);
+        }
+    }
+
+    Ok(QualityEstimate {
+        quality: Some(guess_quality(&header.tables, &luma)),
+        table: "unknown",
+        distance: None,
+    })
+}
+
+fn jpegli_hit(specs: &[Spec], global_scale: f32) -> Option<QualityEstimate> {
+    invert(specs, global_scale).map(|distance| QualityEstimate {
+        quality: Some(distance_to_quality(distance)),
+        table: "jpegli",
+        distance: Some(distance as f32),
+    })
+}
+
+/// ImageMagick's quality guess: the highest IJG quality whose Annex K tables
+/// sum to no more than the file's. It reads table slots 0 and 1 like
+/// ImageMagick does, and is only a hint for files from other tools.
+fn guess_quality(tables: &[Option<Table>; 4], luma: &Table) -> u8 {
+    let annex = quant_presets().next().expect("annex_k is the first preset");
+    let first = tables[0].as_ref().unwrap_or(luma);
+    let second = tables[1].as_ref();
+    let sum = |table: &Table| table.values.iter().map(|&v| u32::from(v)).sum::<u32>();
+    let file_sum = sum(first) + second.map_or(0, sum);
+    let scaled_sum = |base: &[u16; 64], scale: u32| {
+        base.iter()
+            .map(|&v| ((u32::from(v) * scale + 50) / 100).clamp(1, 255))
+            .sum::<u32>()
+    };
+    (1u32..=100)
+        .find(|&quality| {
+            let scale = ijg_scale(quality);
+            let reference = scaled_sum(annex.luma, scale)
+                + if second.is_some() {
+                    scaled_sum(annex.chroma, scale)
+                } else {
+                    0
+                };
+            file_sum >= reference
+        })
+        .unwrap_or(100) as u8
 }
 
 fn ijg_scale(quality: u32) -> u32 {
@@ -252,10 +301,11 @@ struct Spec {
 }
 
 impl Spec {
-    /// `base_index` picks the Y (0), Cb (1) or Cr (2) matrix.
-    fn new(table: &Table, base_index: usize, rescale: bool) -> Self {
-        let mut base = [0.0; 64];
-        base.copy_from_slice(&BASE_YCBCR[base_index * 64..(base_index + 1) * 64]);
+    /// `base` is the 64-entry matrix jpegli scales for this table.
+    fn new(table: &Table, base: &[f32], rescale: bool) -> Self {
+        let mut base_copy = [0.0; 64];
+        base_copy.copy_from_slice(base);
+        let base = base_copy;
         Spec {
             table: table.values,
             max: table.max,
@@ -352,4 +402,50 @@ fn distance_to_quality(distance: f64) -> u8 {
     ((-b - discriminant.sqrt()) / (2.0 * a))
         .round()
         .clamp(1.0, 29.0) as u8
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ffi;
+
+    /// A header-only JPEG: three RGB-tagged components, one 8-bit DQT each.
+    fn xyb_header(tables: &[[u16; 64]; 3]) -> Vec<u8> {
+        let mut data = vec![0xFF, 0xD8];
+        for (id, table) in tables.iter().enumerate() {
+            data.extend([0xFF, 0xDB, 0x00, 67, id as u8]);
+            data.extend(ZIGZAG.iter().map(|&natural| table[natural] as u8));
+        }
+        data.extend([0xFF, 0xC0, 0x00, 17, 8, 0, 8, 0, 8, 3]);
+        for (id, name) in b"RGB".iter().enumerate() {
+            data.extend([*name, 0x11, id as u8]);
+        }
+        data.extend([0xFF, 0xD9]);
+        data
+    }
+
+    fn xyb_tables(distance: f32) -> [[u16; 64]; 3] {
+        let mut tables = [[0u16; 64]; 3];
+        for (index, table) in tables.iter_mut().enumerate() {
+            for (k, value) in table.iter_mut().enumerate() {
+                let scale = GLOBAL_SCALE_XYB * distance_to_scale(distance, k);
+                *value = (scale * BASE_XYB[index * 64 + k]).round().clamp(1.0, 255.0) as u16;
+            }
+        }
+        tables
+    }
+
+    #[test]
+    fn xyb_tables_are_inverted() {
+        for quality in [20, 45, 75, 90, 97] {
+            let distance = ffi::quality_to_distance(quality);
+            let data = xyb_header(&xyb_tables(distance));
+            let estimate = estimate_quality(&data).expect("estimate");
+            assert_eq!(
+                (estimate.quality, estimate.table),
+                (Some(quality), "jpegli"),
+                "quality {quality}"
+            );
+        }
+    }
 }

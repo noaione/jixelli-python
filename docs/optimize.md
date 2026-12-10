@@ -120,8 +120,9 @@ print(estimate.quality, estimate.table, estimate.distance)
 
 - `table` is `"jpegli"` (exact quality and `distance`), a `quant_table` preset
   name such as `"annex_k"` (the IJG quality, no distance), or `"unknown"`.
-- `quality` is `None` for `"unknown"`: cameras, Photoshop, XYB files and
-  `wasserstein_quant` output are not guessed at.
+- `"unknown"` covers cameras, Photoshop and `wasserstein_quant` output. Its
+  `quality` is only an ImageMagick-style guess from the table sum, so treat it
+  as a hint. jpegli XYB files are recognised as `"jpegli"`.
 - Only the headers are read, so progressive files work. A file that is not a
   JPEG raises `ValueError`.
 
