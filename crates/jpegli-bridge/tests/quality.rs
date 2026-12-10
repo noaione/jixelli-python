@@ -1,0 +1,95 @@
+use jpegli_bridge::{
+    ColorSpace, JpegConfig, Subsampling, estimate_quality, quant_preset, quant_presets,
+};
+
+fn pixels(channels: usize) -> Vec<u8> {
+    (0..32 * 32 * channels)
+        .map(|i| (i * 7 % 251) as u8)
+        .collect()
+}
+
+fn encode(quality: u8, color_space: ColorSpace, subsampling: Subsampling) -> Vec<u8> {
+    let mut config = JpegConfig::new(32, 32);
+    config.color_space = color_space;
+    config.subsampling = subsampling;
+    config.quality = Some(quality);
+    config
+        .encode_u8(&pixels(color_space.channels()))
+        .expect("encode")
+        .data
+}
+
+#[test]
+fn jpegli_quality_round_trips_for_every_layout() {
+    let layouts = [
+        (ColorSpace::Rgb, Subsampling::S444),
+        (ColorSpace::Rgb, Subsampling::S420),
+        (ColorSpace::Rgb, Subsampling::S422),
+        (ColorSpace::Gray, Subsampling::Auto),
+    ];
+    for (color_space, subsampling) in layouts {
+        for quality in 1..=99 {
+            let data = encode(quality, color_space, subsampling);
+            let estimate = estimate_quality(&data).expect("estimate");
+            assert_eq!(
+                (estimate.quality, estimate.table),
+                (Some(quality), "jpegli"),
+                "quality {quality} {color_space:?} {subsampling:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn quality_100_is_reported() {
+    let data = encode(100, ColorSpace::Rgb, Subsampling::S444);
+    assert_eq!(estimate_quality(&data).unwrap().quality, Some(100));
+}
+
+#[test]
+fn distance_is_reported_for_jpegli() {
+    let mut config = JpegConfig::new(32, 32);
+    config.distance = Some(2.5);
+    let data = config.encode_u8(&pixels(3)).unwrap().data;
+    let estimate = estimate_quality(&data).unwrap();
+    assert!(
+        (estimate.distance.unwrap() - 2.5).abs() < 0.05,
+        "{estimate:?}"
+    );
+}
+
+#[test]
+fn std_quant_is_not_mistaken_for_jpegli() {
+    let mut config = JpegConfig::new(32, 32);
+    config.quality = Some(80);
+    config.std_quant = true;
+    let data = config.encode_u8(&pixels(3)).unwrap().data;
+    let estimate = estimate_quality(&data).unwrap();
+    assert_eq!((estimate.quality, estimate.table), (Some(80), "annex_k"));
+}
+
+#[test]
+fn presets_are_recognised_at_ijg_scales() {
+    // At quality 50 the scale is 100%, so the base table is written as is.
+    for preset in quant_presets().filter(|preset| preset.name != "flat") {
+        let mut config = JpegConfig::new(32, 32);
+        config.quality = Some(50);
+        config.quant_tables = Some((*preset.luma, *preset.chroma));
+        let data = config.encode_u8(&pixels(3)).unwrap().data;
+        let estimate = estimate_quality(&data).unwrap();
+        assert_eq!(
+            (estimate.quality, estimate.table),
+            (Some(50), preset.name),
+            "{}",
+            preset.name
+        );
+    }
+    assert!(quant_preset("Improved-Detection-Model").is_some());
+    assert!(quant_preset("nope").is_none());
+}
+
+#[test]
+fn garbage_is_rejected() {
+    assert!(estimate_quality(b"not a jpeg").is_err());
+    assert!(estimate_quality(&[0xFF, 0xD8, 0xFF, 0xD9]).is_err());
+}

@@ -20,6 +20,8 @@
 mod config;
 mod error;
 mod ffi;
+mod jpegli_tables;
+mod quality;
 mod quant_tables;
 
 pub use config::{
@@ -27,6 +29,7 @@ pub use config::{
     optimize_jpeg, quality_to_distance,
 };
 pub use error::JpegError;
+pub use quality::{QualityEstimate, estimate_quality};
 pub use quant_tables::{QuantPreset, quant_preset, quant_presets};
 
 /// Version information for the compiled jpegli library.
