@@ -112,6 +112,11 @@ typedef struct lukisan_jpeg_config {
     int num_scans;
     int progressive_search; /* 0/1: run mozjpeg-style scan-script search */
     int threads;            /* 0 = auto (capped by hardware concurrency), >= 1 caps workers */
+    /* Optional base quantisation tables, 64 entries each in natural (row-major)
+     * order. They replace jpegli's tables and are scaled by the distance the
+     * way the standard tables are. Both or neither; NULL = jpegli's tables. */
+    const unsigned short *quant_luma;
+    const unsigned short *quant_chroma;
 } lukisan_jpeg_config;
 
 /* Options for lukisan_jpeg_optimize. Zero optimise_huffman/keep_* default to

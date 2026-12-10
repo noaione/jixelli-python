@@ -372,6 +372,43 @@ void apply_auto_subsampling(j_compress_ptr cinfo, float distance)
     recompute_max_sampling(cinfo);
 }
 
+/* jpegli's DistanceToLinearQuality (lib/jpegli/quant.cc): the percentage the
+ * standard tables are scaled by for a distance. */
+float distance_to_linear_scale(float distance)
+{
+    if (distance <= 0.1f)
+    {
+        return 1.0f;
+    }
+    if (distance <= 4.6f)
+    {
+        return (200.0f / 9.0f) * (distance - 0.1f);
+    }
+    if (distance <= 6.4f)
+    {
+        return 5000.0f / (100.0f - (distance - 0.1f) / 0.09f);
+    }
+    if (distance < 25.0f)
+    {
+        return 530000.0f / (3450.0f - 300.0f * std::sqrt((848.0f * distance - 5330.0f) / 120.0f));
+    }
+    return 5000.0f;
+}
+
+/* Replaces table `which` with `base` scaled for `distance`. The scaling is done
+ * in floats here because jpegli_add_quant_table only takes an integer percent. */
+void apply_custom_quant_table(j_compress_ptr cinfo, int which, const unsigned short *base,
+                              float distance)
+{
+    const float scale = distance_to_linear_scale(distance) / 100.0f;
+    unsigned int table[DCTSIZE2];
+    for (int k = 0; k < DCTSIZE2; ++k)
+    {
+        table[k] = static_cast<unsigned int>(std::lround(static_cast<float>(base[k]) * scale));
+    }
+    jpegli_add_quant_table(cinfo, which, table, 100, TRUE);
+}
+
 /*
  * Applies an explicit chroma subsampling choice after jpegli's own distance
  * heuristics have run, so an explicit value always wins. RGB output has no
@@ -1642,8 +1679,10 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_encode(const void *pixels,
     cinfo.in_color_space = colorspace;
 
     jpegli_set_input_format(&cinfo, to_jpegli_datatype(config->datatype), JPEGLI_NATIVE_ENDIAN);
-    if (config->std_quant)
+    if (config->std_quant || config->quant_luma != nullptr)
     {
+        /* Custom tables ride on the standard-table path so comp 1 and 2 share
+         * table 1 and the scale comes from the linear distance mapping. */
         jpegli_use_standard_quant_tables(&cinfo);
     }
     {
@@ -1736,6 +1775,14 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_encode(const void *pixels,
 
     /* Again: the quality-100 heuristic may have switched to RGB, which needs 1x1. */
     apply_explicit_subsampling(&cinfo, config->subsampling, heuristic_distance);
+
+    if (config->quant_luma != nullptr && config->quant_chroma != nullptr)
+    {
+        /* After set_distance, which has just written the tables we replace. The
+         * Rust side rejects psnr_target, whose search would rebuild them. */
+        apply_custom_quant_table(&cinfo, 0, config->quant_luma, heuristic_distance);
+        apply_custom_quant_table(&cinfo, 1, config->quant_chroma, heuristic_distance);
+    }
 
     if (config->scans != nullptr)
     {

@@ -144,6 +144,8 @@ pub(crate) struct Config {
     pub num_scans: c_int,
     pub progressive_search: c_int,
     pub threads: c_int,
+    pub quant_luma: *const u16,
+    pub quant_chroma: *const u16,
 }
 
 /// Result buffer returned by the bridge (mirrors lukisan_jpeg_result).

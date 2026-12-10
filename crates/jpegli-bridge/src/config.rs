@@ -263,6 +263,9 @@ pub struct JpegConfig {
     pub wasserstein_quant: bool,
     /// Use the Annex K standard quantization tables.
     pub std_quant: bool,
+    /// Base quantization tables `(luma, chroma)` in natural order, scaled by the
+    /// distance like the standard tables. Not usable with `psnr_target`.
+    pub quant_tables: Option<([u16; 64], [u16; 64])>,
     /// Colour-shift correction factor in 0.0..=1.0. None auto-detects it from
     /// warm yellow pixels, like cjpegli.
     pub color_shift_correction: Option<f32>,
@@ -321,6 +324,7 @@ impl JpegConfig {
             energy_based_rdoq: None,
             wasserstein_quant: false,
             std_quant: false,
+            quant_tables: None,
             color_shift_correction: None,
             cicp_transfer_function: None,
             smoothing_factor: 0,
@@ -489,6 +493,18 @@ impl JpegConfig {
             && (!psnr.is_finite() || psnr <= 0.0)
         {
             return Err(invalid("psnr_target must be finite and greater than zero"));
+        }
+        if let Some((luma, chroma)) = &self.quant_tables {
+            if self.psnr_target.is_some() {
+                return Err(invalid("quant_tables cannot be combined with psnr_target"));
+            }
+            if luma
+                .iter()
+                .chain(chroma)
+                .any(|&value| !(1..=255).contains(&value))
+            {
+                return Err(invalid("quant_tables entries must be in 1..=255"));
+            }
         }
         if self.progressive_level > 2 {
             return Err(invalid("progressive_level must be 0, 1 or 2"));
@@ -685,6 +701,14 @@ impl JpegConfig {
             num_scans: 0,
             progressive_search: i32::from(self.progressive_search),
             threads: i32::try_from(self.threads).unwrap_or(i32::MAX),
+            quant_luma: self
+                .quant_tables
+                .as_ref()
+                .map_or(std::ptr::null(), |(luma, _)| luma.as_ptr()),
+            quant_chroma: self
+                .quant_tables
+                .as_ref()
+                .map_or(std::ptr::null(), |(_, chroma)| chroma.as_ptr()),
         }
     }
 }
