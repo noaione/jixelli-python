@@ -55,13 +55,21 @@ fn custom_tables_follow_the_distance() {
 }
 
 #[test]
-fn custom_tables_reject_psnr_target_and_zero_entries() {
+fn custom_tables_reject_conflicting_options_and_zero_entries() {
     let mut config = JpegConfig::new(16, 16);
     config.psnr_target = Some(40.0);
     config.quant_tables = Some(([10; 64], [20; 64]));
     assert!(config.encode_u8(&pixels()).is_err());
 
     config.psnr_target = None;
+    config.std_quant = true;
+    assert!(config.encode_u8(&pixels()).is_err());
+
+    config.std_quant = false;
+    config.wasserstein_quant = true;
+    assert!(config.encode_u8(&pixels()).is_err());
+
+    config.wasserstein_quant = false;
     config.quant_tables = Some(([0; 64], [20; 64]));
     assert!(config.encode_u8(&pixels()).is_err());
 }

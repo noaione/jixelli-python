@@ -193,6 +193,43 @@ float sample_channel(const void *pixels, int datatype, size_t index)
     }
 }
 
+/* Maps an RGB-family input colorspace to its (R, G, B) channel offsets. */
+bool rgb_channel_offsets(int colorspace, size_t *r_off, size_t *g_off, size_t *b_off)
+{
+    switch (colorspace)
+    {
+    case LUKISAN_CS_RGB:
+    case LUKISAN_CS_EXT_RGB:
+    case LUKISAN_CS_EXT_RGBX:
+    case LUKISAN_CS_EXT_RGBA:
+        *r_off = 0;
+        *g_off = 1;
+        *b_off = 2;
+        return true;
+    case LUKISAN_CS_EXT_BGR:
+    case LUKISAN_CS_EXT_BGRX:
+    case LUKISAN_CS_EXT_BGRA:
+        *r_off = 2;
+        *g_off = 1;
+        *b_off = 0;
+        return true;
+    case LUKISAN_CS_EXT_XRGB:
+    case LUKISAN_CS_EXT_ARGB:
+        *r_off = 1;
+        *g_off = 2;
+        *b_off = 3;
+        return true;
+    case LUKISAN_CS_EXT_XBGR:
+    case LUKISAN_CS_EXT_ABGR:
+        *r_off = 3;
+        *g_off = 2;
+        *b_off = 1;
+        return true;
+    default:
+        return false;
+    }
+}
+
 /*
  * cjpegli's warm-pixel heuristic: Cb coefficients round to zero earlier than
  * Cr in warm yellow detail, which desaturates it. Sample the image on a
@@ -201,7 +238,10 @@ float sample_channel(const void *pixels, int datatype, size_t index)
 float auto_color_shift_correction(const void *pixels, const lukisan_jpeg_config *config,
                                   int components)
 {
-    if (components < 3)
+    size_t r_off = 0;
+    size_t g_off = 1;
+    size_t b_off = 2;
+    if (components < 3 || !rgb_channel_offsets(config->colorspace, &r_off, &g_off, &b_off))
     {
         return 0.0f;
     }
@@ -216,9 +256,9 @@ float auto_color_shift_correction(const void *pixels, const lukisan_jpeg_config 
         for (size_t x = 0; x < width; x += stride_x)
         {
             const size_t base = (y * width + x) * static_cast<size_t>(components);
-            const float r = sample_channel(pixels, config->datatype, base + 0);
-            const float g = sample_channel(pixels, config->datatype, base + 1);
-            const float b = sample_channel(pixels, config->datatype, base + 2);
+            const float r = sample_channel(pixels, config->datatype, base + r_off);
+            const float g = sample_channel(pixels, config->datatype, base + g_off);
+            const float b = sample_channel(pixels, config->datatype, base + b_off);
             if (r > g && g > b && r < 0.8f && r > 0.2f && (r - g) > 0.05f)
             {
                 warm_pixels += 1.0f;
@@ -661,6 +701,33 @@ void free_markers(MarkerBlob *markers)
 bool marker_starts_with(const jpeg_saved_marker_ptr saved, const char *prefix, size_t length)
 {
     return saved->data_length >= length && std::memcmp(saved->data, prefix, length) == 0;
+}
+
+/* True if the parsed APP2 markers carry jpegli's XYB ICC profile. */
+bool has_xyb_icc(const jpeg_saved_marker_ptr marker_list)
+{
+    constexpr unsigned char kXybProfileName[] = {0x00, 'X',  0x00, 'Y',  0x00, 'B',  0x00,
+                                                 '_',  0x00, 'P',  0x00, 'e',  0x00, 'r'};
+    for (jpeg_saved_marker_ptr marker = marker_list; marker != nullptr; marker = marker->next)
+    {
+        if (marker->marker != JPEG_APP0 + 2 || !marker_starts_with(marker, "ICC_PROFILE\0", 12))
+        {
+            continue;
+        }
+        if (marker->data_length >= 14 + sizeof(kXybIcc) &&
+            std::memcmp(marker->data + 14, kXybIcc, sizeof(kXybIcc)) == 0)
+        {
+            return true;
+        }
+        if (marker->data_length >= sizeof(kXybProfileName) &&
+            std::search(marker->data, marker->data + marker->data_length, kXybProfileName,
+                        kXybProfileName + sizeof(kXybProfileName)) !=
+                marker->data + marker->data_length)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 /* Decides whether an optimizer keeps a marker, by category. */
@@ -1524,6 +1591,10 @@ lukisan_jpeg_result convert_rgb_jpeg(const unsigned char *data, size_t size,
         state->dst.master->force_yuv = true;
         jpegli_set_distance(&state->dst, jpegli_quality_to_distance(100), TRUE);
         apply_explicit_subsampling(&state->dst, LUKISAN_SS_444, 0.0f);
+        if (!options->progressive_search && options->num_scans == 0)
+        {
+            jpegli_set_progressive_level(&state->dst, std::clamp(options->progressive_level, 0, 2));
+        }
         state->dst.density_unit = original->density_unit;
         state->dst.X_density = original->X_density;
         state->dst.Y_density = original->Y_density;
@@ -1642,13 +1713,25 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_encode(const void *pixels,
             return result;
         }
         if (config->rgb_colorspace || config->std_quant || config->quant_luma != nullptr ||
-            config->icc_len > 0 || config->sharp_yuv)
+            config->icc_len > 0 || config->sharp_yuv || config->cicp_transfer_function >= 0)
         {
             fail(&result, LUKISAN_ERR_BAD_INPUT,
-                 "XYB cannot be combined with rgb, std_quant, quant tables, sharp_yuv or an ICC "
-                 "profile");
+                 "XYB cannot be combined with rgb, std_quant, quant tables, sharp_yuv, an ICC "
+                 "profile or cicp_transfer_function");
             return result;
         }
+    }
+    if ((config->quant_luma != nullptr) != (config->quant_chroma != nullptr))
+    {
+        fail(&result, LUKISAN_ERR_BAD_INPUT, "Both quant_luma and quant_chroma must be provided");
+        return result;
+    }
+    if (config->quant_luma != nullptr &&
+        (config->std_quant || config->wasserstein_quant || config->psnr_target > 0.0f))
+    {
+        fail(&result, LUKISAN_ERR_BAD_INPUT,
+             "quant_tables cannot be combined with std_quant, wasserstein_quant or psnr_target");
+        return result;
     }
     if (config->x_dpi > 65535 || config->y_dpi > 65535)
     {
@@ -2135,7 +2218,7 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_optimize(const unsigned char *data, 
     {
         if (state.dinfo.jpeg_color_space == JCS_RGB && options->convert_rgb && !options->grayscale)
         {
-            if (std::search(data, data + size, kXybIcc, kXybIcc + sizeof(kXybIcc)) != data + size)
+            if (has_xyb_icc(state.dinfo.marker_list))
             {
                 /* The samples are XYB, not RGB: converting them as RGB would wreck the colours. */
                 fail(&result, LUKISAN_ERR_BAD_INPUT, "XYB JPEGs cannot be converted to YCbCr");
@@ -2153,7 +2236,7 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_optimize(const unsigned char *data, 
                 std::free(converted.data);
                 return optimized;
             }
-            if (optimized.size < converted.size)
+            if (options->progressive_search == 0 || optimized.size < converted.size)
             {
                 std::free(converted.data);
                 return optimized;
@@ -2202,11 +2285,14 @@ extern "C" lukisan_jpeg_result lukisan_jpeg_optimize(const unsigned char *data, 
     {
         const int num_scans = options->num_scans;
         jpeg_scan_info scan_infos[LUKISAN_JPEG_MAX_SCANS];
-        bool valid = num_scans >= 0 && num_scans <= LUKISAN_JPEG_MAX_SCANS;
+        bool valid = num_scans >= 0 && num_scans <= LUKISAN_JPEG_MAX_SCANS &&
+                     (num_scans == 0 || options->scans != nullptr);
         for (int i = 0; valid && i < num_scans; ++i)
         {
             const lukisan_jpeg_scan &scan = options->scans[i];
-            valid = scan.num_components >= 1 && scan.num_components <= 4;
+            valid = scan.num_components >= 1 && scan.num_components <= MAX_COMPS_IN_SCAN &&
+                    scan.ss >= 0 && scan.se >= scan.ss && scan.se < DCTSIZE2 && scan.ah >= 0 &&
+                    scan.al >= 0;
             if (!valid)
             {
                 break;

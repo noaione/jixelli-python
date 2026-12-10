@@ -517,8 +517,10 @@ impl JpegConfig {
             }
         }
         if let Some((luma, chroma)) = &self.quant_tables {
-            if self.psnr_target.is_some() {
-                return Err(invalid("quant_tables cannot be combined with psnr_target"));
+            if self.std_quant || self.wasserstein_quant || self.psnr_target.is_some() {
+                return Err(invalid(
+                    "quant_tables cannot be combined with std_quant, wasserstein_quant or psnr_target",
+                ));
             }
             // Base entries may exceed 255: they are scaled and clamped afterwards.
             if luma.iter().chain(chroma).any(|&value| value == 0) {

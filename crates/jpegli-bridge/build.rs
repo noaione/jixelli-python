@@ -83,6 +83,7 @@ impl Sanitizer {
 fn main() {
     println!("cargo:rerun-if-changed=ffi/bridge.h");
     println!("cargo:rerun-if-changed=ffi/bridge.cc");
+    println!("cargo:rerun-if-changed=ffi/xyb_icc.h");
     println!("cargo:rerun-if-env-changed=JPEGLI_SRC");
 
     let target = env::var("TARGET").expect("TARGET not set");
