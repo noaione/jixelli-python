@@ -115,3 +115,50 @@ fn unknown_tables_get_a_guess_that_follows_coarseness() {
     };
     assert!(guess(120) < guess(20));
 }
+
+/// Real `cjpegli` output (jpegli-redux built from the vendored source), 24x24.
+#[test]
+fn real_cjpegli_files_are_recognised() {
+    let cases: [(&[u8], u8, &str); 4] = [
+        (include_bytes!("data/xyb_q75.jpg"), 75, "jpegli"),
+        (include_bytes!("data/ycbcr420_q40.jpg"), 40, "jpegli"),
+        (include_bytes!("data/ycbcr444_q90.jpg"), 90, "jpegli"),
+        (include_bytes!("data/std_q95.jpg"), 95, "annex_k"),
+    ];
+    for (data, quality, table) in cases {
+        let estimate = estimate_quality(data).expect("estimate");
+        assert_eq!((estimate.quality, estimate.table), (Some(quality), table));
+    }
+}
+
+#[test]
+fn presets_and_std_quant_match_at_every_quality() {
+    for quality in 1..=99 {
+        let mut config = JpegConfig::new(32, 32);
+        config.quality = Some(quality);
+        config.std_quant = true;
+        let data = config.encode_u8(&pixels(3)).unwrap().data;
+        let estimate = estimate_quality(&data).unwrap();
+        assert_eq!(
+            (estimate.quality, estimate.table),
+            (Some(quality), "annex_k"),
+            "std_quant {quality}"
+        );
+
+        // Below quality 10 the luma tables of different presets clamp to (almost)
+        // the same 255s, so the first matching preset is as good as any.
+        if quality < 10 {
+            continue;
+        }
+        let preset = quant_preset("imagemagick").unwrap();
+        config.std_quant = false;
+        config.quant_tables = Some((*preset.luma, *preset.chroma));
+        let data = config.encode_u8(&pixels(3)).unwrap().data;
+        let estimate = estimate_quality(&data).unwrap();
+        assert_eq!(
+            (estimate.quality, estimate.table),
+            (Some(quality), "imagemagick"),
+            "preset {quality}"
+        );
+    }
+}

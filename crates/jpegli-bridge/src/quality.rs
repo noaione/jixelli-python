@@ -7,6 +7,7 @@
 //! unknown with an ImageMagick-style guess of the quality.
 
 use crate::error::JpegError;
+use crate::ffi;
 use crate::jpegli_tables::{
     BASE_XYB, BASE_YCBCR, DIST0, EXPONENT, GLOBAL_SCALE_420, GLOBAL_SCALE_XYB, GLOBAL_SCALE_YCBCR,
     RESCALE_420,
@@ -171,7 +172,7 @@ pub fn estimate_quality(data: &[u8]) -> Result<QualityEstimate, JpegError> {
         });
     }
     for preset in quant_presets() {
-        if let Some(quality) = match_ijg_scaled(&luma, preset.luma) {
+        if let Some(quality) = match_scaled(&luma, preset.luma) {
             return Ok(QualityEstimate {
                 quality: Some(quality),
                 table: preset.name,
@@ -278,17 +279,54 @@ fn ijg_scale(quality: u32) -> u32 {
     }
 }
 
-/// The highest quality at which `base` scaled the IJG way equals `table`.
-/// Searching downwards matters for flat tables, where neighbours coincide.
-fn match_ijg_scaled(table: &Table, base: &[u16; 64]) -> Option<u8> {
-    (1u32..=99).rev().find_map(|quality| {
+/// jpegli's `DistanceToLinearQuality`: the percentage its standard tables are
+/// scaled by for a distance. Not an integer, unlike libjpeg's quality scaling.
+fn distance_to_linear_scale(distance: f32) -> f32 {
+    if distance <= 0.1 {
+        1.0
+    } else if distance <= 4.6 {
+        (200.0 / 9.0) * (distance - 0.1)
+    } else if distance <= 6.4 {
+        5000.0 / (100.0 - (distance - 0.1) / 0.09)
+    } else if distance < 25.0 {
+        530_000.0 / (3450.0 - 300.0 * ((848.0 * distance - 5330.0) / 120.0).sqrt())
+    } else {
+        5000.0
+    }
+}
+
+/// Whether `exact` rounds to `value` once clamped to `1..=max`. The encoder is C++
+/// and may fuse multiply-adds that Rust does not, so a value sitting on a rounding
+/// edge gets a small tolerance instead of a flaky miss.
+fn rounds_to(exact: f32, value: u32, max: u32) -> bool {
+    const TOLERANCE: f32 = 1e-3;
+    let value_f = value as f32;
+    (value == 1 || exact >= value_f - 0.5 - TOLERANCE)
+        && (value == max || exact <= value_f + 0.5 + TOLERANCE)
+}
+
+/// The highest quality at which `base` scaled either the libjpeg way or the
+/// way jpegli scales standard tables (`std_quant`, `quant_table`) equals
+/// `table`. Searching downwards matters for flat tables, where neighbours coincide.
+fn match_scaled(table: &Table, base: &[u16; 64]) -> Option<u8> {
+    let max = u32::from(table.max);
+    let ijg = (1u32..=99).rev().find(|&quality| {
         let scale = ijg_scale(quality);
-        let exact = table.values.iter().zip(base).all(|(&value, &base)| {
-            let expected = ((u32::from(base) * scale + 50) / 100).clamp(1, u32::from(table.max));
-            u32::from(value) == expected
-        });
-        exact.then_some(quality as u8)
+        table.values.iter().zip(base).all(|(&value, &base)| {
+            u32::from(value) == ((u32::from(base) * scale + 50) / 100).clamp(1, max)
+        })
+    });
+    ijg.or_else(|| {
+        (1u32..=99).rev().find(|&quality| {
+            let scale = 0.01 * distance_to_linear_scale(ffi::quality_to_distance(quality as u8));
+            table
+                .values
+                .iter()
+                .zip(base)
+                .all(|(&value, &base)| rounds_to(f32::from(base) * scale, u32::from(value), max))
+        })
     })
+    .map(|quality| quality as u8)
 }
 
 /// One quantization table together with how jpegli would have built it.

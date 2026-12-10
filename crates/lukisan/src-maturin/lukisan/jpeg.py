@@ -143,7 +143,8 @@ def estimate_jpeg_quality(data: bytes) -> JpegQualityEstimate:
     """Estimates the quality of an existing JPEG from its quantization tables.
 
     Only the headers are read. Tables written by jpegli (YCbCr or XYB) give back the exact
-    quality and distance; an IJG-scaled preset gives the IJG quality; anything else (cameras,
+    quality and distance; a preset scaled the libjpeg way or by jpegli (`std_quant`, `quant_table`)
+    gives the quality; anything else (cameras,
     Photoshop, `wasserstein_quant`) is reported as `"unknown"` with an ImageMagick-style
     guess of the quality, taken from the table sum.
     Raises `ValueError` when `data` is not a JPEG.

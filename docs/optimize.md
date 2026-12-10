@@ -119,7 +119,9 @@ print(estimate.quality, estimate.table, estimate.distance)
 ```
 
 - `table` is `"jpegli"` (exact quality and `distance`), a `quant_table` preset
-  name such as `"annex_k"` (the IJG quality, no distance), or `"unknown"`.
+  name such as `"annex_k"` (the quality, no distance; `std_quant` output counts as
+  `"annex_k"`), or `"unknown"`. Below about quality 10 the presets clamp to the same
+  255s, so the first matching preset is reported.
 - `"unknown"` covers cameras, Photoshop and `wasserstein_quant` output. Its
   `quality` is only an ImageMagick-style guess from the table sum, so treat it
   as a hint. jpegli XYB files are recognised as `"jpegli"`.
