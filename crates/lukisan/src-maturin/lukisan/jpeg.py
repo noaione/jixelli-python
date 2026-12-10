@@ -11,13 +11,14 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from lukisan._lukisan import encode_jpeg as _encode_jpeg
+from lukisan._lukisan import estimate_jpeg_quality as _estimate_jpeg_quality
 from lukisan._util import native, resolve
 from lukisan.enums import ChromaSubsampling, DensityUnit, JpegPixelFormat
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-__all__ = ["JpegOptions", "encode"]
+__all__ = ["JpegOptions", "JpegQualityEstimate", "encode", "estimate_jpeg_quality"]
 
 PixelBuffer = Any
 """Anything exposing the buffer protocol: bytes, bytearray, memoryview or NumPy."""
@@ -124,3 +125,26 @@ def encode(
     """
     resolved = resolve(options, overrides, JpegOptions, "options")
     return _encode_jpeg(data, width, height, resolved.to_native())
+
+
+@dataclass(frozen=True, slots=True)
+class JpegQualityEstimate:
+    """What the quantization tables of a JPEG say about how it was encoded."""
+
+    quality: int | None
+    """libjpeg-style quality, or None when the tables are not recognised."""
+    table: str
+    """`"jpegli"`, a `quant_table` preset name such as `"annex_k"`, or `"unknown"`."""
+    distance: float | None
+    """The jpegli butteraugli distance the tables came from; only set for `"jpegli"`."""
+
+
+def estimate_jpeg_quality(data: bytes) -> JpegQualityEstimate:
+    """Estimates the quality of an existing JPEG from its quantization tables.
+
+    Only the headers are read. Tables written by jpegli give back the exact quality
+    and distance; an IJG-scaled preset gives the IJG quality; anything else (cameras,
+    Photoshop, XYB, `wasserstein_quant`) is reported as `"unknown"` with no quality.
+    Raises `ValueError` when `data` is not a JPEG.
+    """
+    return JpegQualityEstimate(*_estimate_jpeg_quality(data))

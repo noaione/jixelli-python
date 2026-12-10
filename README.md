@@ -256,6 +256,8 @@ transcoded = lukisan.transcode_jpeg_lossless(jpeg_bytes, jpeg_reconstruction=Tru
   copying (`keep_icc`, `keep_exif`, `keep_xmp`, `keep_comments`),
   `restart_interval`, `progressive_level`, and custom `scan_script`. Opt in to
   lossy RGB-to-YCbCr conversion with `convert_rgb=True`.
+- **`estimate_jpeg_quality(data)`:** Reads a JPEG's quantization tables and
+  returns the quality (and jpegli distance) that produced them, or `"unknown"`.
 - Both take an options object (`PngOptimizeOptions` / `JpegOptimizeOptions`)
   or keyword arguments, like the encoders.
 

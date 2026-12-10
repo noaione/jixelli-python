@@ -105,6 +105,26 @@ Measured on the test images: a Pillow `quality=90` baseline shrinks by about
 8-14% (more at high quality), while lukisan's own progressive output gains
 0-0.6% at most. The default optimizer never makes it bigger.
 
+## JPEG: `estimate_jpeg_quality(data)`
+
+Reads the quantization tables of an existing JPEG and reports what produced them,
+which tells you whether `optimize_jpeg` is all you need or the file is worth
+re-encoding.
+
+```python
+import lukisan
+
+estimate = lukisan.estimate_jpeg_quality(data)
+print(estimate.quality, estimate.table, estimate.distance)
+```
+
+- `table` is `"jpegli"` (exact quality and `distance`), a `quant_table` preset
+  name such as `"annex_k"` (the IJG quality, no distance), or `"unknown"`.
+- `quality` is `None` for `"unknown"`: cameras, Photoshop, XYB files and
+  `wasserstein_quant` output are not guessed at.
+- Only the headers are read, so progressive files work. A file that is not a
+  JPEG raises `ValueError`.
+
 ## When to use which
 
 - New images: use `encode_jpeg` / `encode_jxl` / `encode_jhm17` and the

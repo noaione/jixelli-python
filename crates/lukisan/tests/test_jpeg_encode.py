@@ -200,6 +200,30 @@ def test_quant_table_validation() -> None:
         lukisan.encode_jpeg(rgb_image(), 16, 16, psnr_target=40.0, quant_table="flat")
 
 
+@pytest.mark.parametrize("quality", [1, 20, 50, 85, 99])
+@pytest.mark.parametrize("subsampling", ["444", "420"])
+def test_estimate_jpeg_quality_round_trips(quality: int, subsampling: str) -> None:
+    data = lukisan.encode_jpeg(rgb_image(32, 32), 32, 32, quality=quality, chroma_subsampling=subsampling)
+    estimate = lukisan.estimate_jpeg_quality(data)
+    assert (estimate.quality, estimate.table) == (quality, "jpegli")
+    assert estimate.distance == pytest.approx(lukisan.quality_to_distance(quality), abs=0.05)
+
+
+def test_estimate_jpeg_quality_ignores_pixels_and_pillow_tables() -> None:
+    buffer = io.BytesIO()
+    Image.frombytes("RGB", (16, 16), rgb_image()).save(buffer, "JPEG", quality=75)
+    estimate = lukisan.estimate_jpeg_quality(buffer.getvalue())
+    assert (estimate.quality, estimate.table, estimate.distance) == (75, "annex_k", None)
+
+
+def test_estimate_jpeg_quality_unknown_and_invalid() -> None:
+    scrambled = [(index * 37) % 90 + 20 for index in range(64)]
+    data = lukisan.encode_jpeg(rgb_image(), 16, 16, quality=80, quant_table=(scrambled, scrambled))
+    assert lukisan.estimate_jpeg_quality(data) == lukisan.JpegQualityEstimate(None, "unknown", None)
+    with pytest.raises(ValueError, match="not a JPEG"):
+        lukisan.estimate_jpeg_quality(b"hello")
+
+
 def test_icc_profile_embedded() -> None:
     profile = bytes(range(256)) * 2
     data = lukisan.encode_jpeg(rgb_image(8, 8), 8, 8, quality=90, icc_profile=profile)

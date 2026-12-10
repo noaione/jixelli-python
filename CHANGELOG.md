@@ -8,6 +8,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **JPEG `estimate_jpeg_quality`:** reads a JPEG's quantization tables and returns a
+  `JpegQualityEstimate` with the quality, the table family (`jpegli`, a `quant_table` preset
+  or `unknown`) and, for jpegli, the distance. `jpegli-bridge` exposes `estimate_quality`.
 - **JPEG `quant_table`:** `encode_jpeg` accepts base quantisation tables, either one of the
   nine mozjpeg presets by name or a `(luma, chroma)` pair of 64 entries. They replace jpegli's
   tables and are scaled by the distance the way `std_quant` is. Not usable with `psnr_target`.

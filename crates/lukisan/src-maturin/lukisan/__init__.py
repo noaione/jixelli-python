@@ -80,7 +80,7 @@ from lukisan.errors import (
 )
 from lukisan.jhm17 import Jhm17Options
 from lukisan.jhm17 import encode as encode_jhm17
-from lukisan.jpeg import JpegOptions
+from lukisan.jpeg import JpegOptions, JpegQualityEstimate, estimate_jpeg_quality
 from lukisan.jpeg import encode as encode_jpeg
 from lukisan.jxl import (
     FastLosslessOptions,
@@ -147,6 +147,7 @@ __all__ = [
     "JpegOptimizeOptions",
     "JpegOptions",
     "JpegPixelFormat",
+    "JpegQualityEstimate",
     "JpegliError",
     "JpegliVersion",
     "JxlEncodeError",
@@ -205,6 +206,7 @@ __all__ = [
     "encode_png",
     "encode_tiff",
     "encode_webp",
+    "estimate_jpeg_quality",
     "jpegli_version",
     "optimize_jpeg",
     "optimize_png",
