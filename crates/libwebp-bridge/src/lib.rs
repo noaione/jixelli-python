@@ -2,11 +2,15 @@
 //!
 //! libwebp-sys compiles the library; every `unsafe` call to it lives here.
 
+mod estimate;
+
 use std::ffi::{CStr, c_int};
 
 use libwebp_sys as ffi;
 pub use libwebp_sys::{WebPImageHint as ImageHint, WebPPreset as Preset};
 use thiserror::Error;
+
+pub use estimate::{WebpEstimate, estimate_webp};
 
 /// Largest width or height a WebP image can hold.
 pub const MAX_DIMENSION: usize = 16_383;
