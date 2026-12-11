@@ -81,19 +81,19 @@ pub(crate) fn find_sequence_header(stream: &[u8]) -> Result<(Vec<u8>, StreamInfo
     Err(AomError::Stream("no sequence header in the frame".into()))
 }
 
-struct Bits<'a> {
-    data: &'a [u8],
-    position: usize,
+pub(crate) struct Bits<'a> {
+    pub(crate) data: &'a [u8],
+    pub(crate) position: usize,
 }
 
 impl Bits<'_> {
-    fn read(&mut self, count: usize) -> Result<u32, AomError> {
+    pub(crate) fn read(&mut self, count: usize) -> Result<u32, AomError> {
         let mut value = 0u32;
         for _ in 0..count {
             let byte = *self
                 .data
                 .get(self.position / 8)
-                .ok_or_else(|| AomError::Stream("truncated sequence header".into()))?;
+                .ok_or_else(|| AomError::Stream("truncated AV1 header".into()))?;
             value = (value << 1) | u32::from((byte >> (7 - self.position % 8)) & 1);
             self.position += 1;
         }

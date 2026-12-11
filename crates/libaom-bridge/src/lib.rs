@@ -6,11 +6,13 @@
 
 mod csc;
 mod error;
+mod estimate;
 mod ffi;
 mod isobmff;
 
 pub use csc::{Matrix, Sample, SourceFormat};
 pub use error::AomError;
+pub use estimate::{AvifEstimate, estimate_avif};
 
 use csc::Layout;
 use isobmff::{CodedImage, Colour, Container};
