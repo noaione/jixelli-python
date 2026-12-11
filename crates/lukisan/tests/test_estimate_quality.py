@@ -13,7 +13,7 @@ QUALITIES = list(range(0, 101, 5))
 
 
 def noisy_rgb(width: int = 48, height: int = 32) -> bytes:
-    rng = random.Random(7)  # noqa: S311
+    rng = random.Random(7)  # ruff: ignore[suspicious-non-cryptographic-random-usage]
     return bytes(
         (x * 5 + y * 3 + rng.randrange(40)) % 256 for y in range(height) for x in range(width) for _ in range(3)
     )
