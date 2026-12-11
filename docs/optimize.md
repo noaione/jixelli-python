@@ -130,6 +130,34 @@ print(estimate.quality, estimate.table, estimate.distance)
 - Only the headers are read, so progressive files work. A file that is not a
   JPEG raises `ValueError`.
 
+## AVIF and WebP: `estimate_avif_quality(data)`, `estimate_webp_quality(data)`
+
+The same idea for the other two formats. Neither file stores a quality, so the estimate reads
+the quantizer the encoder chose from the headers and maps it back.
+
+```python
+import lukisan
+
+avif = lukisan.estimate_avif_quality(data)
+print(avif.quality, avif.quality_range, avif.quantizer, avif.base_q_idx)
+
+webp = lukisan.estimate_webp_quality(data)
+print(webp.quality, webp.lossless, webp.quantizer, webp.segments)
+```
+
+- AVIF: `base_q_idx` is the AV1 quantizer index and is exact for any encoder. `quantizer` and
+  `quality` invert libaom's index table and libavif's quality curve, so they are exact for libaom
+  and libavif output and a guess for encoders with their own mapping (SVT-AV1, rav1e, maroontree).
+  101 qualities share 64 quantizers, so `quality_range` is often two wide and `quality` is its middle.
+- AVIF `tune` is not stored in the file. libavif has its own curve for `"iq"` (lukisan's default) and
+  a linear one for the other tunes, so pass `tune=` when the file was not written with `iq`.
+- AVIF grid images, items stored in `idat` and non-uniform tile spacing raise `ValueError`.
+- WebP: libwebp spreads its four segments around the quality by `sns_strength`. `quality` is the
+  macroblock-weighted mean of them, which comes back within about two points for any
+  `sns_strength`. `emulate_jpeg_size` and other encoders use another curve and read differently.
+- A lossless WebP has no quantizer: `lossless` is `True` and `quality` is `None`.
+- Only headers are read. Data that is not an AVIF or WebP raises `ValueError`.
+
 ## When to use which
 
 - New images: use `encode_jpeg` / `encode_jxl` / `encode_jhm17` and the
