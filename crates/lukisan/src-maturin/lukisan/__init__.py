@@ -94,7 +94,7 @@ from lukisan.jxl import (
 from lukisan.jxl import (
     encode as encode_jxl,
 )
-from lukisan.libaom import LibaomOptions
+from lukisan.libaom import AvifQualityEstimate, LibaomOptions, estimate_avif_quality
 from lukisan.libaom import encode as encode_libaom
 from lukisan.maroontree import MaroontreeOptions
 from lukisan.maroontree import encode as encode_maroontree
@@ -109,7 +109,7 @@ from lukisan.png import encode as encode_png
 from lukisan.tiff import TiffOptions
 from lukisan.tiff import encode as encode_tiff
 from lukisan.version import JpegliVersion, jpegli_version
-from lukisan.webp import WebpOptions
+from lukisan.webp import WebpOptions, WebpQualityEstimate, estimate_webp_quality
 from lukisan.webp import encode as encode_webp
 
 if TYPE_CHECKING:
@@ -125,6 +125,7 @@ def __getattr__(name: str) -> Any:
 
 __all__ = [
     "Arbiter",
+    "AvifQualityEstimate",
     "ChromaSubsampling",
     "CodingTransform",
     "ColorSpacePreset",
@@ -193,6 +194,7 @@ __all__ = [
     "WebpOptions",
     "WebpPixelFormat",
     "WebpPreset",
+    "WebpQualityEstimate",
     "WhitePoint",
     "__build_info__",
     "__version__",
@@ -206,7 +208,9 @@ __all__ = [
     "encode_png",
     "encode_tiff",
     "encode_webp",
+    "estimate_avif_quality",
     "estimate_jpeg_quality",
+    "estimate_webp_quality",
     "jpegli_version",
     "optimize_jpeg",
     "optimize_png",

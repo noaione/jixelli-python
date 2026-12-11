@@ -56,7 +56,7 @@ const CHROMA_CHOICES: &[(&str, Subsampling)] = &[
     ("444", Subsampling::S444),
 ];
 
-const TUNE_CHOICES: &[(&str, Tune)] = &[
+pub(super) const TUNE_CHOICES: &[(&str, Tune)] = &[
     ("psnr", Tune::Psnr),
     ("ssim", Tune::Ssim),
     ("butteraugli", Tune::Butteraugli),

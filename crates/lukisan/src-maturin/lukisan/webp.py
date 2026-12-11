@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from lukisan._lukisan import encode_webp as _encode_webp
+from lukisan._lukisan import estimate_webp_quantizers as _estimate_webp_quantizers
 from lukisan._util import native, resolve
 from lukisan.enums import (
     WebpAlphaFiltering,
@@ -19,7 +20,7 @@ from lukisan.enums import (
     WebpPreset,
 )
 
-__all__ = ["WebpOptions", "encode"]
+__all__ = ["WebpOptions", "WebpQualityEstimate", "encode", "estimate_webp_quality"]
 
 PixelBuffer = Any
 """Anything exposing the buffer protocol: bytes, memoryview or NumPy."""
@@ -119,3 +120,29 @@ def encode(
     """
     resolved = resolve(options, overrides, WebpOptions, "options")
     return _encode_webp(data, width, height, resolved.to_native())
+
+
+@dataclass(frozen=True, slots=True)
+class WebpQualityEstimate:
+    """What the VP8 frame header of a WebP says about how it was quantized."""
+
+    quality: int | None
+    """libwebp `quality`, 0 to 100; `None` for lossless files, whose quality is only effort."""
+    lossless: bool
+    """Whether the file is VP8L; such a file has no quantizer."""
+    quantizer: int
+    """The frame's base `y_ac_qi`, 0 (best) to 127."""
+    segments: tuple[int, ...]
+    """The quantizer of each segment: one entry without segmentation, four with it."""
+
+
+def estimate_webp_quality(data: bytes) -> WebpQualityEstimate:
+    """Estimates the quality of an existing WebP from its VP8 frame header.
+
+    Only headers are read. libwebp spreads its segments around the quality by `sns_strength`, so the
+    quality is the macroblock-weighted mean of the segments, read back to within about two points
+    for any `sns_strength`. It assumes libwebp's own quality curve: `emulate_jpeg_size` and files
+    from other encoders read differently. Raises `ValueError` when `data` is not a WebP.
+    """
+    lossless, quantizer, segments, quality = _estimate_webp_quantizers(data)
+    return WebpQualityEstimate(None if quality is None else round(quality), lossless, quantizer, tuple(segments))

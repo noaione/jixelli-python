@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from lukisan._lukisan import encode_libaom as _encode_libaom
+from lukisan._lukisan import estimate_avif_quality as _estimate_avif_quality
 from lukisan._util import native, resolve
 from lukisan.enums import (
     LibaomChroma,
@@ -22,7 +23,7 @@ from lukisan.enums import (
     Orientation,
 )
 
-__all__ = ["LibaomOptions", "encode"]
+__all__ = ["AvifQualityEstimate", "LibaomOptions", "encode", "estimate_avif_quality"]
 
 PixelBuffer = Any
 """Anything exposing the buffer protocol: bytes, array("H"), memoryview or NumPy."""
@@ -102,3 +103,33 @@ def encode(
     """
     resolved = resolve(options, overrides, LibaomOptions, "options")
     return _encode_libaom(data, width, height, resolved.to_native())
+
+
+@dataclass(frozen=True, slots=True)
+class AvifQualityEstimate:
+    """What the first frame header of an AVIF says about its quantizer."""
+
+    quality: int
+    """libavif-style quality, 0 to 100: the middle of `quality_range`."""
+    quality_range: tuple[int, int]
+    """Every quality that maps to `quantizer`; 101 qualities share 64 quantizers, so it is often two wide."""
+    quantizer: int
+    """libaom quantizer, 0 (best) to 63; the nearest one for an encoder with another index table."""
+    base_q_idx: int
+    """The AV1 `base_q_idx`, 0 to 255. Every AV1 encoder writes it, so it is exact for any AVIF."""
+
+
+def estimate_avif_quality(data: bytes, tune: LibaomTune | str = LibaomTune.IQ) -> AvifQualityEstimate:
+    """Estimates the quality of an existing AVIF from its first frame header.
+
+    Only headers are read. `base_q_idx` is exact whatever encoder wrote the file. `quantizer` and
+    `quality` invert libaom's index table and libavif's quality curve, so they are exact for libaom
+    and libavif output and a guess for encoders with their own mapping (SVT-AV1, rav1e, maroontree).
+    The curve depends on `tune`: libavif uses its own for `"iq"` (lukisan's default) and a linear one
+    for every other tune, and the file does not say which was used.
+    Raises `ValueError` when `data` is not an AVIF this reader understands: grid images, files that
+    keep the image in `idat`, and non-uniform tile spacing.
+    """
+    base_q_idx, quantizer, quality_range = _estimate_avif_quality(data, str(tune))
+    low, high = quality_range
+    return AvifQualityEstimate((low + high + 1) // 2, quality_range, quantizer, base_q_idx)

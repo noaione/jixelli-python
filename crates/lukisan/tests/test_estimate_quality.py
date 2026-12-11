@@ -1,0 +1,89 @@
+"""Quality estimation for AVIF and WebP files."""
+
+from __future__ import annotations
+
+import random
+
+import pytest
+from helpers import rgb_image, rgba_image
+
+import lukisan
+
+QUALITIES = list(range(0, 101, 5))
+
+
+def noisy_rgb(width: int = 48, height: int = 32) -> bytes:
+    rng = random.Random(7)  # noqa: S311
+    return bytes(
+        (x * 5 + y * 3 + rng.randrange(40)) % 256 for y in range(height) for x in range(width) for _ in range(3)
+    )
+
+
+@pytest.mark.parametrize("tune", ["iq", "ssim"])
+@pytest.mark.parametrize("quality", [1, *QUALITIES[1:]])
+def test_avif_quality_round_trips_for_libaom(quality: int, tune: str) -> None:
+    data = lukisan.encode_libaom(noisy_rgb(), 48, 32, quality=quality, tune=tune, speed=9)
+    estimate = lukisan.estimate_avif_quality(data, tune)
+    low, high = estimate.quality_range
+    assert low <= quality <= high
+    assert low <= estimate.quality <= high
+    assert estimate.base_q_idx % 4 == 0 or estimate.base_q_idx in (249, 255)
+
+
+def test_avif_defaults_to_the_iq_curve_and_reads_alpha_files() -> None:
+    data = lukisan.encode_libaom(rgba_image(), 16, 16, format="rgba", quality=60)
+    estimate = lukisan.estimate_avif_quality(data)
+    assert estimate.quantizer == 30
+    assert estimate.base_q_idx == 120
+    assert estimate.quality_range[0] <= 60 <= estimate.quality_range[1]
+    assert lukisan.estimate_avif_quality(data, "psnr").quality != estimate.quality
+
+
+def test_avif_reads_files_from_other_encoders_as_base_q_idx() -> None:
+    data = lukisan.encode_maroontree(rgb_image(), 16, 16, quality=50)
+    estimate = lukisan.estimate_avif_quality(data)
+    assert 0 <= estimate.base_q_idx <= 255
+    assert 0 <= estimate.quantizer <= 63
+
+
+def test_avif_rejects_other_data() -> None:
+    with pytest.raises(ValueError):
+        lukisan.estimate_avif_quality(b"hello")
+    data = lukisan.encode_libaom(rgb_image(), 16, 16)
+    with pytest.raises(ValueError):
+        lukisan.estimate_avif_quality(data[:60])
+    with pytest.raises(ValueError):
+        lukisan.estimate_avif_quality(data, "nope")
+
+
+@pytest.mark.parametrize("sns_strength", [0, 50, 100])
+@pytest.mark.parametrize("quality", QUALITIES)
+def test_webp_quality_round_trips(quality: int, sns_strength: int) -> None:
+    data = lukisan.encode_webp(noisy_rgb(192, 128), 192, 128, quality=quality, sns_strength=sns_strength)
+    estimate = lukisan.estimate_webp_quality(data)
+    assert estimate.quality is not None
+    assert abs(estimate.quality - quality) <= 3
+    assert not estimate.lossless
+    assert len(estimate.segments) in (1, 4)
+
+
+def test_webp_without_segments_gives_the_exact_quantizer() -> None:
+    data = lukisan.encode_webp(rgb_image(), 16, 16, quality=75, segments=1)
+    estimate = lukisan.estimate_webp_quality(data)
+    assert estimate.segments == (estimate.quantizer,)
+    assert estimate.quality is not None
+    assert abs(estimate.quality - 75) <= 1
+
+
+def test_webp_lossless_and_alpha_and_invalid() -> None:
+    lossless = lukisan.estimate_webp_quality(lukisan.encode_webp(rgb_image(), 16, 16, lossless=True))
+    assert lossless.lossless
+    assert lossless.quality is None
+
+    alpha = lukisan.encode_webp(rgba_image(), 16, 16, format="rgba", quality=40)
+    assert lukisan.estimate_webp_quality(alpha).quality is not None
+
+    with pytest.raises(ValueError):
+        lukisan.estimate_webp_quality(b"hello")
+    with pytest.raises(ValueError):
+        lukisan.estimate_webp_quality(alpha[:30])
