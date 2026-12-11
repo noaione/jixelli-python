@@ -147,7 +147,8 @@ print(webp.quality, webp.lossless, webp.quantizer, webp.segments)
 
 - AVIF: `base_q_idx` is the AV1 quantizer index and is exact for any encoder. `quantizer` and
   `quality` invert libaom's index table and libavif's quality curve, so they are exact for libaom
-  and libavif output and a guess for encoders with their own mapping (SVT-AV1, rav1e, maroontree).
+  and libavif output and a guess for encoders with their own mapping (SVT-AV1, rav1e).
+  `encoder="maroontree"` uses maroontree's own curve instead and is exact for its output.
   101 qualities share 64 quantizers, so `quality_range` is often two wide and `quality` is its middle.
 - AVIF `tune` is not stored in the file. libavif has its own curve for `"iq"` (lukisan's default) and
   a linear one for the other tunes, so pass `tune=` when the file was not written with `iq`.

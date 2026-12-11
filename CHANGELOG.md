@@ -11,7 +11,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - **AVIF `estimate_avif_quality`:** reads the AV1 `base_q_idx` from an AVIF's first frame header and
   returns an `AvifQualityEstimate` with the libaom quantizer and the libavif quality (a range and its
   middle). Exact for libaom and libavif output; other encoders give `base_q_idx` plus a nearest guess.
-  `tune` picks the quality curve. `libaom-bridge` exposes `estimate_avif`.
+  `tune` picks the libaom quality curve and `encoder="maroontree"` reads maroontree's own, exactly. `libaom-bridge` exposes `estimate_avif`.
 - **WebP `estimate_webp_quality`:** reads a lossy WebP's VP8 frame header and returns a
   `WebpQualityEstimate` with the quality, the base quantizer and the per-segment quantizers; lossless
   files report `lossless` and no quality. `libwebp-bridge` exposes `estimate_webp`.

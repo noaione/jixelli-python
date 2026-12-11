@@ -2,7 +2,9 @@
 
 mod config;
 mod encode;
+mod estimate;
 
+pub(crate) use estimate::quality_from_q_idx;
 use pyo3::prelude::*;
 
 /// Registers the maroontree entry points on the native module.

@@ -39,10 +39,20 @@ def test_avif_defaults_to_the_iq_curve_and_reads_alpha_files() -> None:
     assert lukisan.estimate_avif_quality(data, "psnr").quality != estimate.quality
 
 
-def test_avif_reads_files_from_other_encoders_as_base_q_idx() -> None:
+@pytest.mark.parametrize("quality", range(1, 101))
+def test_avif_quality_round_trips_for_maroontree(quality: int) -> None:
+    # also guards the copied quality curve against a maroontree update
+    data = lukisan.encode_maroontree(noisy_rgb(), 48, 32, quality=quality)
+    estimate = lukisan.estimate_avif_quality(data, encoder="maroontree")
+    assert estimate.quality == quality
+    assert estimate.quality_range == (quality, quality)
+    assert 0 <= estimate.quantizer <= 63
+
+
+def test_avif_reads_maroontree_files_as_libaom_by_default() -> None:
     data = lukisan.encode_maroontree(rgb_image(), 16, 16, quality=50)
     estimate = lukisan.estimate_avif_quality(data)
-    assert 0 <= estimate.base_q_idx <= 255
+    assert estimate.base_q_idx == 91
     assert 0 <= estimate.quantizer <= 63
 
 
@@ -54,6 +64,8 @@ def test_avif_rejects_other_data() -> None:
         lukisan.estimate_avif_quality(data[:60])
     with pytest.raises(ValueError):
         lukisan.estimate_avif_quality(data, "nope")
+    with pytest.raises(ValueError):
+        lukisan.estimate_avif_quality(data, encoder="svt")
 
 
 @pytest.mark.parametrize("sns_strength", [0, 50, 100])
